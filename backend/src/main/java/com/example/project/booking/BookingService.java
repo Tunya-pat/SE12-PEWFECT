@@ -20,13 +20,16 @@ public class BookingService {
     private final TimeSlotRepository slotRepo;
     private final NotificationRepository notifRepo;
     private final MongoTemplate mongo;
+    private final InventoryService inventory;   // [แก้ 1] ตัวคืนคิว/ห้อง
 
     public BookingService(BookingRepository bookingRepo, TimeSlotRepository slotRepo,
-                          NotificationRepository notifRepo, MongoTemplate mongo) {
+                          NotificationRepository notifRepo, MongoTemplate mongo,
+                          InventoryService inventory) {   // [แก้ 1] เพิ่ม parameter
         this.bookingRepo = bookingRepo;
         this.slotRepo = slotRepo;
         this.notifRepo = notifRepo;
         this.mongo = mongo;
+        this.inventory = inventory;   // [แก้ 1]
     }
 
     public List<TimeSlot> getAvailableSlots(String shopId, String serviceId) {
@@ -54,6 +57,10 @@ public class BookingService {
 
         BigDecimal total = BigDecimal.ZERO;
         for (BookingItem item : req.items) {
+            // [แก้ 2] ฝากเลี้ยงต้องจองผ่าน /api/boarding-bookings เท่านั้น ไม่งั้นจะไม่ได้กันห้อง
+            if ("boarding".equalsIgnoreCase(item.bookingType)) {
+                throw new IllegalArgumentException("Boarding must use /api/boarding-bookings");
+            }
             if ("grooming".equalsIgnoreCase(item.bookingType) && item.timeSlotId != null && !item.timeSlotId.isBlank()) {
                 Query q = new Query(Criteria.where("_id").is(item.timeSlotId)
                         .and("open").is(true)
@@ -96,6 +103,12 @@ public class BookingService {
         BookingStatus nextStatus = BookingStatus.valueOf(statusStr.trim().toUpperCase());
         BookingStatus prevStatus = b.status;
 
+        // [แก้ 3] สถานะที่จบแล้วเปลี่ยนต่อไม่ได้ (กันยกเลิกซ้ำแล้วคืนคิวซ้ำ)
+        if (prevStatus == BookingStatus.CANCELLED || prevStatus == BookingStatus.REJECTED
+                || prevStatus == BookingStatus.COMPLETED) {
+            throw new IllegalStateException("Booking is already " + prevStatus);
+        }
+
         String changedBy = body.get("changedBy") != null ? body.get("changedBy").toString() : "staff";
         String reason = body.get("reason") != null ? body.get("reason").toString() : "";
 
@@ -112,6 +125,11 @@ public class BookingService {
 
         b.history.add(new StatusChange(prevStatus, nextStatus, changedBy, reason));
         Booking saved = bookingRepo.save(b);
+
+        // [แก้ 3] ยกเลิกหรือปฏิเสธแล้วคืนคิว/ห้องให้กลับมาว่าง
+        if (nextStatus == BookingStatus.CANCELLED || nextStatus == BookingStatus.REJECTED) {
+            inventory.releaseBooking(saved);
+        }
 
         if (saved.userId != null && !saved.userId.isBlank()) {
             notifRepo.save(new Notification(saved.userId, saved.id,

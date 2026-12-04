@@ -10,6 +10,8 @@ public class BookingItem {
     public String serviceId;      // ใช้เมื่ออาบน้ำ/ตัดขน (อ้าง S9)
     public String timeSlotId;     // ใช้เมื่ออาบน้ำ/ตัดขน
     public String roomTypeId;     // ใช้เมื่อฝากเลี้ยง (อ้าง S9)
+    public String checkIn;    // yyyy-MM-dd ใช้เมื่อฝากเลี้ยง
+    public String checkOut;
     public Instant startAt;
     public Instant endAt;
     public BigDecimal unitPrice;  // ราคา ณ วันที่จอง
