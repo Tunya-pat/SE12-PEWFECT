@@ -6,6 +6,8 @@
       (navigate)="navigate($event)" (openDialog)="open($event)" (selectService)="showService($event)" />
     <app-services *ngIf="page === 'services'" [services]="services" [selectedService]="selectedService"
       (openDialog)="open($event)" />
+    <app-booking-page *ngIf="page === 'booking'" />
+    <app-my-bookings *ngIf="page === 'my-bookings'" />
     <app-help *ngIf="page === 'help'" (notify)="toast = $event" />
   </main>
 

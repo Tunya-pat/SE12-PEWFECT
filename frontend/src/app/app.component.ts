@@ -6,12 +6,14 @@ import { AuthDialogComponent } from './shared/auth-dialog/auth-dialog.component'
 import { HomeComponent } from './features/home/home.component';
 import { ServicesComponent } from './features/services/services.component';
 import { HelpComponent } from './features/help/help.component';
+import { BookingPageComponent } from './features/booking/booking-page.component';
+import { MyBookingsComponent } from './features/booking/my-bookings.component';
 import { Dialog, Page, Service, SERVICES } from './models/site.model';
 
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [CommonModule, HomeComponent, ServicesComponent, HelpComponent, SiteHeaderComponent, SiteFooterComponent, AuthDialogComponent],
+  imports: [CommonModule, HomeComponent, ServicesComponent, HelpComponent, BookingPageComponent, MyBookingsComponent, SiteHeaderComponent, SiteFooterComponent, AuthDialogComponent],
   templateUrl: './app.component.html'
 })
 export class AppComponent {
