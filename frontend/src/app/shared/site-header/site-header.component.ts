@@ -1,10 +1,8 @@
-import { Component, EventEmitter, Input, Output } from '@angular/core';
-import { FormsModule } from '@angular/forms';
-import { Dialog, Page } from '../../models/site.model';
+import { Component, inject } from '@angular/core';
+import { RouterLink, RouterLinkActive } from '@angular/router';
+import { UiStateService } from '../../core/ui-state.service';
 
-@Component({ selector: 'app-site-header', standalone: true, imports: [FormsModule], templateUrl: './site-header.component.html' })
+@Component({ selector: 'app-site-header', standalone: true, imports: [RouterLink, RouterLinkActive], templateUrl: './site-header.component.html' })
 export class SiteHeaderComponent {
-  @Input({ required: true }) page!: Page;
-  @Output() navigate = new EventEmitter<Page>();
-  @Output() openDialog = new EventEmitter<Exclude<Dialog, null>>();
+  readonly ui = inject(UiStateService);
 }

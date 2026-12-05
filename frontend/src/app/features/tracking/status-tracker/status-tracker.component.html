@@ -1,0 +1,49 @@
+<div class="tracking-card">
+  <div class="card-title-row">
+    <h3>สถานะการให้บริการ</h3>
+    <button class="button-primary" type="button" *ngIf="isStaff && booking.nextStatus" [disabled]="saving"
+      (click)="requestUpdate(booking.nextStatus)">
+      {{ booking.currentStatus ? 'เปลี่ยนเป็น: ' + booking.nextStatusLabel : 'เช็คอินเข้ารับบริการ' }}
+    </button>
+  </div>
+
+  <ol class="status-steps">
+    <li *ngFor="let step of booking.steps; let i = index" [ngClass]="stepState(i)">
+      <button type="button" [disabled]="!isStaff || saving" (click)="requestUpdate(step.status)"
+        [attr.aria-label]="isStaff ? 'เปลี่ยนเป็น ' + step.label : step.label">
+        <span class="step-dot">{{ stepState(i) === 'done' ? '✓' : i + 1 }}</span>
+        <span class="step-label">{{ step.label }}</span>
+      </button>
+    </li>
+  </ol>
+
+  <p class="form-error" role="alert" *ngIf="error">{{ error }}</p>
+  <p class="tracking-hint" *ngIf="!booking.currentStatus">
+    {{ isStaff ? 'กด "เช็คอินเข้ารับบริการ" เมื่อรับสัตว์เลี้ยงเข้าร้าน ระบบจะเปิดห้องแชทให้อัตโนมัติ' : 'ร้านยังไม่ได้เช็คอินสัตว์เลี้ยงของคุณ' }}
+  </p>
+
+  <details class="status-history" *ngIf="logs.length">
+    <summary>ประวัติการเปลี่ยนสถานะ ({{ logs.length }})</summary>
+    <ul>
+      <li *ngFor="let log of logs"><span>{{ log.statusLabel }}</span><time>{{ log.updatedAt | date: 'dd/MM/yyyy HH:mm' }}</time></li>
+    </ul>
+  </details>
+</div>
+
+<!-- หน้าต่างถามยืนยันก่อนเปลี่ยนสถานะ -->
+<div class="modal-backdrop" *ngIf="pending" (click)="cancelPending()">
+  <div class="modal confirm-modal" role="alertdialog" aria-modal="true" aria-labelledby="confirm-status-title" (click)="$event.stopPropagation()">
+    <span class="kicker">ยืนยันการเปลี่ยนสถานะ</span>
+    <h2 id="confirm-status-title">{{ booking.currentStatus ? 'เปลี่ยนสถานะ' : 'เช็คอินเข้ารับบริการ' }}</h2>
+    <p>
+      {{ booking.petName }}:
+      <strong>{{ booking.currentStatusLabel }}</strong> → <strong>{{ pending.label }}</strong>
+    </p>
+    <p class="confirm-note" *ngIf="pending.status === 'COMPLETED'">เมื่อเสร็จสิ้นแล้วจะย้อนกลับไม่ได้ และห้องแชทจะปิดอัตโนมัติใน 1 วัน</p>
+    <p class="confirm-note" *ngIf="!booking.currentStatus">ระบบจะเปิดห้องแชทกับลูกค้าให้อัตโนมัติ</p>
+    <div class="confirm-actions">
+      <button class="button-light" type="button" (click)="cancelPending()" [disabled]="saving">ยกเลิก</button>
+      <button class="button-primary" type="button" (click)="confirmPending()" [disabled]="saving">{{ saving ? 'กำลังบันทึก...' : 'ยืนยัน' }}</button>
+    </div>
+  </div>
+</div>

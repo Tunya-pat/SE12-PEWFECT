@@ -1,12 +1,12 @@
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { Dialog, Page, Service } from '../../models/site.model';
+import { RouterLink } from '@angular/router';
+import { SERVICES } from '../../models/site.model';
+import { UiStateService } from '../../core/ui-state.service';
 
-@Component({ selector: 'app-home', standalone: true, imports: [CommonModule], templateUrl: './home.component.html' })
+@Component({ selector: 'app-home', standalone: true, imports: [CommonModule, RouterLink], templateUrl: './home.component.html' })
 export class HomeComponent {
-  @Input({ required: true }) services!: Service[];
-  @Output() navigate = new EventEmitter<Page>();
-  @Output() openDialog = new EventEmitter<Exclude<Dialog, null>>();
-  @Output() selectService = new EventEmitter<Service>();
+  readonly ui = inject(UiStateService);
+  readonly services = SERVICES;
   imageFailed = false;
 }

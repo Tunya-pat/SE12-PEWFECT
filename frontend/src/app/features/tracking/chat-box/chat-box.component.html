@@ -1,0 +1,39 @@
+<div class="tracking-card chat-card">
+  <div class="card-title-row">
+    <h3>แชทกับ{{ user.role === 'STAFF' ? 'ลูกค้า' : 'ร้าน' }}</h3>
+    <span class="room-status" *ngIf="room" [ngClass]="room.status">
+      {{ room.status === 'ACTIVE' ? 'เปิดอยู่' : room.status === 'GRACE_PERIOD' ? 'ช่วงหลังจบบริการ' : 'ปิดแล้ว' }}
+    </span>
+  </div>
+
+  <p class="tracking-hint" *ngIf="room?.status === 'GRACE_PERIOD'">
+    บริการเสร็จสิ้นแล้ว คุยต่อได้ถึง {{ room?.chatExpiresAt | date: 'dd/MM/yyyy HH:mm' }} จากนั้นระบบจะปิดห้องและลบข้อความ
+  </p>
+  <p class="tracking-empty" *ngIf="notice">{{ notice }}</p>
+  <p class="tracking-empty" *ngIf="room?.status === 'CLOSED'">ห้องแชทนี้ปิดแล้วและข้อความถูกลบตามกำหนด 1 วันหลังจบบริการ</p>
+
+  <div class="chat-scroll-wrap" *ngIf="room && room.status !== 'CLOSED'">
+  <div class="chat-messages" #scroller (scroll)="onScroll()">
+    <p class="tracking-empty" *ngIf="!messages.length">ยังไม่มีข้อความ เริ่มพูดคุยได้เลย</p>
+    <div *ngFor="let m of messages" class="chat-bubble"
+      [class.mine]="isMine(m)" [class.system]="m.senderType === 'SYSTEM'">
+      <small *ngIf="m.senderType !== 'SYSTEM' && !isMine(m)">{{ m.senderType === 'STAFF' ? 'พนักงาน' : 'ลูกค้า' }}</small>
+      <ng-container *ngIf="m.mediaUrl">
+        <video *ngIf="isVideo(m.mediaUrl); else chatImg" [src]="m.mediaUrl" controls preload="metadata"></video>
+        <ng-template #chatImg><button class="media-thumb" type="button" (click)="viewingUrl = m.mediaUrl" aria-label="เปิดดูรูปขนาดใหญ่"><img [src]="m.mediaUrl" alt="" loading="lazy" /></button></ng-template>
+      </ng-container>
+      <span>{{ m.content }}</span>
+      <time>{{ m.createdAt | date: 'HH:mm' }}<ng-container *ngIf="isMine(m) && m.isRead"> · อ่านแล้ว</ng-container></time>
+    </div>
+  </div>
+  <button class="chat-new-below" type="button" *ngIf="hasNewBelow" (click)="scrollToEnd()">ข้อความใหม่ ↓</button>
+  </div>
+
+  <form class="chat-form" *ngIf="canSend" (ngSubmit)="send()">
+    <input name="draft" [(ngModel)]="draft" maxlength="1000" placeholder="พิมพ์ข้อความ..." autocomplete="off" aria-label="ข้อความ" />
+    <button class="button-primary" type="submit" [disabled]="!draft.trim() || sending">ส่ง</button>
+  </form>
+  <p class="form-error" role="alert" *ngIf="error">{{ error }}</p>
+</div>
+
+<app-media-viewer *ngIf="viewingUrl" [url]="viewingUrl" (close)="viewingUrl = null" />
