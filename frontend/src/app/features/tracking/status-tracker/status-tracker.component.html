@@ -1,15 +1,13 @@
 <div class="tracking-card">
   <div class="card-title-row">
     <h3>สถานะการให้บริการ</h3>
-    <button class="button-primary" type="button" *ngIf="isStaff && booking.nextStatus" [disabled]="saving"
-      (click)="requestUpdate(booking.nextStatus)">
-      {{ booking.currentStatus ? 'เปลี่ยนเป็น: ' + booking.nextStatusLabel : 'เช็คอินเข้ารับบริการ' }}
-    </button>
   </div>
 
   <ol class="status-steps">
-    <li *ngFor="let step of booking.steps; let i = index" [ngClass]="stepState(i)">
+    <li *ngFor="let step of booking.steps; let i = index" [ngClass]="stepState(i)"
+      [class.next]="isStaff && step.status === booking.nextStatus">
       <button type="button" [disabled]="!isStaff || saving" (click)="requestUpdate(step.status)"
+        [attr.title]="isStaff && step.status === booking.nextStatus ? 'กดเพื่อเปลี่ยนเป็น ' + step.label : null"
         [attr.aria-label]="isStaff ? 'เปลี่ยนเป็น ' + step.label : step.label">
         <span class="step-dot">{{ stepState(i) === 'done' ? '✓' : i + 1 }}</span>
         <span class="step-label">{{ step.label }}</span>
@@ -18,9 +16,12 @@
   </ol>
 
   <p class="form-error" role="alert" *ngIf="error">{{ error }}</p>
-  <p class="tracking-hint" *ngIf="!booking.currentStatus">
-    {{ isStaff ? 'กด "เช็คอินเข้ารับบริการ" เมื่อรับสัตว์เลี้ยงเข้าร้าน ระบบจะเปิดห้องแชทให้อัตโนมัติ' : 'ร้านยังไม่ได้เช็คอินสัตว์เลี้ยงของคุณ' }}
+  <p class="tracking-hint" *ngIf="isStaff && booking.nextStatus">
+    {{ booking.currentStatus
+      ? 'กดวงกลม "' + booking.nextStatusLabel + '" เพื่อเปลี่ยนสถานะขั้นถัดไป'
+      : 'กดวงกลมที่ 1 เมื่อรับสัตว์เลี้ยงเข้าร้าน ระบบจะเปิดห้องแชทให้อัตโนมัติ' }}
   </p>
+  <p class="tracking-hint" *ngIf="!isStaff && !booking.currentStatus">ร้านยังไม่ได้เช็คอินสัตว์เลี้ยงของคุณ</p>
 
   <details class="status-history" *ngIf="logs.length">
     <summary>ประวัติการเปลี่ยนสถานะ ({{ logs.length }})</summary>

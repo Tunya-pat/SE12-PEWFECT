@@ -2,13 +2,17 @@
   <h3>ไดอารี่ประจำวัน</h3>
 
   <form #diaryForm class="diary-form" *ngIf="canPost" (ngSubmit)="submit(diaryForm)">
-    <label for="diary-file">รูปภาพ / วิดีโอสั้น <small>(JPG, PNG, MP4)</small></label>
-    <input #fileInput id="diary-file" type="file" accept=".jpg,.jpeg,.png,.mp4,image/jpeg,image/png,video/mp4" (change)="pickFile($event)" />
+    <label class="diary-label" for="diary-file">รูปภาพ / วิดีโอสั้น <small>(JPG, PNG, MP4 ไม่เกิน 50 MB)</small></label>
+    <!-- ซ่อน input ไฟล์ของเบราว์เซอร์ แล้วใช้ปุ่มที่ตกแต่งให้เข้ากับเว็บแทน (กด label = เปิดหน้าต่างเลือกไฟล์) -->
+    <div class="file-picker">
+      <input #fileInput id="diary-file" class="visually-hidden" type="file" accept=".jpg,.jpeg,.png,.mp4,image/jpeg,image/png,video/mp4" (change)="pickFile($event)" />
+      <label class="button-light file-picker-button" for="diary-file">{{ file ? 'เปลี่ยนไฟล์' : 'เลือกรูป / วิดีโอ' }}</label>
+      <span class="file-picker-name">{{ file?.name || 'ยังไม่ได้เลือกไฟล์' }}</span>
+    </div>
     <div class="diary-preview" *ngIf="preview">
       <video *ngIf="file && isVideo(file.name); else imgPreview" [src]="preview" controls muted></video>
       <ng-template #imgPreview><img [src]="preview" alt="ตัวอย่างรูปที่เลือก" /></ng-template>
       <div class="diary-preview-bar">
-        <span>{{ file?.name }}</span>
         <button class="button-light" type="button" (click)="removeFile()">✕ เอาไฟล์ออก</button>
       </div>
     </div>

@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { TrackingService } from '../../core/api/tracking.service';
 import { UiStateService } from '../../core/ui-state.service';
+import { CurrentUserService } from '../../core/current-user.service';
 import { BookingSummary, PlaceholderUser, SERVICE_TYPE_LABEL, apiErrorMessage } from '../../models/tracking.model';
 import { StatusTrackerComponent } from './status-tracker/status-tracker.component';
 import { DiaryTimelineComponent } from './diary-timeline/diary-timeline.component';
@@ -23,10 +24,12 @@ export class TrackingComponent implements OnInit {
   private readonly api = inject(TrackingService);
   private readonly router = inject(Router);
   readonly ui = inject(UiStateService);
+  private readonly current = inject(CurrentUserService);
   readonly serviceLabel = SERVICE_TYPE_LABEL;
 
-  users: PlaceholderUser[] = [];
-  user: PlaceholderUser | null = null;
+  /** ผู้ใช้ตัวอย่างเก็บใน CurrentUserService เพื่อให้กล่องแชทมุมขวาล่างใช้คนเดียวกัน */
+  get users(): PlaceholderUser[] { return this.current.users(); }
+  get user(): PlaceholderUser | null { return this.current.user(); }
   bookings: BookingSummary[] = [];
   selected: BookingSummary | null = null;
   loading = true;
@@ -44,18 +47,14 @@ export class TrackingComponent implements OnInit {
   get isStaff(): boolean { return this.user?.role === 'STAFF'; }
 
   ngOnInit(): void {
-    this.api.users().subscribe({
-      next: users => {
-        this.users = users;
-        this.user = users.find(u => u.role === 'CUSTOMER') ?? users[0] ?? null;
-        this.loadBookings();
-      },
-      error: err => { this.loading = false; this.error = apiErrorMessage(err, 'เชื่อมต่อ Backend ไม่สำเร็จ — ตรวจว่าเปิด Spring Boot ที่พอร์ต 8080 แล้ว'); }
-    });
+    this.current.ensureLoaded().then(
+      () => this.loadBookings(),
+      err => { this.loading = false; this.error = apiErrorMessage(err, 'เชื่อมต่อ Backend ไม่สำเร็จ — ตรวจว่าเปิด Spring Boot ที่พอร์ต 8080 แล้ว'); }
+    );
   }
 
   changeUser(user: PlaceholderUser): void {
-    this.user = user;
+    this.current.setUser(user);
     this.selected = null;
     // เปลี่ยนมุมมองแล้วกลับไป /tracking เพราะรายการจองเดิมอาจไม่ใช่ของผู้ใช้คนนี้
     if (this.routeBookingId) this.router.navigate(['/tracking']);

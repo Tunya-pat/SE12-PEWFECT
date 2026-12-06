@@ -76,6 +76,21 @@ export interface ChatMessage {
   createdAt: string;
 }
 
+/** 1 แถวในกล่องแชทรวม (GET /api/chat-rooms?userId=) */
+export interface ChatInboxItem {
+  roomId: string;
+  bookingId: string;
+  status: ChatRoomStatus;
+  chatExpiresAt: string | null;
+  title: string;
+  subtitle: string;
+  lastMessage: string | null;
+  lastSenderType: SenderType | null;
+  lastFromMe: boolean;
+  lastMessageAt: string | null;
+  unreadCount: number;
+}
+
 export const SERVICE_TYPE_LABEL: Record<string, string> = {
   GROOMING: 'อาบน้ำ ตัดขน',
   BOARDING: 'รับฝากเลี้ยง'

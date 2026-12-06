@@ -47,7 +47,7 @@
 
       <div class="tracking-columns">
         <app-diary-timeline [booking]="b" [isStaff]="isStaff" (notify)="ui.notify($event)" />
-        <app-chat-box *ngIf="user" [booking]="b" [user]="user" />
+        <app-chat-box *ngIf="user" [bookingId]="b.bookingId" [statusKey]="b.currentStatus ?? ''" [user]="user" />
       </div>
     </div>
   </div>

@@ -53,7 +53,7 @@ public class DiaryService {
         // แจ้งเตือนลูกค้าในห้องแชทว่ามีไดอารี่ใหม่
         MessageType type = mediaUrl == null ? MessageType.TEXT
                 : MediaStorage.isVideo(mediaUrl) ? MessageType.VIDEO : MessageType.IMAGE;
-        chat.postSystemMessage(bookingId, type, "📔 มีไดอารี่ใหม่: " + (text.isEmpty() ? "(ไม่มีคำบรรยาย)" : text), mediaUrl);
+        chat.postSystemMessage(bookingId, type, "มีไดอารี่ใหม่: " + (text.isEmpty() ? "(ไม่มีคำบรรยาย)" : text), mediaUrl);
         return saved;
     }
 }

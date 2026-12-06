@@ -2,7 +2,11 @@ package com.example.project.chat;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import org.springframework.http.HttpStatus;
 import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -11,6 +15,11 @@ import org.springframework.web.server.ResponseStatusException;
 // PLACEHOLDER: เปลี่ยนเป็นคลาสจริงของทีม booking / user เมื่อรวมโค้ด
 import com.example.project.placeholder.Booking;
 import com.example.project.placeholder.BookingRepository;
+import com.example.project.placeholder.PetProfile;
+import com.example.project.placeholder.PetProfileRepository;
+import com.example.project.placeholder.ServiceType;
+import com.example.project.placeholder.Shop;
+import com.example.project.placeholder.ShopRepository;
 import com.example.project.placeholder.User;
 import com.example.project.placeholder.UserRepository;
 import com.example.project.placeholder.UserRole;
@@ -28,13 +37,55 @@ public class ChatService {
     private final ChatMessageRepository messages;
     private final BookingRepository bookings;
     private final UserRepository users;
+    private final ShopRepository shops;
+    private final PetProfileRepository pets;
 
-    public ChatService(ChatRoomRepository rooms, ChatMessageRepository messages,
-                       BookingRepository bookings, UserRepository users) {
+    public ChatService(ChatRoomRepository rooms, ChatMessageRepository messages, BookingRepository bookings,
+                       UserRepository users, ShopRepository shops, PetProfileRepository pets) {
         this.rooms = rooms;
         this.messages = messages;
         this.bookings = bookings;
         this.users = users;
+        this.shops = shops;
+        this.pets = pets;
+    }
+
+    /**
+     * กล่องแชทรวม: ห้องแชททุกห้องของผู้ใช้ (ลูกค้า = ทุกการจองของตัวเอง, พนักงาน = ทุกการจองของร้าน)
+     * เรียงจากห้องที่มีข้อความล่าสุดก่อน พร้อมข้อความล่าสุดและจำนวนที่ยังไม่อ่าน
+     */
+    public List<ChatInboxItem> inbox(String userId) {
+        User user = users.findById(userId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "ไม่พบผู้ใช้"));
+        boolean staff = user.getRole() == UserRole.STAFF;
+        List<Booking> list = staff ? bookings.findByShopId(user.getShopId()) : bookings.findByCustomerId(user.getId());
+        Map<String, Booking> byId = list.stream().collect(Collectors.toMap(Booking::getId, Function.identity()));
+        if (byId.isEmpty()) return List.of();
+
+        return rooms.findByBookingIdIn(byId.keySet()).stream()
+                .map(this::closeIfExpired)
+                .map(room -> toInboxItem(room, byId.get(room.getBookingId()), userId, staff))
+                .sorted(Comparator.comparing(ChatInboxItem::sortTime, Comparator.nullsLast(Comparator.reverseOrder())))
+                .toList();
+    }
+
+    private ChatInboxItem toInboxItem(ChatRoom room, Booking booking, String userId, boolean staff) {
+        ChatMessage last = messages.findFirstByRoomIdOrderByCreatedAtDesc(room.getId()).orElse(null);
+        String petName = pets.findById(booking.getPetId()).map(PetProfile::getName).orElse("-");
+        // ลูกค้าเห็นชื่อร้าน พนักงานเห็นชื่อลูกค้า
+        String title = staff
+                ? users.findById(booking.getCustomerId()).map(User::getName).orElse("ลูกค้า")
+                : shops.findById(booking.getShopId()).map(Shop::getName).orElse("ร้าน");
+        String service = booking.getServiceType() == ServiceType.BOARDING ? "ฝากเลี้ยง" : "อาบน้ำ ตัดขน";
+        return new ChatInboxItem(
+                room.getId(), room.getBookingId(), room.getStatus(), room.getChatExpiresAt(),
+                title, petName + " · " + service,
+                last == null ? null : last.getContent(),
+                last == null ? null : last.getSenderType(),
+                last != null && userId.equals(last.getSenderId()),
+                last == null ? room.getCreatedAt() : last.getCreatedAt(),
+                room.getStatus() == ChatRoomStatus.CLOSED ? 0
+                        : messages.countByRoomIdAndIsReadFalseAndSenderIdNot(room.getId(), userId));
     }
 
     /** เปิดห้องเมื่อเช็คอิน (ถ้ามีแล้วคืนห้องเดิม) */

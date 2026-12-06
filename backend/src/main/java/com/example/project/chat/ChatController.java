@@ -19,6 +19,12 @@ public class ChatController {
 
     public ChatController(ChatService service) { this.service = service; }
 
+    /** กล่องแชทรวมของผู้ใช้ (PLACEHOLDER: เมื่อมี login ให้ใช้ผู้ใช้ที่เข้าสู่ระบบแทน userId) */
+    @GetMapping("/chat-rooms")
+    public List<ChatInboxItem> inbox(@RequestParam String userId) {
+        return service.inbox(userId);
+    }
+
     @GetMapping("/bookings/{bookingId}/chat-room")
     public ChatRoom room(@PathVariable String bookingId) {
         return service.roomForBooking(bookingId);

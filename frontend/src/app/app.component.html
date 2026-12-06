@@ -8,6 +8,8 @@
   </main>
 
   <app-site-footer />
+  <!-- กล่องแชทรวมมุมขวาล่าง (ทุกหน้า) -->
+  <app-chat-dock />
   @if (ui.dialog(); as dialog) {
     <app-auth-dialog [dialog]="dialog" (dismiss)="ui.closeDialog()"
       (openDialog)="ui.openDialog($event)" (notify)="ui.notify($event)" />
