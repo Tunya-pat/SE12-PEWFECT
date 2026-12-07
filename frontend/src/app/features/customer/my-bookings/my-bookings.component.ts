@@ -1,4 +1,4 @@
-import { Component, EventEmitter, inject, Input, OnChanges, Output } from '@angular/core';
+import { Component, inject, OnInit } from '@angular/core';
 import { PaymentType } from '../shared/booking.model';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -8,6 +8,7 @@ import { ThDatePipe } from '../../../shared/pipes/th-date.pipe';
 import { PaySlipComponent } from '../pay-slip/pay-slip.component';
 import { PaymentStatusComponent } from '../payment-status/payment-status.component';
 import { PaymentHistoryComponent } from '../payment-history/payment-history.component';
+import { UiStateService } from '../../../core/ui-state.service';
 
 @Component({
   selector: 'app-my-bookings',
@@ -16,10 +17,9 @@ import { PaymentHistoryComponent } from '../payment-history/payment-history.comp
   templateUrl: './my-bookings.component.html',
   styleUrls: ['../shared/bookings.css']
 })
-export class MyBookingsComponent implements OnChanges {
-  /** เปลี่ยนค่าทุกครั้งที่กดเมนู "รายการจองของฉัน" ที่ header เพื่อกลับมาหน้ารายการจอง */
-  @Input() resetToken = 0;
-  @Output() notify = new EventEmitter<string>();
+export class MyBookingsComponent implements OnInit {
+  /** ข้อความแจ้งเตือนมุมขวาบน (ใช้ร่วมกับทั้งเว็บ) */
+  readonly ui = inject(UiStateService);
 
   readonly store = inject(BookingStore);
   readonly statusLabel = PAYMENT_STATUS_LABEL;
@@ -46,8 +46,8 @@ export class MyBookingsComponent implements OnChanges {
   search = '';
   statusFilter: PaymentStatus | 'all' = 'all';
 
-  /** ทุกครั้งที่เข้าเมนูนี้ ให้กลับไปหน้ารายการและโหลดข้อมูลล่าสุดจาก backend */
-  ngOnChanges(): void {
+  /** ทุกครั้งที่เปิดหน้านี้ (/my-payments) ให้เริ่มที่หน้ารายการและโหลดข้อมูลล่าสุดจาก backend */
+  ngOnInit(): void {
     this.view = 'list';
     this.store.load();
   }

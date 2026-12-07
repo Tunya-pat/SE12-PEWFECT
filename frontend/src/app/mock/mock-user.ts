@@ -1,5 +1,4 @@
 import { HttpInterceptorFn } from '@angular/common/http';
-import { inject, Injectable, signal } from '@angular/core';
 
 /**
  * ⚠️ MOCK — แทนระบบ Login ของเพื่อนชั่วคราว
@@ -32,19 +31,17 @@ export function userName(id?: string | null): string {
   return id ? MOCK_USER_NAMES[id] ?? id : '-';
 }
 
-@Injectable({ providedIn: 'root' })
-export class MockUserService {
-  /** ผู้ใช้ที่กำลังใช้งาน — เปลี่ยนตามหน้าที่เปิด */
-  readonly userId = signal<string>(MOCK_USERS.customer);
-
-  use(role: MockRole): void {
-    this.userId.set(MOCK_USERS[role]);
-  }
+/** บทบาทจำลองตาม URL ของหน้าที่เปิดอยู่: /admin/... /owner/... /shop/... นอกนั้นเป็นลูกค้า */
+export function mockRoleFromPath(path: string): MockRole {
+  if (/^\/admin(\/|$)/.test(path)) return 'admin';
+  if (/^\/owner(\/|$)/.test(path)) return 'owner';
+  if (/^\/shop(\/|$)/.test(path)) return 'shop';
+  return 'customer';
 }
 
-/** แนบ X-Mock-User ให้ทุกคำขอที่ไป /api */
+/** แนบ X-Mock-User (ตามหน้าที่เปิดอยู่) ให้ทุกคำขอที่ไป /api */
 export const mockUserInterceptor: HttpInterceptorFn = (req, next) => {
   if (!req.url.startsWith('/api')) return next(req);
-  const id = inject(MockUserService).userId();
+  const id = MOCK_USERS[mockRoleFromPath(location.pathname)];
   return next(req.clone({ setHeaders: { 'X-Mock-User': id } }));
 };

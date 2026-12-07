@@ -94,7 +94,7 @@
   </ng-container>
 
   <app-pay-slip *ngIf="view === 'pay'" [bookingId]="selectedId"
-    (bookingChange)="selectedId = $event" (navigate)="go($event)" (notify)="notify.emit($event)" />
+    (bookingChange)="selectedId = $event" (navigate)="go($event)" (notify)="ui.notify($event)" />
 
   <app-payment-status *ngIf="view === 'status'" [highlightId]="selectedId" (pay)="go('pay', $event)" />
 

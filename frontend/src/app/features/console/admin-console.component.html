@@ -23,9 +23,9 @@
         <div><strong>{{ userName }}</strong><small>{{ userTitle }}</small></div>
       </div>
       <ng-container *ngFor="let r of roles">
-        <button type="button" class="side-link" *ngIf="r !== role" (click)="switchRole.emit(r)">⇄ สลับเป็น{{ roleText(r).th }}</button>
+        <a class="side-link" *ngIf="r !== role" [routerLink]="['/', r]">⇄ สลับเป็น{{ roleText(r).th }}</a>
       </ng-container>
-      <button type="button" class="side-link" (click)="exit.emit()">‹ กลับหน้าเว็บไซต์</button>
+      <a class="side-link" routerLink="/">‹ กลับหน้าเว็บไซต์</a>
     </div>
   </aside>
   <div class="side-backdrop" *ngIf="menuOpen" (click)="menuOpen = false"></div>
@@ -55,9 +55,9 @@
     <app-shops-overview *ngIf="view === 'overview'" />
     <app-payment-review *ngIf="view === 'review'" (notify)="notify($event)" />
     <app-payout-prepare *ngIf="view === 'prepare'" (notify)="notify($event)" (record)="go('record', $event)" />
-    <app-payout-record *ngIf="view === 'record'" [payoutId]="payoutId" (payoutChange)="payoutId = $event"
+    <app-payout-record *ngIf="view === 'record'" [payoutId]="selectedPayoutId" (payoutChange)="selectedPayoutId = $event"
       (notify)="notify($event)" (openHistory)="go('history', $event)" />
-    <app-payout-history *ngIf="view === 'history'" [payoutId]="payoutId" (record)="go('record', $event)" />
+    <app-payout-history *ngIf="view === 'history'" [payoutId]="selectedPayoutId" (record)="go('record', $event)" />
     <app-owner-policy *ngIf="isPolicyView" [tab]="policyTab" (tabChange)="openPolicy($event)" (notify)="notify($event)" />
     <app-shop-payment-tracking *ngIf="view === 'shop-payments'" />
     <app-shop-payouts *ngIf="view === 'shop-payouts'" />

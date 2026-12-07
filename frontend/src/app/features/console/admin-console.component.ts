@@ -1,5 +1,6 @@
-import { Component, EventEmitter, inject, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
+import { Component, inject, Input, OnChanges, SimpleChanges } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { Router, RouterLink } from '@angular/router';
 import { FinanceStore } from '../finance-shared/finance.store';
 import { PaymentReviewComponent } from '../admin/payment-review/payment-review.component';
 import { PayoutPrepareComponent } from '../admin/payout-prepare/payout-prepare.component';
@@ -59,23 +60,24 @@ const ROLE_TEXT: Record<ConsoleRole, { th: string; side: string; title: string }
 @Component({
   selector: 'app-admin-console',
   standalone: true,
-  imports: [CommonModule, PaymentReviewComponent, PayoutPrepareComponent,
+  imports: [CommonModule, RouterLink, PaymentReviewComponent, PayoutPrepareComponent,
     PayoutRecordComponent, PayoutHistoryComponent, OwnerPolicyComponent, ShopPaymentTrackingComponent, ShopPayoutsComponent, ShopsOverviewComponent],
   templateUrl: './admin-console.component.html',
   styleUrls: ['../finance-shared/admin.css']
 })
 export class AdminConsoleComponent implements OnChanges {
+  /** บทบาทของหน้านี้ — มาจาก data.role ของ route (app.routes.ts) */
   @Input() role: ConsoleRole = 'admin';
-  @Output() exit = new EventEmitter<void>();
-  @Output() switchRole = new EventEmitter<ConsoleRole>();
 
   readonly store = inject(FinanceStore);
   readonly shopService = inject(ShopPaymentService);
+  private readonly router = inject(Router);
   readonly roles: ConsoleRole[] = ['admin', 'owner', 'shop'];
-  /** หน้าย่อยที่เปิดอยู่ — เมื่อใช้ Router ค่านี้มาจาก :view ใน URL (ดู payment.routes.ts) */
+  /** หน้าย่อยที่เปิดอยู่ — มาจาก :view ใน URL เช่น /admin/review */
   @Input() view: AdminView = 'overview';
-  /** ShopPayout ที่เลือกไว้เมื่อกดไปหน้าบันทึก/ประวัติ — เมื่อใช้ Router มาจาก ?payoutId= */
-  @Input() payoutId = '';
+  /** ShopPayout ที่เลือกไว้เมื่อกดไปหน้าบันทึก/ประวัติ — มาจาก ?payoutId= ใน URL */
+  @Input() set payoutId(id: string | undefined) { this.selectedPayoutId = id ?? ''; }
+  selectedPayoutId = '';
   menuOpen = false;
   toast = '';
 
@@ -133,18 +135,11 @@ export class AdminConsoleComponent implements OnChanges {
     this.toast = '';
   }
 
-  /**
-   * TODO(Router): หลัง merge main ที่มี Router ให้เปลี่ยนเป็น
-   *   this.router.navigate(['/', this.role, view], { queryParams: payoutId ? { payoutId } : {} });
-   * แล้วให้ Router ส่ง view/payoutId กลับเข้ามาทาง @Input แทนการตั้งค่าตรงนี้
-   */
+  /** เปลี่ยนหน้าย่อยด้วยการเปลี่ยน URL เช่น /admin/record?payoutId=... แล้ว Router จะส่ง view/payoutId กลับเข้ามาทาง @Input */
   go(view: AdminView, payoutId?: string): void {
     if (!this.nav.some(n => n.view === view || n.views?.includes(view))) return;
-    this.view = view;
-    if (payoutId !== undefined) this.payoutId = payoutId;
     this.menuOpen = false;
-    this.toast = '';
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    this.router.navigate(['/', this.role, view], { queryParams: payoutId ? { payoutId } : {} });
   }
 
   notify(message: string): void {
