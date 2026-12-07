@@ -1,0 +1,191 @@
+<header class="page-head">
+  <div>
+    <h1>ตรวจสอบการชำระเงิน</h1>
+    <p>ตรวจสอบรายการที่ Slip Verification API ยืนยันอัตโนมัติไม่ได้ พร้อมบันทึกหลักฐานการรับเงินจริงก่อนยืนยันหรือปฏิเสธ</p>
+  </div>
+  <span class="badge warn">⏳ รอตรวจสอบ {{ stats.pendingReview }} รายการ</span>
+</header>
+
+<section class="stats" aria-label="สรุปรายการตรวจสอบ">
+  <article class="stat-card accent">
+    <div class="label"><span>รายการรอตรวจสอบ</span><span aria-hidden="true">⏳</span></div>
+    <strong>{{ stats.pendingReview }} รายการ</strong><small>PENDING_REVIEW</small>
+  </article>
+  <article class="stat-card">
+    <div class="label"><span>ตรวจสอบแล้ววันนี้</span><span aria-hidden="true">✓</span></div>
+    <strong>{{ stats.reviewedToday }} รายการ</strong><small>รวมผลจากระบบและผู้ดูแล</small>
+  </article>
+  <article class="stat-card">
+    <div class="label"><span>รายการที่มีปัญหา</span><span class="text-err" aria-hidden="true">!</span></div>
+    <strong class="text-err">{{ stats.problems }} รายการ</strong><small>ยอดไม่ตรง / บัญชีหรือเลขอ้างอิงผิดปกติ</small>
+  </article>
+  <article class="stat-card">
+    <div class="label"><span>ยืนยันแล้ววันนี้</span><span class="text-ok" aria-hidden="true">✓</span></div>
+    <strong class="text-ok">{{ stats.confirmedByAdminToday }} รายการ</strong><small>confirmationSource = ADMIN</small>
+  </article>
+</section>
+
+<div class="filters">
+  <input class="wide" type="search" [(ngModel)]="search" placeholder="ค้นหา Payment ID, Booking ID หรือชื่อลูกค้า..." aria-label="ค้นหารายการชำระเงิน" />
+  <select [(ngModel)]="statusFilter" aria-label="กรองตามสถานะการตรวจสอบ">
+    <option value="ALL">สถานะทั้งหมด</option>
+    <option value="PENDING_REVIEW">รอตรวจสอบเพิ่มเติม</option>
+    <option value="CONFIRMED">ยืนยันแล้ว</option>
+    <option value="REJECTED">ไม่ผ่านการตรวจสอบ</option>
+  </select>
+  <select [(ngModel)]="typeFilter" aria-label="กรองตามประเภทการชำระ">
+    <option value="ALL">ประเภททั้งหมด</option>
+    <option value="DEPOSIT">เงินมัดจำ (DEPOSIT)</option>
+    <option value="FULL">เต็มจำนวน (FULL)</option>
+    <option value="BALANCE">ยอดคงเหลือ (BALANCE)</option>
+  </select>
+</div>
+
+<div class="alert err" role="alert" *ngIf="loadError">
+  <span aria-hidden="true">!</span>
+  <div class="row-between" style="flex:1">{{ loadError }} <button type="button" class="btn-sm" (click)="reload()">ลองใหม่</button></div>
+</div>
+
+<div class="table-card">
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr><th>Payment ID</th><th>Booking ID</th><th>ลูกค้า</th><th>ประเภท</th><th>ยอดชำระ</th><th>วันที่ส่ง</th><th>สถานะตรวจสอบ</th><th>การจัดการ</th></tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let p of rows" [class.active]="p.paymentId === detail?.summary?.paymentId">
+          <td class="mono">{{ p.paymentId }}</td>
+          <td class="mono muted">#{{ p.bookingId }}</td>
+          <td>{{ p.customerName }}</td>
+          <td><span class="badge" [class.sand]="p.paymentType === 'DEPOSIT'">{{ p.paymentType }}</span></td>
+          <td class="num"><strong>฿{{ p.amount | number:'1.2-2' }}</strong></td>
+          <td class="muted num">{{ p.latestSubmittedAt | thDate:true }}</td>
+          <td><span class="badge" [ngClass]="tone(p.status)">{{ statusText(p) }}</span></td>
+          <td><button type="button" class="btn-sm" [class.primary]="awaiting(p.status)" (click)="select(p)">ดูรายละเอียด</button></td>
+        </tr>
+        <tr *ngIf="loading && !list.length"><td colspan="8" class="empty">กำลังโหลดรายการ...</td></tr>
+        <tr *ngIf="!loading && !list.length && !loadError"><td colspan="8" class="empty">ยังไม่มีรายการชำระเงินที่ส่งสลิปเข้ามา</td></tr>
+        <tr *ngIf="list.length && !rows.length"><td colspan="8" class="empty">ไม่พบรายการที่ตรงกับตัวกรอง</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<section class="card" id="review-detail" *ngIf="detail as d" [class.is-loading]="detailLoading" aria-label="รายละเอียดการตรวจสอบการชำระเงิน">
+  <ng-container *ngIf="d.summary as p">
+  <div class="card-head">
+    <div>
+      <div class="title-row">
+        <h2>รายละเอียดการตรวจสอบ: <span class="mono text-brand">{{ p.paymentId }}</span></h2>
+        <span class="badge" [ngClass]="tone(p.status)">{{ statusText(p) }} ({{ p.status }})</span>
+      </div>
+      <p>คำสั่งจอง <strong class="mono">#{{ p.bookingId }}</strong> • ลูกค้า: <strong>{{ p.customerName }}</strong> • ร้าน {{ store.shop(p.shopId).name }}<span *ngIf="p.bookingSummary"> • {{ p.bookingSummary }}</span></p>
+    </div>
+  </div>
+
+  <div class="grid-5-7" *ngIf="latestProof as proof">
+    <div class="stack">
+      <div class="box stack" style="gap:10px">
+        <h3>ข้อมูลการชำระเงิน</h3>
+        <dl class="kv">
+          <dt>ยอดที่ต้องชำระ</dt><dd class="num text-brand"><strong>฿{{ p.amount | number:'1.2-2' }}</strong></dd>
+          <dt>ประเภทการชำระ</dt><dd>{{ p.paymentType }} ({{ typeText[p.paymentType] }})</dd>
+          <dt>ครั้งที่ส่งสลิป</dt><dd>ครั้งที่ {{ proof.attemptNo }}</dd>
+          <dt>เวลาส่งหลักฐาน</dt><dd class="num">{{ proof.submittedAt | thDate:true }}</dd>
+        </dl>
+      </div>
+      <div class="card stack" style="padding:16px;gap:10px">
+        <div class="row-between"><h3>หลักฐานสลิปที่อัปโหลด</h3><span class="muted text-brand">สลิปล่าสุด</span></div>
+        <div class="file-chip">
+          <img *ngIf="slipImage; else slipIcon" [src]="slipImage" alt="สลิปการโอนเงินที่ลูกค้าอัปโหลด" />
+          <ng-template #slipIcon><span class="thumb" aria-hidden="true">🧾</span><span>{{ slipError || 'กำลังโหลดรูปสลิป...' }}</span></ng-template>
+        </div>
+        <div class="box">
+          <small>ประวัติสลิปก่อนหน้า</small>
+          <span class="muted" *ngIf="!previousProofs.length">ไม่มีประวัติการส่งก่อนหน้า</span>
+          <div class="muted" *ngFor="let x of previousProofs">
+            ครั้งที่ {{ x.attemptNo }} ({{ x.submittedAt | thDate:true }}) — ไม่ผ่าน: {{ x.rejectionReason || x.failureReason }}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="stack">
+      <div class="card stack" style="padding:16px;gap:12px">
+        <div class="row-between">
+          <h3>ผลการตรวจสอบจาก Slip Verification API</h3>
+          <span class="badge" [ngClass]="tone(proof.verificationStatus)">{{ proof.verificationStatus || '-' }}</span>
+        </div>
+        <div class="alert" [ngClass]="proof.verificationStatus === 'VERIFIED' ? 'ok' : proof.verificationStatus === 'MISMATCH' ? 'err' : 'warn'" *ngIf="proof.failureReason || d.canDecide">
+          <span aria-hidden="true">⚠</span>
+          <div>
+            <strong>เหตุผลที่ต้องตรวจสอบด้วยตนเอง: {{ proof.failureReason || '-' }}</strong><br />
+            <span *ngIf="d.canDecide">ห้ามยืนยันการชำระเงินจนกว่าจะตรวจสอบหลักฐานการรับเงินจริงจาก Statement ธนาคารของแพลตฟอร์ม</span>
+          </div>
+        </div>
+        <dl class="kv-grid" style="grid-template-columns:1fr 1fr">
+          <div><dt>ผู้ให้บริการ API</dt><dd>{{ proof.verificationProvider || '-' }}</dd></div>
+          <div><dt>เวลาตรวจสอบ API</dt><dd class="num">{{ proof.verifiedAt | thDate:true }}</dd></div>
+          <div><dt>เลขอ้างอิงธุรกรรม (Transaction Ref)</dt><dd class="mono text-brand">{{ proof.transactionReference || '-' }}</dd></div>
+          <div><dt>ยอดเงินจากรายการโอน</dt>
+            <dd class="num" [class.text-err]="proof.verificationResult && proof.verificationResult.amount !== p.amount">{{ proof.verificationResult ? '฿' + (proof.verificationResult.amount | number:'1.2-2') : '-' }}</dd></div>
+          <div style="grid-column:1/-1"><dt>บัญชีปลายทาง</dt>
+            <dd [class.text-err]="!proof.verificationResult?.destinationVerified">{{ proof.verificationResult?.destinationAccount || '-' }}
+              {{ proof.verificationResult?.destinationVerified ? '(บัญชีหลักแพลตฟอร์ม)' : '(ยังไม่ยืนยันอัตโนมัติ)' }}</dd></div>
+        </dl>
+      </div>
+
+      <form class="box form" *ngIf="d.canDecide; else decided" (ngSubmit)="open('CONFIRM')">
+        <h3>การตรวจสอบและบันทึกผลโดยผู้ดูแลระบบ</h3>
+        <label>หลักฐานการรับเงินจริง (เช่น เลขอ้างอิง K-Biz / Statement)
+          <input name="evidence" [(ngModel)]="evidence" placeholder="ระบุเลขอ้างอิงหรือเวลาที่เงินเข้าบัญชีจริง..." />
+        </label>
+        <label>บันทึกเพิ่มเติม (Admin Notes)
+          <textarea name="notes" rows="2" [(ngModel)]="notes" placeholder="บันทึกรายละเอียดการตรวจสอบเพิ่มเติม..."></textarea>
+        </label>
+        <label>เหตุผลการยืนยันหรือปฏิเสธ <span class="text-err hint">(จำเป็นต้องระบุเมื่อปฏิเสธหลักฐาน)</span>
+          <input name="reason" [(ngModel)]="reason" placeholder="เช่น ยอดเงินเข้าบัญชีจริงตรงกับคำสั่งจอง หรือ สลิปไม่ถูกต้อง..." />
+        </label>
+        <div class="form-error" role="alert" *ngIf="error">{{ error }}</div>
+        <div class="form-actions">
+          <button type="button" class="btn-danger" (click)="open('REJECT')">✕ ปฏิเสธหลักฐาน</button>
+          <button type="submit" class="button-primary">✓ ยืนยันการชำระเงิน</button>
+        </div>
+      </form>
+      <ng-template #decided>
+        <div class="box stack" style="gap:8px">
+          <h3>ผลการตรวจสอบที่บันทึกแล้ว</h3>
+          <dl class="kv">
+            <dt>ผลการตรวจ</dt><dd><span class="badge" [ngClass]="tone(p.status)">{{ statusText(p) }}</span></dd>
+            <ng-container *ngIf="p.status === 'CONFIRMED'">
+              <dt>ยืนยันโดย</dt><dd>{{ reviewer(d.confirmedBy) }}</dd>
+              <dt>เวลาที่ยืนยัน</dt><dd class="num">{{ d.confirmedAt | thDate:true }}</dd>
+            </ng-container>
+            <ng-container *ngIf="p.status === 'REJECTED'">
+              <dt>เหตุผล</dt><dd>{{ proof.rejectionReason }}</dd>
+              <dt>ตรวจโดย</dt><dd>{{ reviewer(proof.reviewedBy) }}</dd>
+            </ng-container>
+            <ng-container *ngIf="proof.adminEvidence"><dt>หลักฐานการรับเงิน</dt><dd class="mono">{{ proof.adminEvidence }}</dd></ng-container>
+            <ng-container *ngIf="proof.adminNotes"><dt>บันทึกเพิ่มเติม</dt><dd>{{ proof.adminNotes }}</dd></ng-container>
+          </dl>
+          <p class="muted" *ngIf="p.status === 'REJECTED'">ลูกค้าสามารถส่งหลักฐานใหม่ได้ เมื่อส่งแล้วรายการจะกลับเข้าคิวตรวจสอบอีกครั้ง</p>
+        </div>
+      </ng-template>
+    </div>
+  </div>
+  </ng-container>
+</section>
+
+<div class="modal-backdrop" *ngIf="pendingAction && detail?.summary as p" (click)="saving || (pendingAction = null)">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="review-modal-title" (click)="$event.stopPropagation()">
+    <h2 id="review-modal-title">{{ pendingAction === 'CONFIRM' ? 'ยืนยันการชำระเงิน' : 'ยืนยันการปฏิเสธหลักฐาน' }}</h2>
+    <p *ngIf="pendingAction === 'CONFIRM'">ต้องการเปลี่ยนสถานะรายการ {{ p.paymentId }} เป็น CONFIRMED (confirmationSource = ADMIN) หรือไม่? บันทึกแล้วจะยืนยันซ้ำไม่ได้</p>
+    <p *ngIf="pendingAction === 'REJECT'">ต้องการเปลี่ยนสถานะรายการ {{ p.paymentId }} เป็น REJECTED ด้วยเหตุผล "{{ reason }}" หรือไม่? ลูกค้าจะสามารถส่งหลักฐานใหม่ได้</p>
+    <div class="form-actions">
+      <button type="button" class="btn-sm" [disabled]="saving" (click)="pendingAction = null">ยกเลิก</button>
+      <button type="button" [ngClass]="pendingAction === 'CONFIRM' ? 'button-primary' : 'btn-danger'" [disabled]="saving" (click)="execute()">
+        {{ saving ? 'กำลังบันทึก...' : pendingAction === 'CONFIRM' ? 'ยืนยันการชำระเงิน' : 'ยืนยันปฏิเสธหลักฐาน' }}
+      </button>
+    </div>
+  </div>
+</div>

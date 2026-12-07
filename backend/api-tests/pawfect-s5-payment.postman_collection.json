@@ -1,0 +1,698 @@
+{
+  "info": {
+    "name": "Pawfect S5 — Payment & Slip Verification",
+    "description": "ตัวตรวจสลิปเป็น MOCK: ผลขึ้นกับชื่อไฟล์ (slip-ok-*, slip-mismatch, slip-wrongacct, slip-unreadable, slip-error) ไฟล์อยู่ในโฟลเดอร์ api-tests\nถ้า Postman หาไฟล์ไม่เจอ: Settings → Working directory ให้ชี้ไปที่โฟลเดอร์ api-tests หรือเลือกไฟล์ใหม่ในแท็บ Body\nทดสอบซ้ำ: ลบ collection payments, slip_references, fs.files, fs.chunks ใน MongoDB ก่อน",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1) ภาพรวม 0842 ก่อนชำระ",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Mock-User",
+            "value": "CUS-001"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/bookings/PWF-2569-0842/payments"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"net 801 / deposit 401\", () => { const d = pm.response.json(); pm.expect(d.netAmount).to.eql(801); pm.expect(d.depositAmount).to.eql(401); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "2) มัดจำ slip-ok-1 → CONFIRMED",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Mock-User",
+            "value": "CUS-001"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/bookings/PWF-2569-0842/payments"
+        },
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "paymentType",
+              "value": "DEPOSIT",
+              "type": "text"
+            },
+            {
+              "key": "transferredAt",
+              "value": "2026-12-07T10:15",
+              "type": "text"
+            },
+            {
+              "key": "slip",
+              "type": "file",
+              "src": "slip-ok-1.png"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 201\", () => pm.response.to.have.status(201));",
+              "pm.test(\"status = CONFIRMED\", () => pm.expect(pm.response.json().status).to.eql(\"CONFIRMED\"));",
+              "const d = pm.response.json();",
+              "pm.collectionVariables.set(\"paymentId\", d.paymentId);",
+              "pm.collectionVariables.set(\"slipUrl\", d.proofs[0].slipUrl);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "4) ยอดคงเหลือ slip-ok-2 → CONFIRMED",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Mock-User",
+            "value": "CUS-001"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/bookings/PWF-2569-0842/payments"
+        },
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "paymentType",
+              "value": "BALANCE",
+              "type": "text"
+            },
+            {
+              "key": "slip",
+              "type": "file",
+              "src": "slip-ok-2.png"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 201\", () => pm.response.to.have.status(201));",
+              "pm.test(\"status = CONFIRMED\", () => pm.expect(pm.response.json().status).to.eql(\"CONFIRMED\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "5) ส่งอีกหลังชำระครบ → 409",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Mock-User",
+            "value": "CUS-001"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/bookings/PWF-2569-0842/payments"
+        },
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "paymentType",
+              "value": "BALANCE",
+              "type": "text"
+            },
+            {
+              "key": "slip",
+              "type": "file",
+              "src": "slip-ok-3.png"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 409\", () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "6) เปิดรูปสลิป (เจ้าของ)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Mock-User",
+            "value": "CUS-001"
+          }
+        ],
+        "url": {
+          "raw": "http://localhost:8080{{slipUrl}}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "7) ร้านค้าเปิดรูปสลิป → 403",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Mock-User",
+            "value": "SHOPREP-01"
+          }
+        ],
+        "url": {
+          "raw": "http://localhost:8080{{slipUrl}}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 403\", () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "8) ร้าน SHP-01 ดูรายการชำระ",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Mock-User",
+            "value": "SHOPREP-01"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/payments/{{paymentId}}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10) 0838 ยอดไม่ตรง → REJECTED",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Mock-User",
+            "value": "CUS-001"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/bookings/PWF-2569-0838/payments"
+        },
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "paymentType",
+              "value": "DEPOSIT",
+              "type": "text"
+            },
+            {
+              "key": "slip",
+              "type": "file",
+              "src": "slip-mismatch.png"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 201\", () => pm.response.to.have.status(201));",
+              "pm.test(\"status = REJECTED\", () => pm.expect(pm.response.json().status).to.eql(\"REJECTED\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "11) 0838 สลิปซ้ำ → REJECTED",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Mock-User",
+            "value": "CUS-001"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/bookings/PWF-2569-0838/payments"
+        },
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "paymentType",
+              "value": "DEPOSIT",
+              "type": "text"
+            },
+            {
+              "key": "slip",
+              "type": "file",
+              "src": "slip-ok-1.png"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 201\", () => pm.response.to.have.status(201));",
+              "pm.test(\"status = REJECTED\", () => pm.expect(pm.response.json().status).to.eql(\"REJECTED\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "12) 0838 อ่านไม่ได้ → PENDING_REVIEW",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Mock-User",
+            "value": "CUS-001"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/bookings/PWF-2569-0838/payments"
+        },
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "paymentType",
+              "value": "DEPOSIT",
+              "type": "text"
+            },
+            {
+              "key": "slip",
+              "type": "file",
+              "src": "slip-unreadable.png"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 201\", () => pm.response.to.have.status(201));",
+              "pm.test(\"status = PENDING_REVIEW\", () => pm.expect(pm.response.json().status).to.eql(\"PENDING_REVIEW\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "13) 0838 ส่งระหว่างรอ admin → 409",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Mock-User",
+            "value": "CUS-001"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/bookings/PWF-2569-0838/payments"
+        },
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "paymentType",
+              "value": "DEPOSIT",
+              "type": "text"
+            },
+            {
+              "key": "slip",
+              "type": "file",
+              "src": "slip-ok-3.png"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 409\", () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "14) 0835 บริการล่ม → PENDING_REVIEW",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Mock-User",
+            "value": "CUS-001"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/bookings/PWF-2569-0835/payments"
+        },
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "paymentType",
+              "value": "FULL",
+              "type": "text"
+            },
+            {
+              "key": "slip",
+              "type": "file",
+              "src": "slip-error.png"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 201\", () => pm.response.to.have.status(201));",
+              "pm.test(\"status = PENDING_REVIEW\", () => pm.expect(pm.response.json().status).to.eql(\"PENDING_REVIEW\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "15) 0843 โอนผิดบัญชี → REJECTED",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Mock-User",
+            "value": "CUS-002"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/bookings/PWF-2569-0843/payments"
+        },
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "paymentType",
+              "value": "DEPOSIT",
+              "type": "text"
+            },
+            {
+              "key": "slip",
+              "type": "file",
+              "src": "slip-wrongacct.png"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 201\", () => pm.response.to.have.status(201));",
+              "pm.test(\"status = REJECTED\", () => pm.expect(pm.response.json().status).to.eql(\"REJECTED\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "16) 0843 ส่งใหม่ถูกต้อง → CONFIRMED",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Mock-User",
+            "value": "CUS-002"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/bookings/PWF-2569-0843/payments"
+        },
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "paymentType",
+              "value": "DEPOSIT",
+              "type": "text"
+            },
+            {
+              "key": "slip",
+              "type": "file",
+              "src": "slip-ok-4.png"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 201\", () => pm.response.to.have.status(201));",
+              "pm.test(\"status = CONFIRMED\", () => pm.expect(pm.response.json().status).to.eql(\"CONFIRMED\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "17) การจองที่ยกเลิก → 409",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Mock-User",
+            "value": "CUS-001"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/bookings/PWF-2569-0850/payments"
+        },
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "paymentType",
+              "value": "DEPOSIT",
+              "type": "text"
+            },
+            {
+              "key": "slip",
+              "type": "file",
+              "src": "slip-ok-4.png"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 409\", () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "18) ดูการจองของคนอื่น → 404",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Mock-User",
+            "value": "CUS-001"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/bookings/PWF-2569-0843/payments"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 404\", () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "19) Admin ส่งสลิปแทนลูกค้า → 403",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Mock-User",
+            "value": "ADM-001"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/bookings/PWF-2569-0835/payments"
+        },
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "paymentType",
+              "value": "FULL",
+              "type": "text"
+            },
+            {
+              "key": "slip",
+              "type": "file",
+              "src": "slip-ok-4.png"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 403\", () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "20) ไม่แนบไฟล์ → 400",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Mock-User",
+            "value": "CUS-001"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/bookings/PWF-2569-0835/payments"
+        },
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "paymentType",
+              "value": "FULL",
+              "type": "text"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 400\", () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080/api"
+    },
+    {
+      "key": "paymentId",
+      "value": ""
+    },
+    {
+      "key": "slipUrl",
+      "value": ""
+    }
+  ]
+}

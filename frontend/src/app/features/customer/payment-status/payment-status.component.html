@@ -1,0 +1,164 @@
+<!--<label class="booking-picker">
+  เลือกรายการจอง
+  <select [(ngModel)]="selectedId" aria-label="เลือกรายการจองที่ต้องการติดตามสถานะ">
+    <option *ngFor="let o of bookings" [value]="o.id">#{{ o.id }} · {{ o.service }} · {{ statusLabel[o.paymentStatus] }}</option>
+  </select>
+</label>-->
+
+<ng-container *ngIf="booking as b">
+  <!-- ส่วนที่ 1: ภาพรวมสถานะ -->
+  <section class="panel track-overview">
+    <div class="track-summary">
+      <div class="track-info">
+        <div class="chip-row">
+          <span class="chip mono">#{{ b.id }}</span>
+          <span class="chip type">{{ roundType(b) }} • {{ typeLabel[roundType(b)] }}</span>
+          <span class="badge" [ngClass]="b.paymentStatus">{{ b.paymentStatus }} • {{ statusLabel[b.paymentStatus] }}</span>
+        </div>
+        <h2>{{ b.shop }} — {{ b.petName }} ({{ b.petBreed }})</h2>
+        <p class="muted">บริการ: {{ b.service }} • นัดหมายวันที่ {{ b.date | thDate }} เวลา {{ b.time }} น.</p>
+      </div>
+      <div class="stat-pair">
+        <div class="stat">
+          <small>ยอดชำระรอบนี้ ({{ roundType(b) }})</small>
+          <strong class="big">฿{{ roundAmount(b) | number:'1.2-2' }}</strong>
+        </div>
+        <div class="stat">
+          <small>ส่งหลักฐานล่าสุด</small>
+          <ng-container *ngIf="store.latestPayment(b) as p; else noSlip">
+            <span>{{ p.submittedAt | thDate }}</span>
+            <span>{{ time(p.submittedAt) }}</span>
+          </ng-container>
+          <ng-template #noSlip><span class="muted">ยังไม่ได้ส่ง</span></ng-template>
+        </div>
+      </div>
+    </div>
+
+    <ol class="track-steps">
+      <li *ngFor="let s of steps(b)" [ngClass]="s.tone">
+        <span class="step-icon" aria-hidden="true">{{ s.icon }}</span>
+        <div>
+          <strong>{{ s.title }}</strong>
+          <small>{{ s.sub }}</small>
+        </div>
+      </li>
+    </ol>
+  </section>
+
+  <div class="track-split">
+    <!-- ส่วนที่ 2: ผลการตรวจสอบ -->
+    <section class="panel">
+      <header class="section-head">
+        <h2><span class="icon-dot">✓</span>ผลการตรวจสอบการชำระเงิน</h2>
+      </header>
+
+      <ng-container [ngSwitch]="b.paymentStatus">
+        <ng-container *ngSwitchCase="'WAIT_PAY'">
+          <div class="result-box warn">
+            <span class="result-icon" aria-hidden="true">฿</span>
+            <div>
+              <strong>ยังไม่ได้ชำระเงิน (WAIT_PAY)</strong>
+              <p>กรุณาโอนยอดมัดจำ ฿{{ store.deposit(b) | number }} หรือเต็มจำนวน ฿{{ store.net(b) | number }} แล้วส่งสลิปเพื่อยืนยันคิว</p>
+            </div>
+          </div>
+          <div class="result-action">
+            <p class="muted">กดปุ่มเพื่อไปหน้าชำระเงินและส่งสลิปสำหรับรายการ #{{ b.id }}</p>
+            <button class="button-primary" type="button" (click)="pay.emit(b.id)">ชำระเงิน & ส่งสลิป<span>›</span></button>
+          </div>
+        </ng-container>
+
+        <ng-container *ngSwitchCase="'PENDING'">
+          <div class="result-box warn">
+            <span class="result-icon" aria-hidden="true">⏳</span>
+            <div>
+              <strong>รอตรวจสอบ (PENDING)</strong>
+              <p>ระบบได้รับหลักฐานการโอนเงินของคุณเรียบร้อยแล้ว และอยู่ระหว่างการตรวจสอบยอดเงิน โปรดรอผลการยืนยันก่อนเดินทางไปรับบริการ</p>
+            </div>
+          </div>
+          <div class="sub-box">
+            <span class="paw-thumb" aria-hidden="true">🐾</span>
+            <div>
+              <strong>ยังไม่ถือเป็นการยืนยันคิวสำเร็จ</strong>
+              <small class="muted">เราจะแจ้งเตือนทันทีเมื่อตรวจสอบยอดเงินเสร็จสมบูรณ์</small>
+            </div>
+          </div>
+        </ng-container>
+
+        <ng-container *ngSwitchCase="'CONFIRMED'">
+          <div class="result-box success">
+            <span class="result-icon" aria-hidden="true">✓</span>
+            <div>
+              <strong>ยืนยันการชำระเงินแล้ว (CONFIRMED)</strong>
+              <p>ทีมงานได้ตรวจสอบและยืนยันยอดเงินเรียบร้อยแล้ว คิวบริการของ{{ b.petName }}ได้รับการยืนยันสมบูรณ์ รายการนี้ถูกบันทึกในประวัติการชำระเงินแล้ว</p>
+            </div>
+          </div>
+          <div class="stat-row" *ngIf="store.latestPayment(b) as p">
+            <div class="stat">
+              <small>ยอดเงินที่ยืนยัน</small>
+              <strong class="ok">฿{{ p.amount | number:'1.2-2' }}</strong>
+            </div>
+            <div class="stat">
+              <small>ประเภทการชำระ</small>
+              <strong>{{ p.type }} ({{ typeLabel[p.type] }})</strong>
+            </div>
+            <div class="stat">
+              <small>เวลาที่ยืนยัน</small>
+              <span>{{ (p.reviewedAt ?? p.submittedAt) | thDate:true }}</span>
+            </div>
+          </div>
+        </ng-container>
+
+        <ng-container *ngSwitchCase="'REJECTED'">
+          <div class="result-box error">
+            <span class="result-icon" aria-hidden="true">!</span>
+            <div>
+              <strong>ไม่ผ่านการตรวจสอบ (REJECTED)</strong>
+              <p><b>เหตุผลที่ไม่ผ่าน:</b> {{ store.latestPayment(b)?.rejectReason || 'ข้อมูลในสลิปไม่ถูกต้อง' }}</p>
+            </div>
+          </div>
+          <div class="sub-box spread" *ngIf="store.latestPayment(b) as p">
+            <div class="sub-box-main">
+              <span class="slip-thumb" aria-hidden="true">🧾<small>ครั้งที่ {{ b.payments.length }}</small></span>
+              <div>
+                <strong>หลักฐานล่าสุดที่ไม่ผ่านการตรวจสอบ</strong>
+                <small class="muted">ไฟล์: {{ p.slipName }} • ส่งเมื่อ {{ p.submittedAt | thDate:true }}</small>
+              </div>
+            </div>
+            <span class="badge REJECTED">ไม่ผ่าน</span>
+          </div>
+          <div class="result-action">
+            <p class="muted">กดปุ่มเพื่อกลับไปยังหน้ารายละเอียดการชำระเงินและส่งสลิปใหม่สำหรับรายการ #{{ b.id }}</p>
+            <button class="button-primary" type="button" (click)="pay.emit(b.id)">↻ ส่งหลักฐานใหม่</button>
+          </div>
+        </ng-container>
+      </ng-container>
+    </section>
+
+    <!-- ส่วนที่ 3: ประวัติการส่งหลักฐาน -->
+    <section class="panel">
+      <header class="section-head">
+        <div>
+          <h2><span class="icon-dot sand">↺</span>ประวัติการส่งหลักฐาน</h2>
+          <small class="muted">แสดงทุกรอบที่ส่งสลิปสำหรับรายการนี้ (อ่านอย่างเดียว)</small>
+        </div>
+      </header>
+
+      <div class="attempt-list">
+        <article class="attempt" *ngFor="let a of attempts(b)">
+          <div class="row">
+            <strong>ส่งหลักฐานครั้งที่ {{ a.no }}</strong>
+            <span class="badge" [ngClass]="a.payment.status">{{ statusLabel[a.payment.status] }}</span>
+          </div>
+          <div class="row muted">
+            <span>ไฟล์: {{ a.payment.slipName }} · {{ typeLabel[a.payment.type] }} ฿{{ a.payment.amount | number }}</span>
+            <span>{{ a.payment.submittedAt | thDate }} • {{ a.payment.submittedAt.slice(11, 16) }}</span>
+          </div>
+          <p class="attempt-note error" *ngIf="a.payment.status === 'REJECTED'">{{ a.payment.rejectReason }}</p>
+          <p class="attempt-note" *ngIf="a.payment.status === 'PENDING'">กำลังตรวจสอบยอดโอน ฿{{ a.payment.amount | number }}</p>
+          <p class="attempt-note ok" *ngIf="a.payment.status === 'CONFIRMED'">ยืนยันยอด ฿{{ a.payment.amount | number }} เรียบร้อยแล้ว</p>
+        </article>
+        <p class="empty" *ngIf="!b.payments.length">ยังไม่มีการส่งหลักฐานสำหรับรายการนี้</p>
+      </div>
+    </section>
+  </div>
+</ng-container>

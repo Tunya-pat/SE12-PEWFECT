@@ -5,6 +5,7 @@
         <button type="button" [class.active]="page === 'home'" (click)="navigate.emit('home')">หน้าแรก</button>
         <button type="button" [class.active]="page === 'services'" (click)="navigate.emit('services')">บริการ</button>
         <button type="button" [class.active]="page === 'help'" (click)="navigate.emit('help')">ศูนย์ช่วยเหลือ</button>
+        <button type="button" [class.active]="page === 'bookings'" (click)="navigate.emit('bookings')">รายการจองของฉัน</button>
       </nav>
       <div class="header-actions"><button class="login-link" type="button" (click)="openDialog.emit('login')">เข้าสู่ระบบ</button><button class="register-button" type="button" (click)="openDialog.emit('register')">ลงทะเบียน</button><button class="avatar-button" type="button" (click)="openDialog.emit('account')" aria-label="บัญชีผู้ใช้">♙</button></div>
     </div>
@@ -12,6 +13,15 @@
 
   <div class="workspace-bar">
     <div class="page-width workspace-inner">
-      <div class="view-side"><label for="page-select">✥ หน้า:</label><select id="page-select" [ngModel]="page" (ngModelChange)="navigate.emit($event)"><option value="home">1. หน้าแรก (Landing Page)</option><option value="services">2. บริการทั้งหมด</option><option value="help">3. ศูนย์ช่วยเหลือ</option></select></div>
+      <div class="view-side"><label for="page-select">
+        ✥ หน้า:</label><select 
+        id="page-select" 
+        [ngModel]="page" 
+        (ngModelChange)="navigate.emit($event)">
+        <option value="home">หน้าแรก (Landing Page)</option>
+        <option value="services">บริการทั้งหมด</option>
+        <option value="help">ศูนย์ช่วยเหลือ</option>
+        <option value="bookings">รายการจองของฉัน</option>
+      </select></div>
     </div>
   </div>

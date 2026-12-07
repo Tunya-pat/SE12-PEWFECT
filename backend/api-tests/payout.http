@@ -1,0 +1,263 @@
+### ทดสอบ API รอบจ่ายเงินให้ร้านค้า (S5 ขั้นที่ 6: ShopPayout + PayoutItem)
+### ใช้กับ VS Code extension "REST Client" — ทำตามลำดับ
+### ⚠️ ทดสอบซ้ำ: ลบ collection payments, slip_references, shop_payouts, fs.files, fs.chunks ใน Compass ก่อน
+###    (งวดที่ถูกรวมเข้า payout แล้วจะไม่ถูกเตรียมซ้ำ)
+
+@baseUrl = http://localhost:8080/api
+@start = {{$localDatetime 'YYYY-MM-DD' -6 d}}
+@end = {{$localDatetime 'YYYY-MM-DD'}}
+
+############ เตรียมข้อมูล: ลูกค้าชำระมัดจำ 3 รายการ (ระบบยืนยันเอง) ############
+
+### 0a) 0838 (SHP-02) มัดจำ 295 → 201 CONFIRMED
+POST {{baseUrl}}/bookings/PWF-2569-0838/payments
+X-Mock-User: CUS-001
+Content-Type: multipart/form-data; boundary=----PawfectBoundary
+
+------PawfectBoundary
+Content-Disposition: form-data; name="paymentType"
+
+DEPOSIT
+------PawfectBoundary
+Content-Disposition: form-data; name="slip"; filename="slip-ok-1.png"
+Content-Type: image/png
+
+< ./slip-ok-1.png
+------PawfectBoundary--
+
+### 0b) 0843 (SHP-02) มัดจำ 295 → 201 CONFIRMED
+POST {{baseUrl}}/bookings/PWF-2569-0843/payments
+X-Mock-User: CUS-002
+Content-Type: multipart/form-data; boundary=----PawfectBoundary
+
+------PawfectBoundary
+Content-Disposition: form-data; name="paymentType"
+
+DEPOSIT
+------PawfectBoundary
+Content-Disposition: form-data; name="slip"; filename="slip-ok-2.png"
+Content-Type: image/png
+
+< ./slip-ok-2.png
+------PawfectBoundary--
+
+### 0c) 0835 (SHP-01) มัดจำ 650 → 201 CONFIRMED
+POST {{baseUrl}}/bookings/PWF-2569-0835/payments
+X-Mock-User: CUS-001
+Content-Type: multipart/form-data; boundary=----PawfectBoundary
+
+------PawfectBoundary
+Content-Disposition: form-data; name="paymentType"
+
+DEPOSIT
+------PawfectBoundary
+Content-Disposition: form-data; name="slip"; filename="slip-ok-3.png"
+Content-Type: image/png
+
+< ./slip-ok-3.png
+------PawfectBoundary--
+
+############ A. ดูยอดที่รอเตรียม ############
+
+### 1) ยอดรอจ่ายแยกตามร้าน (7 วันล่าสุด) → 200, SHP-02 = 2 รายการ 590 / SHP-01 = 650
+GET {{baseUrl}}/payouts/candidates?periodStart={{start}}&periodEnd={{end}}
+X-Mock-User: ADM-001
+
+### 2) ร้านค้าดูยอดรอเตรียมไม่ได้ → 403
+GET {{baseUrl}}/payouts/candidates?periodStart={{start}}&periodEnd={{end}}
+X-Mock-User: SHOPREP-01
+
+############ B. เตรียมยอด ############
+
+### 3) วันสิ้นสุดเป็นอนาคต → 400 PERIOD_IN_FUTURE
+POST {{baseUrl}}/payouts/prepare
+X-Mock-User: ADM-001
+Content-Type: application/json
+
+{ "periodStart": "{{end}}", "periodEnd": "2099-01-01" }
+
+### 4) ช่วงที่ไม่มียอด → 409 NOTHING_TO_PREPARE
+POST {{baseUrl}}/payouts/prepare
+X-Mock-User: ADM-001
+Content-Type: application/json
+
+{ "periodStart": "2026-01-01", "periodEnd": "2026-01-31" }
+
+### 5) ร้านค้าเตรียมยอดไม่ได้ → 403
+POST {{baseUrl}}/payouts/prepare
+X-Mock-User: SHOPREP-01
+Content-Type: application/json
+
+{ "periodStart": "{{start}}", "periodEnd": "{{end}}" }
+
+### 6) เตรียมยอดของ SHP-02 → 201 created 1 รอบ (2 รายการ)
+# @name prepShp02
+POST {{baseUrl}}/payouts/prepare
+X-Mock-User: ADM-001
+Content-Type: application/json
+
+{ "periodStart": "{{start}}", "periodEnd": "{{end}}", "shopIds": ["SHP-02"] }
+
+### 7) เตรียมซ้ำ → 201 แต่ created ว่าง, skipped = SHP-02
+POST {{baseUrl}}/payouts/prepare
+X-Mock-User: ADM-001
+Content-Type: application/json
+
+{ "periodStart": "{{start}}", "periodEnd": "{{end}}", "shopIds": ["SHP-02"] }
+
+### 8) Owner เตรียมทุกร้านที่เหลือ → 201 created SHP-01
+# @name prepAll
+POST {{baseUrl}}/payouts/prepare
+X-Mock-User: OWN-001
+Content-Type: application/json
+
+{ "periodStart": "{{start}}", "periodEnd": "{{end}}" }
+
+@po2 = {{prepShp02.response.body.$.created[0].summary.payoutId}}
+@po1 = {{prepAll.response.body.$.created[0].summary.payoutId}}
+
+############ C. ดูรอบจ่ายเงิน ############
+
+### 9) รายการทั้งหมด (admin)
+GET {{baseUrl}}/payouts
+X-Mock-User: ADM-001
+
+### 10) ร้าน SHP-01 เห็นเฉพาะของตัวเอง (ส่ง shopId ร้านอื่นก็ไม่มีผล)
+GET {{baseUrl}}/payouts?shopId=SHP-02
+X-Mock-User: SHOPREP-01
+
+### 11) รายละเอียด (admin เห็นเลขบัญชีเต็ม)
+GET {{baseUrl}}/payouts/{{po2}}
+X-Mock-User: ADM-001
+
+### 12) ร้านค้าดูรอบของร้านอื่น → 404
+GET {{baseUrl}}/payouts/{{po2}}
+X-Mock-User: SHOPREP-01
+
+### 13) ร้านค้าดูรอบของตัวเอง → 200 (เลขบัญชีปิดบางหลัก)
+GET {{baseUrl}}/payouts/{{po1}}
+X-Mock-User: SHOPREP-01
+
+############ D. แจ้งโอนไม่สำเร็จ / บันทึกการโอน ############
+
+### 14) แจ้งโอนไม่สำเร็จ → 200 FAILED
+POST {{baseUrl}}/payouts/{{po2}}/fail
+X-Mock-User: ADM-001
+Content-Type: application/json
+
+{ "reason": "เลขบัญชีปลายทางถูกปิด รอร้านค้าแจ้งบัญชีใหม่" }
+
+### 15) แจ้งซ้ำ → 409 PAYOUT_NOT_PREPARED
+POST {{baseUrl}}/payouts/{{po2}}/fail
+X-Mock-User: ADM-001
+Content-Type: application/json
+
+{ "reason": "เลขบัญชีปลายทางถูกปิด" }
+
+### 16) ไฟล์ GIF → 400 TRANSFER_PROOF_INVALID_TYPE
+POST {{baseUrl}}/payouts/{{po2}}/transfer
+X-Mock-User: ADM-001
+Content-Type: multipart/form-data; boundary=----PawfectBoundary
+
+------PawfectBoundary
+Content-Disposition: form-data; name="reference"
+
+TRF-KBK-0001
+------PawfectBoundary
+Content-Disposition: form-data; name="proof"; filename="transfer-proof-invalid.gif"
+Content-Type: image/gif
+
+< ./transfer-proof-invalid.gif
+------PawfectBoundary--
+
+### 17) โอนใหม่หลังล้มเหลว (PDF) → 200 PAID
+POST {{baseUrl}}/payouts/{{po2}}/transfer
+X-Mock-User: ADM-001
+Content-Type: multipart/form-data; boundary=----PawfectBoundary
+
+------PawfectBoundary
+Content-Disposition: form-data; name="reference"
+
+TRF-KBK-0001
+------PawfectBoundary
+Content-Disposition: form-data; name="note"
+
+โอนเข้าบัญชีใหม่ที่ร้านแจ้ง
+------PawfectBoundary
+Content-Disposition: form-data; name="proof"; filename="transfer-proof.pdf"
+Content-Type: application/pdf
+
+< ./transfer-proof.pdf
+------PawfectBoundary--
+
+### 18) บันทึกซ้ำ → 409 PAYOUT_ALREADY_PAID
+POST {{baseUrl}}/payouts/{{po2}}/transfer
+X-Mock-User: ADM-001
+Content-Type: multipart/form-data; boundary=----PawfectBoundary
+
+------PawfectBoundary
+Content-Disposition: form-data; name="reference"
+
+TRF-KBK-0002
+------PawfectBoundary
+Content-Disposition: form-data; name="proof"; filename="transfer-proof.pdf"
+Content-Type: application/pdf
+
+< ./transfer-proof.pdf
+------PawfectBoundary--
+
+### 19) ใช้เลขอ้างอิงซ้ำกับรอบอื่น → 409 DUPLICATE_TRANSFER_REFERENCE
+POST {{baseUrl}}/payouts/{{po1}}/transfer
+X-Mock-User: ADM-001
+Content-Type: multipart/form-data; boundary=----PawfectBoundary
+
+------PawfectBoundary
+Content-Disposition: form-data; name="reference"
+
+TRF-KBK-0001
+------PawfectBoundary
+Content-Disposition: form-data; name="proof"; filename="transfer-proof.pdf"
+Content-Type: application/pdf
+
+< ./transfer-proof.pdf
+------PawfectBoundary--
+
+### 20) ร้านค้าบันทึกการโอนไม่ได้ → 403
+POST {{baseUrl}}/payouts/{{po1}}/transfer
+X-Mock-User: SHOPREP-01
+Content-Type: multipart/form-data; boundary=----PawfectBoundary
+
+------PawfectBoundary
+Content-Disposition: form-data; name="reference"
+
+TRF-KBK-0101
+------PawfectBoundary
+Content-Disposition: form-data; name="proof"; filename="transfer-proof.pdf"
+Content-Type: application/pdf
+
+< ./transfer-proof.pdf
+------PawfectBoundary--
+
+### 21) Owner บันทึกการโอน SHP-01 (PNG) → 200 PAID
+POST {{baseUrl}}/payouts/{{po1}}/transfer
+X-Mock-User: OWN-001
+Content-Type: multipart/form-data; boundary=----PawfectBoundary
+
+------PawfectBoundary
+Content-Disposition: form-data; name="reference"
+
+TRF-KBK-0101
+------PawfectBoundary
+Content-Disposition: form-data; name="proof"; filename="slip-ok-4.png"
+Content-Type: image/png
+
+< ./slip-ok-4.png
+------PawfectBoundary--
+
+### 22) ร้านค้าเปิดหลักฐานการโอนของตัวเอง → 200
+GET {{baseUrl}}/payouts/{{po1}}/transfer-proof
+X-Mock-User: SHOPREP-01
+
+### 23) การ์ดสรุป (owner)
+GET {{baseUrl}}/payouts/stats
+X-Mock-User: OWN-001

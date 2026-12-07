@@ -1,4 +1,4 @@
-export type Page = 'home' | 'services' | 'help';
+export type Page = 'home' | 'services' | 'help' | 'bookings' | 'admin' | 'owner' | 'shop';
 export type Dialog = 'login' | 'register' | 'shop' | 'account' | null;
 
 export interface Service {

@@ -1,0 +1,114 @@
+### ทดสอบ API นโยบายค่าธรรมเนียม + รอบจ่ายเงิน (S5)
+### ใช้กับ VS Code extension "REST Client" (humao.rest-client) → กด "Send Request" เหนือแต่ละคำขอ
+### ผู้ใช้จำลอง (header X-Mock-User): OWN-001 = Owner, ADM-001 = Admin, SHOPREP-01 = ร้านค้า, CUS-001 = ลูกค้า
+
+@baseUrl = http://localhost:8080/api
+
+############ นโยบายค่าธรรมเนียม ############
+
+### 1) ดูประวัตินโยบายทั้งหมด (Owner) → 200
+GET {{baseUrl}}/fee-policies
+X-Mock-User: OWN-001
+
+### 2) นโยบายที่มีผลวันนี้ → 200 (ควรเป็น 8.50%)
+GET {{baseUrl}}/fee-policies/current
+X-Mock-User: ADM-001
+
+### 3) นโยบายที่มีผล ณ วันที่ในอดีต → 200 (ควรเป็น 10.00%)
+GET {{baseUrl}}/fee-policies/current?date=2026-10-15
+X-Mock-User: ADM-001
+
+### 4) สร้างนโยบายใหม่ (Owner) → 201 สถานะ SCHEDULED
+# @name created
+POST {{baseUrl}}/fee-policies
+X-Mock-User: OWN-001
+Content-Type: application/json
+
+{
+  "feeRate": 9.25,
+  "effectiveDate": "2027-01-01",
+  "note": "ทดสอบนโยบายใหม่"
+}
+
+### 5) ยกเลิกนโยบายที่เพิ่งสร้าง (ต้องรันข้อ 4 ก่อน) → 200 สถานะ CANCELLED
+POST {{baseUrl}}/fee-policies/{{created.response.body.$.feePolicyId}}/cancel
+X-Mock-User: OWN-001
+
+### 6) ยกเลิกซ้ำ → 409 ALREADY_CANCELLED
+POST {{baseUrl}}/fee-policies/{{created.response.body.$.feePolicyId}}/cancel
+X-Mock-User: OWN-001
+
+############ กรณีที่ต้อง error ############
+
+### 7) ไม่ได้ login (ไม่มี header) → 401
+GET {{baseUrl}}/fee-policies
+
+### 8) ร้านค้าดูประวัตินโยบาย → 403
+GET {{baseUrl}}/fee-policies
+X-Mock-User: SHOPREP-01
+
+### 9) Admin สร้างนโยบาย → 403 (เฉพาะ Owner)
+POST {{baseUrl}}/fee-policies
+X-Mock-User: ADM-001
+Content-Type: application/json
+
+{ "feeRate": 9, "effectiveDate": "2027-01-01" }
+
+### 10) วันที่มีผลย้อนหลัง → 400 EFFECTIVE_DATE_IN_PAST
+POST {{baseUrl}}/fee-policies
+X-Mock-User: OWN-001
+Content-Type: application/json
+
+{ "feeRate": 9, "effectiveDate": "2026-01-01" }
+
+### 11) อัตราเกิน 30% → 400 VALIDATION_FAILED (fieldErrors.feeRate)
+POST {{baseUrl}}/fee-policies
+X-Mock-User: OWN-001
+Content-Type: application/json
+
+{ "feeRate": 35, "effectiveDate": "2027-01-01" }
+
+### 12) ไม่ส่งข้อมูลที่จำเป็น → 400 (fieldErrors ทั้ง feeRate และ effectiveDate)
+POST {{baseUrl}}/fee-policies
+X-Mock-User: OWN-001
+Content-Type: application/json
+
+{}
+
+############ รอบการจ่ายเงิน ############
+
+### 13) รอบที่ใช้อยู่ (ร้านค้าดูได้) → 200 WEEKLY, วันศุกร์ 14:00
+GET {{baseUrl}}/payout-schedules/active
+X-Mock-User: SHOPREP-01
+
+### 14) เปลี่ยนเป็นรายเดือน ทุกสิ้นเดือน 10:00 (Owner) → 200 payoutDay = -1, nextPayoutDate = วันสุดท้ายของเดือน 10:00
+PUT {{baseUrl}}/payout-schedules/active
+X-Mock-User: OWN-001
+Content-Type: application/json
+
+{ "frequency": "MONTHLY", "payoutDay": -1, "payoutTime": "10:00", "note": "ทดลองรอบสิ้นเดือน" }
+
+### 15) เปลี่ยนกลับเป็นรายสัปดาห์ วันศุกร์ 14:00 → 200 (payoutDay: 0 = อาทิตย์ … 6 = เสาร์)
+PUT {{baseUrl}}/payout-schedules/active
+X-Mock-User: OWN-001
+Content-Type: application/json
+
+{ "frequency": "WEEKLY", "payoutDay": 5, "payoutTime": "14:00" }
+
+### 16) ประวัติรอบจ่ายเงิน (ใหม่สุดก่อน, มี isActive = true แค่ 1 อัน)
+GET {{baseUrl}}/payout-schedules
+X-Mock-User: OWN-001
+
+### 17) ความถี่ที่ไม่มีในระบบ → 400
+PUT {{baseUrl}}/payout-schedules/active
+X-Mock-User: OWN-001
+Content-Type: application/json
+
+{ "frequency": "YEARLY" }
+
+### 18) วันโอนรายเดือนเกินช่วง (ต้อง 1–28 หรือ -1) → 400 INVALID_PAYOUT_DAY
+PUT {{baseUrl}}/payout-schedules/active
+X-Mock-User: OWN-001
+Content-Type: application/json
+
+{ "frequency": "MONTHLY", "payoutDay": 30 }

@@ -1,0 +1,148 @@
+<section class="card" *ngIf="options.length">
+  <div class="card-head">
+    <div>
+      <h2>รายการที่เตรียมไว้ (รอโอนเงิน)</h2>
+      <p>เลือกร้านค้าเพื่อบันทึกหลักฐานการโอนเงิน</p>
+    </div>
+  </div>
+  <div class="pick-list" role="listbox" aria-label="รายการจ่ายเงินที่บันทึกการโอนได้">
+    <button type="button" class="pick" role="option" *ngFor="let o of options" [class.active]="o.payoutId === selectedId"
+      [attr.aria-selected]="o.payoutId === selectedId" (click)="select(o.payoutId)">
+      <span>
+        <strong>{{ o.shopName }}</strong>
+        <span class="mono text-brand">฿{{ o.netAmount | number:'1.2-2' }}</span>
+        <span class="muted">รอบ {{ label({ start: o.periodStart, end: o.periodEnd }) }}</span>
+      </span>
+      <span class="badge" [ngClass]="tone(o)">{{ o.status === 'PAID' ? 'โอนแล้ว' : o.status === 'FAILED' ? 'โอนไม่สำเร็จ' : 'รอโอน' }}</span>
+    </button>
+  </div>
+</section>
+
+<div class="card empty-card" *ngIf="!payout && store.payoutsLoading()">กำลังโหลดรายการจ่ายเงิน...</div>
+<div class="alert err" role="alert" *ngIf="store.payoutsError()"><span aria-hidden="true">!</span>{{ store.payoutsError() }}</div>
+
+<div class="card empty-card" *ngIf="!payout && !store.payoutsLoading() && !store.payoutsError()">
+  <strong>ยังไม่มีรายการที่รอบันทึกการโอน</strong>
+  ไปที่หน้า "เตรียมรายการจ่ายเงิน" แล้วกดเตรียมรายการของรอบที่ต้องการก่อน
+</div>
+
+<div class="grid-7-5" *ngIf="payout as o" [class.is-loading]="detailLoading">
+  <div class="stack">
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2>สรุปยอดโอนเงินร้านค้า</h2>
+          <p>รอบบัญชี {{ label({ start: o.periodStart, end: o.periodEnd }) }} ({{ o.itemCount }} รายการชำระเงิน)</p>
+        </div>
+        <span class="badge" [ngClass]="tone(o)">{{ o.status === 'PREPARED' ? 'รอโอนเงิน' : statusText[o.status] }}</span>
+      </div>
+      <div class="stack" style="gap:12px">
+        <div class="box">
+          <strong style="font-size:16px">{{ o.shopName }}</strong>
+          <ng-container *ngIf="detail?.bankAccount as bank">
+            <div class="muted">{{ bank.bankName }} • ชื่อบัญชี: {{ bank.accountName }}</div>
+            <div class="mono text-brand">{{ bank.accountNo || bank.accountMasked }}</div>
+          </ng-container>
+        </div>
+        <div class="row-between"><span class="muted" style="font-size:14px">ยอดขายรวมทั้งหมด (Gross Amount)</span><strong class="num">฿{{ o.grossAmount | number:'1.2-2' }}</strong></div>
+        <div class="row-between"><span class="muted" style="font-size:14px">หักค่าธรรมเนียมแพลตฟอร์ม ({{ o.feeRateSnapshot }}%)</span><span class="num text-err">-฿{{ o.feeAmount | number:'1.2-2' }}</span></div>
+        <div class="box accent row-between">
+          <span>🐾 ยอดโอนสุทธิ (Net Payout)</span>
+          <strong style="font-size:26px">฿{{ o.netAmount | number:'1.2-2' }}</strong>
+        </div>
+        <div class="alert err" *ngIf="o.status === 'FAILED'">
+          <span aria-hidden="true">!</span>
+          <div><strong>การโอนครั้งก่อนไม่สำเร็จ</strong> ({{ o.transferReference }}) — {{ o.failureReason }}<br />บันทึกการโอนใหม่ได้ด้านล่าง</div>
+        </div>
+      </div>
+    </section>
+
+    <form class="card form" *ngIf="canRecord || !detail; else paidInfo" (ngSubmit)="requestConfirm()">
+      <div class="card-head" style="margin-bottom:0">
+        <div><h2>แบบฟอร์มบันทึกหลักฐานการโอนเงิน</h2><p>กรอกข้อมูลหลังจากโอนเงินเข้าบัญชีร้านค้าเรียบร้อยแล้ว</p></div>
+      </div>
+      <div class="form-grid">
+        <label>วันที่โอนเงิน<input type="date" name="date" [(ngModel)]="date" required /></label>
+        <label>เวลาที่โอนเงิน<input type="time" name="time" [(ngModel)]="time" required /></label>
+      </div>
+      <label>เลขที่อ้างอิงการโอน (Reference Number)
+        <input class="mono" name="reference" [(ngModel)]="reference" required placeholder="ระบุเลขอ้างอิงจากสลิปธนาคาร" />
+      </label>
+      <div class="stack" style="gap:6px">
+        <span style="font-size:12px;font-weight:600">แนบหลักฐานการโอนเงิน (Transfer Proof)</span>
+        <label class="dropzone">
+          <span class="big" aria-hidden="true">⇪</span>
+          <span>{{ proof ? 'เลือกไฟล์แล้ว: ' + proof.name : 'คลิกเพื่อเลือกไฟล์สลิปโอนเงิน' }}</span>
+          <small>รองรับไฟล์ JPG, PNG, PDF (ไม่เกิน 5 MB)</small>
+          <input #fileInput type="file" accept="image/jpeg,image/png,application/pdf" hidden (change)="onFile(fileInput)" />
+        </label>
+        <span class="text-err muted" *ngIf="fileError">{{ fileError }}</span>
+      </div>
+      <div class="form-error" role="alert" *ngIf="error">{{ error }}</div>
+      <button type="submit" class="button-primary" [disabled]="!canRecord || saving">✓ บันทึกการจ่ายเงิน</button>
+    </form>
+    <ng-template #paidInfo>
+      <section class="card stack" style="gap:10px">
+        <div class="alert ok"><span aria-hidden="true">✓</span><strong>บันทึกการโอนเงินเรียบร้อยแล้ว</strong></div>
+        <dl class="kv">
+          <dt>เลขที่อ้างอิง</dt><dd class="mono">{{ o.transferReference }}</dd>
+          <dt>วันเวลาที่โอน</dt><dd class="num">{{ o.paidAt | thDate:true }}</dd>
+          <dt>หลักฐานการโอน</dt><dd>
+            <button type="button" class="link-btn" *ngIf="detail?.transferProofUrl as url; else noProof" (click)="openProof(url)">เปิดไฟล์หลักฐาน ›</button>
+            <ng-template #noProof>-</ng-template></dd>
+          <dt>ผู้บันทึก</dt><dd>{{ store.userName(detail?.processedBy) }}</dd>
+        </dl>
+        <button type="button" class="button-light" (click)="openHistory.emit(o.payoutId)">ดูในประวัติการจ่ายเงิน ›</button>
+      </section>
+    </ng-template>
+  </div>
+
+  <div class="stack">
+    <section class="card">
+      <div class="card-head">
+        <h2>🐾 รายการที่รวมในรอบนี้</h2>
+        <span class="muted text-brand">ทั้งหมด {{ o.itemCount }} รายการ</span>
+      </div>
+      <div class="mini-list">
+        <div class="mini-item" *ngFor="let i of detail?.items ?? []">
+          <div>
+            <span class="mono text-brand">#{{ i.bookingId }} · {{ i.paymentType }}</span>
+          </div>
+          <div>
+            <strong class="num">฿{{ i.netAmount | number:'1.2-2' }}</strong>
+            <span class="muted num">หัก ฿{{ i.feeAmount | number:'1.2-2' }}</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2>↺ ประวัติการโอนเงินร้านนี้</h2></div>
+      <div class="mini-list">
+        <div class="mini-item" *ngFor="let h of shopHistory(o)">
+          <div>
+            <span class="num">{{ h.paidAt | thDate:true }}</span>
+            <span class="mono muted">{{ h.transferReference }}</span>
+          </div>
+          <div>
+            <strong class="num">฿{{ h.netAmount | number:'1.2-2' }}</strong>
+            <span class="badge" [ngClass]="tone(h)">{{ h.status === 'PAID' ? 'โอนแล้ว' : statusText[h.status] }}</span>
+          </div>
+        </div>
+        <p class="muted" *ngIf="!shopHistory(o).length">ยังไม่เคยโอนเงินให้ร้านนี้</p>
+      </div>
+    </section>
+  </div>
+</div>
+
+<div class="modal-backdrop" *ngIf="confirming && payout as o" (click)="confirming = false">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="transfer-modal-title" (click)="$event.stopPropagation()">
+    <h2 id="transfer-modal-title">ยืนยันการบันทึกการโอนเงิน</h2>
+    <p>ยืนยันการบันทึกโอนเงินให้ "{{ o.shopName }}" จำนวน <strong>฿{{ o.netAmount | number:'1.2-2' }}</strong>
+      (อ้างอิง: <span class="mono">{{ reference.trim() }}</span>) ใช่หรือไม่? บันทึกแล้วจะแก้ไขหรือบันทึกซ้ำไม่ได้</p>
+    <div class="form-actions">
+      <button type="button" class="btn-sm" [disabled]="saving" (click)="confirming = false">ยกเลิก</button>
+      <button type="button" class="button-primary" [disabled]="saving" (click)="submit()">{{ saving ? 'กำลังบันทึก...' : 'ยืนยันบันทึกการโอน' }}</button>
+    </div>
+  </div>
+</div>

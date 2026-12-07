@@ -1,0 +1,613 @@
+{
+  "info": {
+    "name": "Pawfect S5 — Admin Payment Review",
+    "description": "ทดสอบซ้ำ: ลบ collection payments, slip_references, fs.files, fs.chunks ใน MongoDB ก่อน\nไฟล์สลิปอยู่ในโฟลเดอร์ api-tests (ถ้าหาไม่เจอ ให้เลือกไฟล์ใหม่ในแท็บ Body ของข้อ 0a–0c)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "0a) 0838 สลิปอ่านไม่ได้ → PENDING_REVIEW",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Mock-User",
+            "value": "CUS-001"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/bookings/PWF-2569-0838/payments"
+        },
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "paymentType",
+              "value": "DEPOSIT",
+              "type": "text"
+            },
+            {
+              "key": "slip",
+              "type": "file",
+              "src": "slip-unreadable.png"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 201\", () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set(\"p0838\", pm.response.json().paymentId);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "0b) 0835 บริการล่ม → PENDING_REVIEW",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Mock-User",
+            "value": "CUS-001"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/bookings/PWF-2569-0835/payments"
+        },
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "paymentType",
+              "value": "FULL",
+              "type": "text"
+            },
+            {
+              "key": "slip",
+              "type": "file",
+              "src": "slip-error.png"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 201\", () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set(\"p0835\", pm.response.json().paymentId);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "0c) 0843 สลิปถูกต้อง → CONFIRMED",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Mock-User",
+            "value": "CUS-002"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/bookings/PWF-2569-0843/payments"
+        },
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "paymentType",
+              "value": "DEPOSIT",
+              "type": "text"
+            },
+            {
+              "key": "slip",
+              "type": "file",
+              "src": "slip-ok-1.png"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 201\", () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set(\"p0843\", pm.response.json().paymentId);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "1) การ์ดสรุป",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Mock-User",
+            "value": "ADM-001"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/admin/payments/stats"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "2) รายการรอตรวจ",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Mock-User",
+            "value": "ADM-001"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/admin/payments?status=PENDING_REVIEW"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "3) ค้นหาชื่อลูกค้า มานพ",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Mock-User",
+            "value": "ADM-001"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/admin/payments?q=มานพ"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"พบ 0843\", () => pm.expect(pm.response.json().items.map(r => r.bookingId)).to.include(\"PWF-2569-0843\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "5) รายละเอียด 0838",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Mock-User",
+            "value": "ADM-001"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/admin/payments/{{p0838}}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"canDecide\", () => pm.expect(pm.response.json().canDecide).to.eql(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "7) ยืนยันโดยไม่ใส่หลักฐาน → 400",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Mock-User",
+            "value": "ADM-001"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/admin/payments/{{p0838}}/confirm"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"evidence\": \"\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 400\", () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "8) ยืนยัน 0838 → CONFIRMED (ADMIN)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Mock-User",
+            "value": "ADM-001"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/admin/payments/{{p0838}}/confirm"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"evidence\": \"Statement KBank 07/12/2569 10:15 ref 0012345\",\n  \"notes\": \"ตรวจยอดกับ statement แล้วตรงกัน\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+              "const d = pm.response.json();",
+              "pm.test(\"CONFIRMED by ADMIN\", () => { pm.expect(d.summary.status).to.eql(\"CONFIRMED\"); pm.expect(d.summary.confirmationSource).to.eql(\"ADMIN\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "9) ยืนยันซ้ำ → 409",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Mock-User",
+            "value": "ADM-001"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/admin/payments/{{p0838}}/confirm"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"evidence\": \"ref\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 409\", () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10) ปฏิเสธเหตุผลสั้นเกิน → 400",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Mock-User",
+            "value": "ADM-001"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/admin/payments/{{p0835}}/reject"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"reason\": \"no\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 400\", () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "11) ปฏิเสธ 0835 → REJECTED",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Mock-User",
+            "value": "ADM-001"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/admin/payments/{{p0835}}/reject"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"reason\": \"ไม่พบยอดเงินเข้าใน statement ของวันที่ระบุ กรุณาส่งสลิปที่ถูกต้อง\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"REJECTED\", () => pm.expect(pm.response.json().summary.status).to.eql(\"REJECTED\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "13) ยืนยันรายการที่ระบบยืนยันแล้ว → 409",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Mock-User",
+            "value": "ADM-001"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/admin/payments/{{p0843}}/confirm"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"evidence\": \"ref\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 409\", () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "14) Owner ดูรายการได้",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Mock-User",
+            "value": "OWN-001"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/admin/payments"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "15) Owner ยืนยันไม่ได้ → 403",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Mock-User",
+            "value": "OWN-001"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/admin/payments/{{p0835}}/confirm"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"evidence\": \"ref\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 403\", () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "16) ร้านค้า → 403",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Mock-User",
+            "value": "SHOPREP-01"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/admin/payments"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 403\", () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "17) ลูกค้า → 403",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Mock-User",
+            "value": "CUS-001"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/admin/payments"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 403\", () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080/api"
+    },
+    {
+      "key": "p0838",
+      "value": ""
+    },
+    {
+      "key": "p0835",
+      "value": ""
+    },
+    {
+      "key": "p0843",
+      "value": ""
+    }
+  ]
+}

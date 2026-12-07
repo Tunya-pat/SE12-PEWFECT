@@ -1,0 +1,146 @@
+<header class="page-head">
+  <h1>รายได้และประวัติจ่ายเงิน</h1>
+  <span class="badge sand pill-lg">🔒 อ่านอย่างเดียว • {{ shop.name }}</span>
+</header>
+
+<div class="alert err" role="alert" *ngIf="error && !loading">
+  <span aria-hidden="true">!</span>
+  <div class="row-between" style="flex:1">{{ error }} <button type="button" class="btn-sm" (click)="reload()">ลองใหม่</button></div>
+</div>
+
+<section class="stats" [class.is-loading]="loading" aria-label="สรุปรายได้และการโอนเงินของร้านค้า">
+  <article class="stat-card">
+    <div class="label"><span>รายได้รวมที่ยืนยันแล้ว</span><span aria-hidden="true">฿</span></div>
+    <strong class="num">฿{{ confirmedTotal | number:'1.2-2' }}</strong>
+    <small>เฉพาะการชำระเงินที่ยืนยันแล้ว (ก่อนหักค่าธรรมเนียม)</small>
+  </article>
+  <article class="stat-card">
+    <div class="label"><span>ยอดรอโอนเข้าบัญชีร้าน</span><span aria-hidden="true">⏱</span></div>
+    <strong class="num text-warn">฿{{ preparedPending | number:'1.2-2' }}</strong>
+    <small>รอบโอนถัดไป: {{ store.activeSchedule.nextPayoutDate | thDate }}</small>
+  </article>
+  <article class="stat-card">
+    <div class="label"><span>ยอดที่โอนให้ร้านแล้ว</span><span aria-hidden="true">✓</span></div>
+    <strong class="num text-ok">฿{{ paidTotal | number:'1.2-2' }}</strong>
+    <small>หักค่าธรรมเนียมแพลตฟอร์มแล้ว</small>
+  </article>
+  <article class="stat-card">
+    <div class="label"><span>ค่าธรรมเนียมแพลตฟอร์ม</span><span aria-hidden="true">%</span></div>
+    <strong class="num">{{ store.activePolicy.feeRate }}%</strong>
+    <small>{{ scheduleText }}</small>
+  </article>
+</section>
+
+<section class="activity-strip" aria-label="บัญชีรับเงินและสิทธิ์การดูข้อมูล">
+  <article class="activity accent">
+    <span class="activity-icon" aria-hidden="true">🏦</span>
+    <div>
+      <small>บัญชีรับเงิน: {{ shop.bank }} • {{ shop.accountName }}</small>
+      <strong class="mono">{{ shop.accountMasked }}</strong>
+    </div>
+    <span class="badge brand">รอบถัดไป {{ store.activeSchedule.nextPayoutDate | thDate }}</span>
+  </article>
+  <article class="activity warn-box">
+    <span class="activity-icon" aria-hidden="true">ℹ</span>
+    <div>
+      <strong style="font-size:13px">โหมดดูข้อมูลอย่างเดียว (Read-Only)</strong>
+      <small>การบันทึกโอนเงินและแนบสลิปดำเนินการโดยผู้ดูแลแพลตฟอร์ม Pawfect เท่านั้น</small>
+    </div>
+  </article>
+</section>
+
+<div class="alert warn" *ngIf="notYetPrepared > 0">
+  <span aria-hidden="true">🐾</span>
+  <span>มียอดที่ยืนยันแล้วแต่ยังไม่ถึงรอบเตรียมโอนประมาณ <strong class="num">฿{{ notYetPrepared | number:'1.2-2' }}</strong>
+    (สุทธิหลังหักค่าธรรมเนียม {{ store.activePolicy.feeRate }}%) จะถูกรวมในรอบโอนถัดไป</span>
+</div>
+
+<section class="card">
+  <div class="card-head">
+    <div><h2>💼 ประวัติรอบโอนเงินให้ร้านค้า</h2>
+      <p>ตรวจสอบยอดขายรวม ค่าธรรมเนียม และหลักฐานการโอนเงินจากแพลตฟอร์มของร้าน <strong>{{ shop.name }}</strong></p></div>
+  </div>
+  <div class="payout-filters">
+    <input type="search" class="field-select" [(ngModel)]="search" placeholder="🔍 ค้นหารหัสรอบโอน หรือเลขอ้างอิงการโอน..." aria-label="ค้นหารหัสรอบโอน" />
+    <select class="field-select" [(ngModel)]="stateFilter" aria-label="กรองตามสถานะการโอน">
+      <option value="ALL">สถานะการโอนทั้งหมด</option>
+      <option value="WAITING">รอโอนเงิน</option>
+      <option value="RETRY">รอโอนใหม่</option>
+      <option value="PAID">โอนเรียบร้อยแล้ว</option>
+    </select>
+  </div>
+
+  <div class="table-card flat">
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>รหัสรอบโอน / วันที่โอน</th><th>ยอดรวม (Gross)</th><th>ค่าธรรมเนียม</th><th>ยอดโอนสุทธิ (Net)</th><th>สถานะการโอนให้ร้าน</th><th>รายการและหลักฐาน</th></tr></thead>
+        <tbody>
+          <tr *ngFor="let o of filtered" [class.active]="o === selected">
+            <td>
+              <span class="mono text-brand">{{ o.payoutId }}</span>
+              <small class="muted block">
+                <ng-container *ngIf="o.status === 'PAID'; else notPaid">โอนเมื่อ {{ o.paidAt! | thDate:true }}</ng-container>
+                <ng-template #notPaid>รอบ {{ o.periodStart | thDate }} – {{ o.periodEnd | thDate }}</ng-template>
+              </small>
+            </td>
+            <td class="num">฿{{ o.grossAmount | number:'1.2-2' }}</td>
+            <td class="num muted">-฿{{ o.feeAmount | number:'1.2-2' }} ({{ o.feeRateSnapshot }}%)</td>
+            <td class="num"><strong [class.text-ok]="o.status === 'PAID'">฿{{ o.netAmount | number:'1.2-2' }}</strong></td>
+            <td><span class="badge" [ngClass]="stateText[stateOf(o)].tone">{{ stateText[stateOf(o)].text }}</span></td>
+            <td>
+              <button type="button" class="btn-sm" [class.primary]="o === selected" (click)="select(o)">
+                {{ o.status === 'PAID' ? 'ดูสลิปและรายการ' : 'ดูรายละเอียด' }}
+              </button>
+            </td>
+          </tr>
+          <tr *ngIf="!filtered.length">
+            <td colspan="6" class="empty">
+              <ng-container *ngIf="payouts.length; else none">ไม่พบรอบโอนที่ตรงกับตัวกรอง
+                <button type="button" class="link-btn" (click)="resetFilters()">ล้างตัวกรอง</button></ng-container>
+              <ng-template #none>{{ loading ? 'กำลังโหลด...' : '' }}<ng-container *ngIf="!loading">ยังไม่มีรอบโอนเงินให้ร้านนี้ — เมื่อแพลตฟอร์มเตรียมรายการจ่ายเงินแล้วจะแสดงที่นี่</ng-container></ng-template>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="card" id="payout-detail" *ngIf="selected as o" aria-label="รายละเอียดรอบโอนเงิน">
+  <div class="card-head">
+    <div>
+      <h2>รายละเอียดรอบโอน <span class="mono text-brand">{{ o.payoutId }}</span></h2>
+      <p>
+        <ng-container *ngIf="o.status === 'PAID'">โอนเมื่อ {{ o.paidAt! | thDate:true }} • </ng-container>
+        รอบบัญชี {{ o.periodStart | thDate }} – {{ o.periodEnd | thDate }}
+      </p>
+    </div>
+    <strong class="num" [class.text-ok]="o.status === 'PAID'" style="font-size:22px">฿{{ o.netAmount | number:'1.2-2' }}</strong>
+  </div>
+
+  <div class="alert err" style="margin-bottom:14px" *ngIf="o.status === 'FAILED'">
+    <span aria-hidden="true">!</span>
+    <span>การโอนรอบนี้ไม่สำเร็จ แพลตฟอร์มจะดำเนินการโอนใหม่ หากบัญชีรับเงินมีการเปลี่ยนแปลง กรุณาติดต่อผู้ดูแลระบบ Pawfect</span>
+  </div>
+
+  <div class="grid-7-5">
+    <div class="box">
+      <small>รายการชำระเงินของลูกค้าที่รวมในรอบนี้ ({{ o.itemCount }} รายการ)</small>
+      <p class="muted" *ngIf="!selectedDetail">กำลังโหลดรายการ...</p>
+      <ul class="item-list">
+        <li *ngFor="let i of selectedDetail?.items ?? []">
+          <span class="item-id"><span class="mono">#{{ i.bookingId }}</span><span class="muted">{{ typeOf(i.paymentType) }}</span></span>
+          <span class="num">฿{{ i.amountIncluded | number:'1.2-2' }} <span class="muted">→ สุทธิ ฿{{ i.netAmount | number:'1.2-2' }}</span></span>
+        </li>
+      </ul>
+    </div>
+    <div class="box row-between" style="align-items:flex-start">
+      <div>
+        <small>เลขที่อ้างอิง & หลักฐานการโอนจาก Pawfect</small>
+        <span class="mono text-brand" *ngIf="o.transferReference && o.status === 'PAID'; else noRef">{{ o.transferReference }}</span>
+        <ng-template #noRef><span class="muted">ยังไม่มีเลขที่อ้างอิง (รอดำเนินการ)</span></ng-template>
+      </div>
+      <span class="badge" [ngClass]="o.status === 'PAID' ? 'ok' : 'warn'">{{ o.status === 'PAID' ? 'มีหลักฐานการโอน' : 'รอดำเนินการ' }}</span>
+    </div>
+  </div>
+</section>
