@@ -9,7 +9,7 @@
   <app-customer-dashboard *ngIf="view === 'dashboard' && role === 'customer'" [signedIn]="signedIn" [sessionReady]="sessionStatus === 'ready'" (navigate)="go($event)" (notify)="notice($event)" />
   <div class="toast" role="status" *ngIf="toast">{{ toast }} <button (click)="toast = ''" aria-label="ปิด">×</button></div>
 
-  <header class="portal-header" *ngIf="view === 'myAccount' || view === 'help' || view === 'account' || view === 'verify'">
+  <header class="portal-header" *ngIf="view === 'myAccount' || view === 'help' || view === 'account' || view === 'verify' || (view === 'dashboard' && role === 'shop')">
     <button class="brand" type="button" (click)="go('dashboard')"><span class="brand-paw"><img [src]="role === 'shop' ? 'assets/auth/store.svg' : 'assets/auth/paw.svg'" alt=""></span><strong>Pewfect</strong></button>
     <nav aria-label="เมนูหลัก" *ngIf="role !== 'shop'; else shopNavigation">
       <button (click)="go('dashboard')">หน้าแรก</button><button (click)="go('dashboard')">ค้นหาร้านค้า</button>
