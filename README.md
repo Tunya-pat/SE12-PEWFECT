@@ -138,3 +138,91 @@ mvn spring-boot:run
 ```
 
 อย่าเก็บ URI ที่มีชื่อผู้ใช้และรหัสผ่านลงใน Git
+
+
+---
+
+## เพิ่มเติม: ระบบจองคิวและฝากเลี้ยง (branch `booking`)
+
+ส่วนนี้เพิ่มจากคู่มือด้านบน branch นี้มี API ใหม่ของระบบจองคิวและฝากเลี้ยง และหน้าเว็บ "จองบริการ" กับ "การจองของฉัน" วิธีรัน 3 หน้าต่าง (MongoDB, Backend, Frontend) ใช้ตามคู่มือด้านบนได้เลย โดย Backend ใช้พอร์ต 8080
+
+### proxy คืออะไร และทำไมต้องมี
+
+- หน้าเว็บ Angular รันที่พอร์ต 4200 ส่วน Backend รันที่พอร์ต 8080 เป็นคนละพอร์ต เบราว์เซอร์ไม่ให้หน้าเว็บเรียกข้ามพอร์ตตรงๆ
+- ไฟล์ `frontend/proxy.conf.json` บอก Angular ว่าคำขอที่ขึ้นต้นด้วย `/api` ให้ส่งต่อไปที่ `http://localhost:8080` หน้าเว็บจึงเรียก `/api/bookings` ได้เหมือนอยู่ที่เดียวกับ Backend
+- พอร์ตในไฟล์นี้ต้องตรงกับพอร์ตที่ Backend รันอยู่ ถ้าไม่ตรง หน้าเว็บจะโหลดข้อมูลไม่ได้ (ขึ้นข้อความว่าโหลดไม่สำเร็จ)
+- `npm.cmd start` อ่านไฟล์นี้ให้อัตโนมัติ ไม่ต้องตั้งอะไรเพิ่ม
+
+### ถ้าพอร์ต 8080 ถูกโปรแกรมอื่นใช้อยู่
+
+ตรวจว่าใครใช้อยู่:
+
+```powershell
+Get-NetTCPConnection -LocalPort 8080 -State Listen | ForEach-Object { Get-Process -Id $_.OwningProcess | Select-Object Id, ProcessName, Path }
+```
+
+ถ้าหยุดโปรแกรมนั้นไม่ได้ ให้รัน Backend พอร์ตอื่น (ตัวอย่างนี้ใช้ 8081) และใช้ไฟล์ proxy ส่วนตัวที่ Git ไม่ติดตาม **อย่าแก้ `proxy.conf.json` แล้ว Commit** เพราะจะกระทบเครื่องคนอื่น
+
+```powershell
+# ตั้งค่าครั้งเดียว
+cd frontend
+@{ '/api' = @{ target='http://localhost:8081'; secure=$false; changeOrigin=$true } } | ConvertTo-Json | Set-Content proxy.conf.local.json
+Add-Content ..\.git\info\exclude 'frontend/proxy.conf.local.json'
+
+# รัน Backend (หน้าต่างที่ 2)
+cd backend
+mvn spring-boot:run "-Dspring-boot.run.arguments=--server.port=8081"
+
+# รัน Frontend (หน้าต่างที่ 3)
+npm.cmd start -- --proxy-config proxy.conf.local.json
+```
+### ใส่ข้อมูลทดสอบ
+
+หน้าจองจะแสดงเฉพาะช่วงเวลาและห้องที่ร้านเปิดไว้ในฐานข้อมูล ใส่ข้อมูลทดสอบสำหรับร้าน `shop1` ได้ดังนี้ (ใช้ได้หลังเปิด Backend แล้ว)
+
+ห้องฝากเลี้ยงรายคืน (5 ธ.ค. 2569 ถึง 28 ก.พ. 2570 ห้องประเภทละ 2 ห้อง):
+
+```powershell
+foreach ($room in 'room-std','room-vip') {
+  $h = @{ shopId='shop1'; roomTypeId=$room; fromDate='2026-12-05'; toDate='2027-03-01'; capacity=2 } | ConvertTo-Json
+  Invoke-RestMethod http://localhost:8080/api/room-nights -Method Post -ContentType 'application/json' -Body $h
+}
+```
+
+คิวอาบน้ำ/ตัดขน (ล้างของเดิมของ `shop1` ก่อนแล้วเพิ่มใหม่ ปรับวันที่ได้):
+
+```powershell
+cd C:\SE12-PEWFECT
+docker compose exec -T mongodb mongosh project_db --quiet --eval "db.time_slots.deleteMany({shopId:'shop1'}); db.time_slots.insertMany([{shopId:'shop1',serviceId:'svc-bath',startAt:ISODate('2026-12-10T02:00:00Z'),endAt:ISODate('2026-12-10T03:00:00Z'),capacity:2,available:2,open:true},{shopId:'shop1',serviceId:'svc-bath',startAt:ISODate('2026-12-10T06:00:00Z'),endAt:ISODate('2026-12-10T07:00:00Z'),capacity:1,available:1,open:true},{shopId:'shop1',serviceId:'svc-cut',startAt:ISODate('2026-12-11T02:00:00Z'),endAt:ISODate('2026-12-11T03:30:00Z'),capacity:1,available:1,open:true}])"
+```
+
+### API ของระบบจองคิว (ชั่วคราวระหว่างรอระบบล็อกอิน S1)
+
+| Method | Path | ใช้ทำอะไร |
+|---|---|---|
+| GET | `/api/time-slots?shopId=&serviceId=` | ดูช่วงเวลาอาบน้ำ/ตัดขนที่ยังว่าง |
+| POST | `/api/bookings` | สร้างการจองอาบน้ำ/ตัดขน (ฝากเลี้ยงต้องใช้ `/api/boarding-bookings`) |
+| GET | `/api/bookings?userId=` | รายการจองของผู้ใช้ |
+| GET | `/api/bookings/{id}` | ดูใบจอง 1 ใบ |
+| PATCH | `/api/bookings/{id}/status` | เปลี่ยนสถานะ ส่ง `{ status, changedBy, reason }` ยกเลิกหรือปฏิเสธแล้วระบบคืนคิว/ห้อง |
+| POST | `/api/boarding-bookings` | สร้างการจองฝากเลี้ยง ส่ง `userId, shopId, petId, roomTypeId, checkIn, checkOut, pricePerNight` |
+| GET | `/api/room-availability?roomTypeId=&checkIn=&checkOut=` | ดูห้องว่างรายคืน (คืนสุดท้ายคือก่อนวันออก 1 วัน) |
+| POST | `/api/room-nights` | เปิดห้องรายคืน (ไว้ทดสอบ) ส่ง `shopId, roomTypeId, fromDate, toDate, capacity` |
+| GET | `/api/notifications?userId=` | แจ้งเตือนของผู้ใช้ |
+
+รหัสตอบกลับที่ควรรู้: 201 สร้างสำเร็จ, 400 ข้อมูลไม่ถูกต้อง, 404 ไม่พบใบจอง, 409 คิว/ห้องเต็มหรือเปลี่ยนสถานะที่จบแล้วไม่ได้
+
+### ข้อมูลจำลองในหน้าเว็บ
+
+ผู้ใช้ (`demo-user`) ร้าน (`shop1`) สัตว์เลี้ยง บริการ และราคาห้อง เป็นค่าจำลองอยู่ในตัวแปร `DEMO` ที่ `frontend/src/app/core/api/booking.service.ts` รอต่อกับ S1 (ล็อกอิน), S3 (Pet Profile) และ S9 (ร้าน บริการ ห้อง)
+
+### ตรวจข้อมูลใน MongoDB
+
+```powershell
+cd C:\SE12-PEWFECT
+docker compose exec mongodb mongosh project_db
+```
+
+ใน `mongosh` ใช้ `show collections` จะเห็น `bookings`, `time_slots`, `room_nights`, `notifications` และดูข้อมูลด้วย `db.bookings.find()`
+
+

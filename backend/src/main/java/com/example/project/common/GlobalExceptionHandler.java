@@ -16,7 +16,16 @@ import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
 
-@RestControllerAdvice
+/**
+ * แปลง error ของระบบชำระเงิน (S5) เป็นรูปแบบ ApiError
+ * จำกัดเฉพาะ controller ของ S5 เพื่อไม่ไปรับ error ของระบบอื่นในทีม (ระบบอื่นใช้ ApiExceptionHandler)
+ */
+@RestControllerAdvice(basePackages = {
+    "com.example.project.customer",
+    "com.example.project.admin",
+    "com.example.project.owner",
+    "com.example.project.shop"
+})
 public class GlobalExceptionHandler {
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 

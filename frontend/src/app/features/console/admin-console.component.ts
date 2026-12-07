@@ -1,4 +1,4 @@
-import { Component, EventEmitter, inject, Input, OnChanges, Output } from '@angular/core';
+import { Component, EventEmitter, inject, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FinanceStore } from '../finance-shared/finance.store';
 import { PaymentReviewComponent } from '../admin/payment-review/payment-review.component';
@@ -72,9 +72,10 @@ export class AdminConsoleComponent implements OnChanges {
   readonly store = inject(FinanceStore);
   readonly shopService = inject(ShopPaymentService);
   readonly roles: ConsoleRole[] = ['admin', 'owner', 'shop'];
-  view: AdminView = 'overview';
-  /** ShopPayout ที่เลือกไว้เมื่อกดไปหน้าบันทึก/ประวัติ */
-  payoutId = '';
+  /** หน้าย่อยที่เปิดอยู่ — เมื่อใช้ Router ค่านี้มาจาก :view ใน URL (ดู payment.routes.ts) */
+  @Input() view: AdminView = 'overview';
+  /** ShopPayout ที่เลือกไว้เมื่อกดไปหน้าบันทึก/ประวัติ — เมื่อใช้ Router มาจาก ?payoutId= */
+  @Input() payoutId = '';
   menuOpen = false;
   toast = '';
 
@@ -120,13 +121,23 @@ export class AdminConsoleComponent implements OnChanges {
     return this.role === 'shop' ? `${this.text.title} • ${this.shopService.shop.name}` : this.text.title;
   }
 
-  ngOnChanges(): void {
-    this.view = this.role === 'shop' ? 'shop-payments' : 'overview';
-    // ร้านค้าดูได้เฉพาะนโยบายปัจจุบัน ส่วน admin/owner ดูประวัติได้ด้วย
-    this.store.refreshPolicies(this.role !== 'shop');
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['role']) {
+      // เปลี่ยนบทบาทโดยไม่ได้ระบุหน้า → ไปหน้าแรกของบทบาทนั้น (ถ้ามาจาก URL จะมี view มาด้วย)
+      if (!changes['view']) this.view = this.role === 'shop' ? 'shop-payments' : 'overview';
+      // ร้านค้าดูได้เฉพาะนโยบายปัจจุบัน ส่วน admin/owner ดูประวัติได้ด้วย
+      this.store.refreshPolicies(this.role !== 'shop');
+    }
+    // URL ชี้ไปหน้าที่บทบาทนี้ไม่มีสิทธิ์ (เช่น /shop/review) → กลับหน้าแรกของบทบาท
+    if (!this.nav.some(n => n.view === this.view || n.views?.includes(this.view))) this.view = this.nav[0].view;
     this.toast = '';
   }
 
+  /**
+   * TODO(Router): หลัง merge main ที่มี Router ให้เปลี่ยนเป็น
+   *   this.router.navigate(['/', this.role, view], { queryParams: payoutId ? { payoutId } : {} });
+   * แล้วให้ Router ส่ง view/payoutId กลับเข้ามาทาง @Input แทนการตั้งค่าตรงนี้
+   */
   go(view: AdminView, payoutId?: string): void {
     if (!this.nav.some(n => n.view === view || n.views?.includes(view))) return;
     this.view = view;
