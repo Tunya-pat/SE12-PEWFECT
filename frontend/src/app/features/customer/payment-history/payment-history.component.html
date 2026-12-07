@@ -1,0 +1,65 @@
+<div class="filter-bar">
+  <label class="search-box">
+    <span aria-hidden="true">⌕</span>
+    <input type="search" [(ngModel)]="search" placeholder="ค้นหารหัสการจอง (เช่น 0842) หรือชื่อสาขา..." aria-label="ค้นหาประวัติการชำระเงิน" />
+  </label>
+  <select [(ngModel)]="serviceFilter" aria-label="กรองตามประเภทบริการ">
+    <option value="all">บริการทั้งหมด</option>
+    <option *ngFor="let s of serviceTypes" [value]="s">{{ serviceLabel[s] }}</option>
+  </select>
+  <select [(ngModel)]="typeFilter" aria-label="กรองตามประเภทการชำระ">
+    <option value="all">ประเภทการชำระทั้งหมด</option>
+    <option *ngFor="let t of paymentTypes" [value]="t">{{ typeLabel[t] }}</option>
+  </select>
+</div>
+
+<div class="split history-split">
+  <div>
+    <div class="panel table-panel">
+      <div class="table-wrap">
+        <table class="history-table">
+          <thead>
+            <tr><th>รหัสการจอง</th><th>ร้าน / สาขา</th><th>บริการ</th><th>ประเภทการชำระ</th><th>จำนวนเงิน</th><th>วันที่ชำระ</th><th>สถานะ</th></tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let r of rows" [class.active]="r.payment.id === selected?.payment?.id"
+              tabindex="0" (click)="selectedPaymentId = r.payment.id" (keydown.enter)="selectedPaymentId = r.payment.id">
+              <td class="mono">#{{ r.booking.id }}</td>
+              <td>{{ r.booking.shop }}</td>
+              <td>{{ r.booking.service }}</td>
+              <td>{{ typeLabel[r.payment.type] }}</td>
+              <td><strong>฿{{ r.payment.amount | number }}</strong></td>
+              <td>{{ r.payment.paidAt | thDate }}</td>
+              <td><span class="badge CONFIRMED">ยืนยันแล้ว</span></td>
+            </tr>
+            <tr *ngIf="!rows.length"><td colspan="7" class="empty">ไม่พบรายการ</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <small class="muted">คลิกที่แถวรายการเพื่อดูรายละเอียดใบเสร็จด้านขวา</small>
+  </div>
+
+  <aside class="panel" *ngIf="selected as s">
+    <header class="section-head">
+      <div>
+        <h2>รายละเอียดการชำระเงิน</h2>
+        <span class="mono">#{{ s.booking.id }}</span>
+      </div>
+      <span class="badge CONFIRMED">ยืนยันแล้ว</span>
+    </header>
+    <div class="amount-box">
+      <small>ยอดที่ชำระ</small>
+      <strong>฿{{ s.payment.amount | number }}</strong>
+    </div>
+    <dl class="kv">
+      <div><dt>สาขา</dt><dd>{{ s.booking.shop }}</dd></div>
+      <div><dt>น้องสัตว์เลี้ยง</dt><dd><strong>{{ s.booking.petName }} ({{ s.booking.petBreed }})</strong></dd></div>
+      <div><dt>บริการ</dt><dd>{{ s.booking.service }}</dd></div>
+      <div><dt>ประเภทการชำระ</dt><dd>{{ typeLabel[s.payment.type] }}</dd></div>
+      <div><dt>วันที่ชำระ</dt><dd>{{ s.payment.paidAt | thDate:true }}</dd></div>
+      <div><dt>ช่องทางโอน</dt><dd>{{ s.payment.channel }}</dd></div>
+    </dl>
+    <button class="button-light full" type="button" (click)="openBooking.emit(s.booking.id)">ดูรายละเอียดการจอง</button>
+  </aside>
+</div>

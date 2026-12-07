@@ -1,0 +1,370 @@
+{
+  "info": {
+    "name": "Pawfect S5 — Shop Payment Tracking",
+    "description": "หน้าติดตามการชำระเงินของร้านค้า (อ่านอย่างเดียว)\nข้อ 12 ต้องการให้ 0835 ยังไม่มีการชำระ (ลบ payments ของ 0835 ใน MongoDB ก่อนถ้าเคยทดสอบ)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080/api"
+    }
+  ],
+  "item": [
+    {
+      "name": "1) การจองทั้งหมดของร้าน SHP-01",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Mock-User",
+            "value": "SHOPREP-01"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/shops/SHP-01/booking-payments"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"6 bookings\", () => pm.expect(pm.response.json().total).to.eql(6));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "2) กรองสถานะ PENDING_REVIEW",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Mock-User",
+            "value": "SHOPREP-01"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/shops/SHP-01/booking-payments?status=PENDING_REVIEW"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "3) ค้นหา ซาลาเปา",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Mock-User",
+            "value": "SHOPREP-01"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/shops/SHP-01/booking-payments?q=ซาลาเปา"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "4) กรองช่วงวันนัด",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Mock-User",
+            "value": "SHOPREP-01"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/shops/SHP-01/booking-payments?from=2026-12-12&to=2026-12-14"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "5) ช่วงวันที่กลับด้าน → 400",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Mock-User",
+            "value": "SHOPREP-01"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/shops/SHP-01/booking-payments?from=2026-12-20&to=2026-12-01"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 400\", () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "6) ดูร้านอื่น → 403",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Mock-User",
+            "value": "SHOPREP-01"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/shops/SHP-02/booking-payments"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 403\", () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "7) ลูกค้า → 403",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Mock-User",
+            "value": "CUS-001"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/shops/SHP-01/booking-payments"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 403\", () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "8) Admin ดูร้านไหนก็ได้",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Mock-User",
+            "value": "ADM-001"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/shops/SHP-02/booking-payments"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "9) ร้านที่ไม่มีอยู่ → 404",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Mock-User",
+            "value": "OWN-001"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/shops/SHP-99/booking-payments"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 404\", () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10) รายละเอียด 0842",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Mock-User",
+            "value": "SHOPREP-01"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/shops/SHP-01/booking-payments/PWF-2569-0842"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "11) การจองของร้านอื่น → 404",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Mock-User",
+            "value": "SHOPREP-01"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/shops/SHP-01/booking-payments/PWF-2569-0838"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 404\", () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "12) ลูกค้าชำระมัดจำ 0835 → CONFIRMED",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Mock-User",
+            "value": "CUS-001"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/bookings/PWF-2569-0835/payments"
+        },
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "paymentType",
+              "value": "DEPOSIT",
+              "type": "text"
+            },
+            {
+              "key": "slip",
+              "type": "file",
+              "src": "slip-ok-3.png"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 201\", () => pm.response.to.have.status(201));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "13) ร้านเห็น 0835 ชำระมัดจำแล้วบางส่วน",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Mock-User",
+            "value": "SHOPREP-01"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/shops/SHP-01/booking-payments/PWF-2569-0835"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"partially paid\", () => pm.expect(pm.response.json().summary.partiallyPaid).to.be.true);"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

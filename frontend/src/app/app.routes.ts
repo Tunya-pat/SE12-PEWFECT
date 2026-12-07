@@ -6,6 +6,8 @@ import { HelpComponent } from './features/help/help.component';
 import { NotFoundComponent } from './features/not-found/not-found.component';
 import { BookingPageComponent } from './features/booking/booking-page.component';
 import { MyBookingsComponent } from './features/booking/my-bookings.component';
+import { MyBookingsComponent as MyPaymentsComponent } from './features/customer/my-bookings/my-bookings.component';
+import { AdminConsoleComponent } from './features/console/admin-console.component';
 
 /**
  * จับทั้ง /tracking และ /tracking/bookings/:bookingId ด้วย route เดียว
@@ -29,5 +31,12 @@ export const routes: Routes = [
   { path: 'help', component: HelpComponent, title: 'PetCare | ศูนย์ช่วยเหลือ' },
   { path: 'booking', component: BookingPageComponent, title: 'PetCare | จองบริการ' },
   { path: 'my-bookings', component: MyBookingsComponent, title: 'PetCare | การจองของฉัน' },
-  { path: '**', component: NotFoundComponent, title: 'PetCare | ไม่พบหน้า' }
+  { path: 'my-payments', component: MyPaymentsComponent, title: 'PetCare | การชำระเงินของฉัน' },
+  { path: 'admin', redirectTo: 'admin/overview', pathMatch: 'full' },
+  { path: 'admin/:view', component: AdminConsoleComponent, data: { role: 'admin' }, title: 'PetCare | ผู้ดูแลระบบ' },
+  { path: 'owner', redirectTo: 'owner/overview', pathMatch: 'full' },
+  { path: 'owner/:view', component: AdminConsoleComponent, data: { role: 'owner' }, title: 'PetCare | เจ้าของแพลตฟอร์ม' },
+  { path: 'shop', redirectTo: 'shop/shop-payments', pathMatch: 'full' },
+  { path: 'shop/:view', component: AdminConsoleComponent, data: { role: 'shop' }, title: 'PetCare | ร้านค้า' },
+  { path: '**', component: NotFoundComponent, title: 'PetCare | ไม่พบหน้า' }   
 ];

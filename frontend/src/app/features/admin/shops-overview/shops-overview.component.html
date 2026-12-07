@@ -1,0 +1,147 @@
+<header class="page-head">
+  <h1>ภาพรวมระบบและร้านค้าพาร์ทเนอร์</h1>
+  <span class="badge sand pill-lg">🐾 {{ feeText }} • โอน{{ store.activeSchedule.frequency === 'WEEKLY' ? 'รายสัปดาห์' : store.activeSchedule.frequency === 'DAILY' ? 'รายวัน' : 'รายเดือน' }}</span>
+</header>
+
+<section class="stats" aria-label="สรุปจำนวนร้านค้าในระบบ">
+  <article class="stat-card">
+    <div class="label"><span>ร้านค้าที่ลงทะเบียนทั้งหมด</span><span aria-hidden="true">⌂</span></div>
+    <strong>{{ shops.length }} ร้าน</strong><small>ครอบคลุมอาบน้ำตัดขนและฝากเลี้ยง</small>
+  </article>
+  <article class="stat-card">
+    <div class="label"><span>ร้านค้าที่เปิดใช้งาน</span><span class="text-ok" aria-hidden="true">✓</span></div>
+    <strong class="text-ok">{{ count('ACTIVE') }} ร้าน</strong><small>พร้อมรับจองคิวออนไลน์</small>
+  </article>
+  <article class="stat-card">
+    <div class="label"><span>รอการอนุมัติ</span><span class="text-warn" aria-hidden="true">⏳</span></div>
+    <strong class="text-warn">{{ count('PENDING_APPROVAL') }} ร้าน</strong><small>รอตรวจสอบเอกสารร้านค้า</small>
+  </article>
+  <article class="stat-card">
+    <div class="label"><span>ระงับการใช้งาน / ปิดชั่วคราว</span><span class="text-err" aria-hidden="true">⏸</span></div>
+    <strong class="text-err">{{ count('SUSPENDED') }} ร้าน</strong><small>ไม่เปิดรับจองชั่วคราว</small>
+  </article>
+</section>
+
+<section class="activity-strip" aria-label="สรุปยอดการจองและการชำระเงินรวม">
+  <article class="activity">
+    <span class="activity-icon" aria-hidden="true">📅</span>
+    <div><small>การจองที่เสร็จสิ้นสะสม (ทั้งหมด)</small><strong>{{ completedBookings | number }} รายการ</strong></div>
+    <span class="badge">ทุกสาขา</span>
+  </article>
+  <article class="activity accent">
+    <span class="activity-icon" aria-hidden="true">👛</span>
+    <div><small>ยอดชำระเงินที่ยืนยันแล้ว (สะสม)</small><strong>฿{{ confirmedTotal | number:'1.0-2' }}</strong></div>
+    <span class="badge brand">ยืนยันสลิปแล้ว</span>
+  </article>
+</section>
+
+<section class="card stack">
+  <div class="card-head" style="margin-bottom:0">
+    <div class="title-row">
+      <span class="icon-round" aria-hidden="true">🏬</span>
+      <div>
+        <h2>รายการร้านค้าที่ลงทะเบียน</h2>
+        <p>ตรวจสอบสถานะร้านค้าและดูสรุปรายละเอียดการดำเนินงานแบบอ่านอย่างเดียว</p>
+      </div>
+    </div>
+    <div class="head-actions">
+      <input class="field-select" style="width:240px" type="search" [(ngModel)]="search" (ngModelChange)="onFilter()"
+        placeholder="ค้นหาชื่อร้าน หรือ รหัสร้าน..." aria-label="ค้นหาร้านค้า" />
+      <select class="field-select" style="width:auto" [(ngModel)]="statusFilter" (ngModelChange)="onFilter()" aria-label="กรองตามสถานะร้านค้า">
+        <option value="ALL">สถานะ: ทั้งหมด</option>
+        <option value="ACTIVE">เปิดใช้งาน</option>
+        <option value="PENDING_APPROVAL">รอการอนุมัติ</option>
+        <option value="SUSPENDED">ระงับการใช้งาน</option>
+      </select>
+      <button type="button" class="btn-sm" (click)="refresh()" [disabled]="loading">↻ รีเฟรช</button>
+    </div>
+  </div>
+
+  <div class="alert err" role="alert" *ngIf="loadError && !loading"><span aria-hidden="true">!</span>{{ loadError }}</div>
+
+  <div class="empty-card" *ngIf="loading" role="status">
+    <strong>กำลังโหลดข้อมูลร้านค้า...</strong>
+    กรุณารอสักครู่ ระบบกำลังดึงข้อมูลล่าสุดจากแพลตฟอร์ม
+  </div>
+
+  <div class="empty-card" *ngIf="!loading && !filtered.length">
+    <strong>ไม่พบร้านค้าที่ตรงกับเงื่อนไขการค้นหา</strong>
+    ลองเปลี่ยนคำค้นหาหรือเลือกตัวกรองสถานะเป็น "ทั้งหมด"<br />
+    <button type="button" class="btn-sm" style="margin-top:10px" (click)="resetFilters()">ล้างตัวกรอง</button>
+  </div>
+
+  <ng-container *ngIf="!loading && filtered.length">
+    <div class="table-card" style="box-shadow:none">
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr><th>รหัสร้านค้า</th><th>ชื่อร้านค้า</th><th>ผู้แทนร้านค้า</th><th>หมวดหมู่ / บริการ</th><th>วันที่ลงทะเบียน</th><th>สถานะร้านค้า</th><th style="text-align:right">การดำเนินการ</th></tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let s of pageRows">
+              <td class="mono text-brand">{{ s.shopId }}</td>
+              <td><strong>{{ s.name }}</strong></td>
+              <td>{{ s.representative }}</td>
+              <td class="muted">{{ s.services }}</td>
+              <td class="muted num">{{ s.registeredAt | thDate }}</td>
+              <td><span class="badge" [ngClass]="tone(s.status)">{{ statusText[s.status] }}</span></td>
+              <td style="text-align:right"><button type="button" class="btn-sm" (click)="open(s)">👁 ดูรายละเอียด</button></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="row-between">
+      <span class="muted num">{{ rangeText }}</span>
+      <div class="head-actions" style="gap:6px">
+        <button type="button" class="btn-sm" [disabled]="page <= 1" (click)="changePage(-1)">ก่อนหน้า</button>
+        <span class="badge brand num">หน้า {{ page }} / {{ totalPages }}</span>
+        <button type="button" class="btn-sm" [disabled]="page >= totalPages" (click)="changePage(1)">ถัดไป</button>
+      </div>
+    </div>
+  </ng-container>
+</section>
+
+<div class="modal-backdrop" *ngIf="selected as s" (click)="close()">
+  <div class="modal wide" role="dialog" aria-modal="true" aria-labelledby="shop-detail-title" (click)="$event.stopPropagation()">
+    <div class="row-between" style="align-items:flex-start;padding-bottom:10px;border-bottom:1px solid #eadfd0">
+      <div class="title-row">
+        <span class="icon-round" aria-hidden="true">🏬</span>
+        <div class="stack" style="gap:4px">
+          <div class="title-row">
+            <h2 id="shop-detail-title">{{ s.name }}</h2>
+            <span class="badge brand mono">{{ s.shopId }}</span>
+          </div>
+          <span class="badge" style="align-self:flex-start" [ngClass]="tone(s.status)">{{ statusText[s.status] }}</span>
+        </div>
+      </div>
+      <button type="button" class="icon-round" (click)="close()" aria-label="ปิดรายละเอียดร้านค้า">✕</button>
+    </div>
+
+    <div class="form-grid">
+      <div class="box">
+        <small>ผู้แทนร้านค้า</small>
+        <strong style="font-size:16px">{{ s.representative }}</strong>
+        <div class="muted">{{ s.phone }} • {{ s.email }}</div>
+      </div>
+      <div class="box">
+        <small>บริการที่เปิดให้บริการ</small>
+        <strong style="font-size:16px">{{ s.services }}</strong>
+        <div class="muted">ลงทะเบียนเมื่อ {{ s.registeredAt | thDate }}</div>
+      </div>
+    </div>
+
+    <div class="form-grid" style="grid-template-columns:repeat(3,minmax(0,1fr))" *ngIf="summary(s) as m">
+      <div class="box" style="background:#fff"><small>การจองทั้งหมด</small><strong>{{ m.bookings }} รายการ</strong></div>
+      <div class="box" style="background:#fff"><small>ยอดชำระเงินที่ยืนยันแล้ว</small><strong class="text-brand">฿{{ m.confirmed | number:'1.0-2' }}</strong></div>
+      <div class="box accent"><small>ยอดโอนให้ร้านค้าแล้ว</small><strong>฿{{ m.paidOut | number:'1.0-2' }}</strong></div>
+    </div>
+
+    <div class="strip" style="padding:10px 16px;font-size:12px">
+      <span>บัญชีรับเงินโอน: <strong>{{ s.bank }} {{ s.accountMasked }}</strong></span>
+      <span class="text-brand">โหมดดูรายละเอียด (อ่านอย่างเดียว)</span>
+    </div>
+
+    <div class="form-actions"><button type="button" class="button-primary" (click)="close()">ปิดหน้าต่าง</button></div>
+  </div>
+</div>

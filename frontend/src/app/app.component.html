@@ -1,3 +1,6 @@
+@if (isConsole()) {
+  <router-outlet />
+} @else {
 <div class="site-shell">
   <app-site-header />
   <main class="page-width">
@@ -15,3 +18,4 @@
       (openDialog)="ui.openDialog($event)" (notify)="ui.notify($event)" />
   }
 </div>
+}

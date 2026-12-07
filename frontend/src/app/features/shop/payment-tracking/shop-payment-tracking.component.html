@@ -1,0 +1,166 @@
+<header class="page-head">
+  <div>
+    <div class="title-row">
+      <h1>ติดตามการชำระเงิน</h1>
+      <span class="badge sand">👁 อ่านอย่างเดียว (Read-Only)</span>
+    </div>
+    <p>สถานะการชำระเงินของการจองในร้าน {{ service.shop.name }} — แยกงวดมัดจำ (DEPOSIT) และยอดคงเหลือ (BALANCE) ข้อมูลสถานะมาจากระบบการชำระเงินของ Pawfect (S5)</p>
+  </div>
+</header>
+
+<!-- กำลังโหลด -->
+<div class="stack" *ngIf="state === 'loading'" aria-busy="true" aria-label="กำลังโหลดข้อมูลการชำระเงิน">
+  <div class="stats"><div class="skeleton" *ngFor="let x of [1,2,3,4]"></div></div>
+  <div class="skeleton tall"><span>กำลังโหลดข้อมูลการชำระเงิน...</span></div>
+</div>
+
+<!-- ผิดพลาด -->
+<div class="card error-state" *ngIf="state === 'error'" role="alert">
+  <span class="big-icon" aria-hidden="true">!</span>
+  <strong>ไม่สามารถโหลดข้อมูลการชำระเงินได้</strong>
+  <p>{{ errorMessage }} กรุณาลองใหม่อีกครั้ง</p>
+  <button type="button" class="button-primary" (click)="reload()">ลองใหม่อีกครั้ง</button>
+</div>
+
+<!-- ร้านยังไม่มีการจองเลย -->
+<div class="card empty-card" *ngIf="state === 'ready' && !items.length">
+  <span class="big-icon" aria-hidden="true">🐾</span>
+  <strong>ยังไม่มีการจองในร้านนี้</strong>
+  เมื่อลูกค้าจองบริการและชำระเงินผ่าน Pawfect สถานะการชำระเงินจะแสดงที่นี่โดยอัตโนมัติ
+</div>
+
+<ng-container *ngIf="state === 'ready' && items.length">
+  <section class="stats" aria-label="จำนวนการจองตามสถานะการชำระเงิน">
+    <button type="button" class="stat-card stat-btn" *ngFor="let s of statuses" [class.selected]="statusFilter === s"
+      [attr.aria-pressed]="statusFilter === s" (click)="toggleStatus(s)">
+      <div class="label"><span class="badge" [ngClass]="tone(s)">{{ s }}</span></div>
+      <strong [ngClass]="'text-' + (tone(s) || 'plain')">{{ count(s) }} รายการ</strong>
+      <small>{{ statusText[s] }}</small>
+    </button>
+  </section>
+
+  <div class="filters">
+    <input class="wide" type="search" [(ngModel)]="search" placeholder="ค้นหารหัสการจอง ชื่อลูกค้า ชื่อสัตว์เลี้ยง หรือบริการ..." aria-label="ค้นหาการจอง" />
+    <label class="date-field"><span>นัดตั้งแต่</span><input type="date" [(ngModel)]="dateFrom" aria-label="วันนัดหมายตั้งแต่" /></label>
+    <label class="date-field"><span>ถึง</span><input type="date" [(ngModel)]="dateTo" [min]="dateFrom" aria-label="วันนัดหมายถึง" /></label>
+    <select [(ngModel)]="statusFilter" aria-label="กรองตามสถานะการชำระเงิน">
+      <option value="ALL">สถานะการชำระทั้งหมด</option>
+      <option *ngFor="let s of statuses" [value]="s">{{ statusText[s] }} ({{ s }})</option>
+    </select>
+    <button type="button" class="btn-sm" *ngIf="hasFilters" (click)="clearFilters()">ล้างตัวกรอง</button>
+  </div>
+
+  <div class="table-card">
+    <div class="table-wrap">
+      <table class="data-table tracking-table">
+        <thead>
+          <tr>
+            <th>รหัสการจอง</th><th>ลูกค้า</th><th>สัตว์เลี้ยง</th><th>บริการ</th><th>วันนัดหมาย</th><th>ยอดการจอง</th>
+            <th>มัดจำ (DEPOSIT)</th><th>ยอดคงเหลือ (BALANCE)</th><th>สถานะการชำระ</th><th></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let i of rows" [class.active]="selected?.booking?.bookingId === i.booking.bookingId">
+            <td class="mono">#{{ i.booking.bookingId }}</td>
+            <td>{{ i.booking.customerName }}</td>
+            <td>{{ i.booking.petName }}</td>
+            <td>{{ i.booking.service }}</td>
+            <td class="num">{{ i.booking.appointmentAt | thDate:true }}</td>
+            <td class="num"><strong>฿{{ i.booking.finalAmount | number:'1.2-2' }}</strong></td>
+            <td>
+              <div class="part-cell">
+                <span class="num">฿{{ i.deposit.amount | number:'1.2-2' }}</span>
+                <span class="badge" [ngClass]="tone(i.deposit.status)">{{ statusText[i.deposit.status] }}</span>
+              </div>
+            </td>
+            <td>
+              <div class="part-cell">
+                <span class="num">฿{{ i.balance.amount | number:'1.2-2' }}</span>
+                <span class="badge" [ngClass]="tone(i.balance.status)">{{ statusText[i.balance.status] }}</span>
+              </div>
+            </td>
+            <td>
+              <span class="badge" [ngClass]="tone(i.overall)">{{ i.overall }}</span>
+              <small class="muted block" *ngIf="i.partiallyPaid">มัดจำแล้ว • ยังไม่ครบ</small>
+              <small class="muted block" *ngIf="i.deposit.viaFull && i.overall === 'CONFIRMED'">ชำระเต็มจำนวน</small>
+            </td>
+            <td><button type="button" class="btn-sm" (click)="open(i)">ดูรายละเอียด</button></td>
+          </tr>
+          <tr *ngIf="!rows.length">
+            <td colspan="10" class="empty">ไม่พบการจองที่ตรงกับตัวกรอง <button type="button" class="link-btn" (click)="clearFilters()">ล้างตัวกรอง</button></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <p class="muted">สถานะการจอง (Booking Status) และสถานะการชำระเงิน (Payment Status) แยกจากกัน — ร้านค้าดูได้อย่างเดียว ไม่สามารถอัปโหลดสลิป ยืนยัน หรือแก้ไขสถานะการชำระเงินได้</p>
+</ng-container>
+
+<!-- แผงรายละเอียด (Drawer) -->
+<div class="drawer-backdrop" *ngIf="selected" (click)="close()"></div>
+<aside class="drawer" *ngIf="selected as i" role="dialog" aria-modal="true" aria-labelledby="drawer-title">
+  <header class="drawer-head">
+    <div>
+      <span class="muted">รายละเอียดการชำระเงินของการจอง</span>
+      <h2 id="drawer-title" class="mono text-brand">#{{ i.booking.bookingId }}</h2>
+      <span class="muted">{{ service.shop.name }} • {{ service.shop.bank }} {{ service.shop.accountMasked }}</span>
+    </div>
+    <button type="button" class="icon-round" (click)="close()" aria-label="ปิดรายละเอียด">×</button>
+  </header>
+
+  <div class="drawer-body">
+    <div class="status-pair">
+      <div class="box"><small>สถานะการจอง (Booking System)</small><strong class="small-strong">{{ bookingStatusText[i.booking.bookingStatus] || i.booking.bookingStatus }}</strong></div>
+      <div class="box"><small>สถานะการชำระเงิน (S5)</small><span class="badge" [ngClass]="tone(i.overall)">{{ i.overall }} • {{ statusText[i.overall] }}</span></div>
+    </div>
+
+    <div class="alert" [ngClass]="i.overall === 'CONFIRMED' ? 'ok' : i.overall === 'REJECTED' ? 'err' : 'warn'">
+      <span aria-hidden="true">{{ i.overall === 'CONFIRMED' ? '✓' : i.overall === 'REJECTED' ? '!' : 'ℹ' }}</span>
+      <span>{{ summary(i) }}</span>
+    </div>
+
+    <section class="stack" style="gap:8px">
+      <h3>ลูกค้าและบริการ</h3>
+      <dl class="kv">
+        <dt>ลูกค้า</dt><dd>{{ i.booking.customerName }} • {{ i.booking.customerPhone }}</dd>
+        <dt>สัตว์เลี้ยง</dt><dd>{{ i.booking.petName }} ({{ i.booking.petBreed }})</dd>
+        <dt>บริการ</dt><dd>{{ i.booking.service }}</dd>
+        <dt>วันนัดหมาย</dt><dd class="num">{{ i.booking.appointmentAt | thDate:true }}</dd>
+      </dl>
+    </section>
+
+    <section class="stack" style="gap:8px">
+      <h3>ยอดการจอง</h3>
+      <dl class="kv">
+        <dt>ราคาบริการ</dt><dd class="num">฿{{ i.booking.totalAmount | number:'1.2-2' }}</dd>
+        <ng-container *ngIf="i.booking.discount">
+          <dt>ส่วนลด {{ i.booking.promoCode }}</dt><dd class="num text-ok">-฿{{ i.booking.discount | number:'1.2-2' }}</dd>
+        </ng-container>
+        <dt><strong>ยอดสุทธิหลังส่วนลด</strong></dt><dd class="num"><strong>฿{{ i.booking.finalAmount | number:'1.2-2' }}</strong></dd>
+      </dl>
+    </section>
+
+    <section class="part-card" *ngFor="let p of [{ title: 'เงินมัดจำ (DEPOSIT)', label: 'มัดจำ', part: i.deposit }, { title: 'ยอดคงเหลือ (BALANCE)', label: 'ยอดคงเหลือ', part: i.balance }]">
+      <div class="row-between">
+        <h3>{{ p.title }}</h3>
+        <span class="badge" [ngClass]="tone(p.part.status)">{{ statusText[p.part.status] }}</span>
+      </div>
+      <div class="row-between"><span class="muted">จำนวนเงิน</span><strong class="num">฿{{ p.part.amount | number:'1.2-2' }}</strong></div>
+      <div class="row-between" *ngIf="p.part.payment?.confirmedAt">
+        <span class="muted">ยืนยันเมื่อ</span><span class="num">{{ p.part.payment!.confirmedAt | thDate:true }}</span>
+      </div>
+      <div class="row-between"><span class="muted">การตรวจสอบสลิป</span><span class="mono small-text">{{ verification(p.part) }}</span></div>
+      <p class="part-note" [ngClass]="tone(p.part.status)">{{ partNote(p.part, p.label) }}</p>
+    </section>
+
+    <section class="stack" style="gap:8px">
+      <h3>ข้อมูลการชำระเงิน</h3>
+      <dl class="kv">
+        <dt>ช่องทางการชำระ</dt><dd>{{ method(i) }}</dd>
+        <dt>ยืนยันการชำระล่าสุด</dt><dd class="num">{{ i.lastConfirmedAt ? (i.lastConfirmedAt | thDate:true) : '–' }}</dd>
+      </dl>
+    </section>
+
+    <p class="muted">หน้านี้ใช้ดูข้อมูลเท่านั้น หากลูกค้าแจ้งปัญหาการชำระเงิน โปรดแนะนำให้ติดต่อศูนย์ช่วยเหลือ Pawfect</p>
+  </div>
+</aside>

@@ -1,0 +1,933 @@
+{
+  "info": {
+    "name": "Pawfect S5 — Shop Payouts",
+    "description": "ทดสอบซ้ำ: ลบ collection payments, slip_references, shop_payouts, fs.files, fs.chunks ใน MongoDB ก่อน\nไฟล์สลิป/หลักฐานอยู่ในโฟลเดอร์ api-tests (ถ้าหาไม่เจอ ให้เลือกไฟล์ใหม่ในแท็บ Body)\nช่วงรอบ = 6 วันก่อน ถึง วันนี้ (ตั้งอัตโนมัติใน Pre-request ของ collection)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const d = n => { const t = new Date(Date.now() - n*86400000 + 7*3600000); return t.toISOString().slice(0,10); }; // เวลาไทย",
+          "pm.collectionVariables.set('end', d(0));",
+          "pm.collectionVariables.set('start', d(6));"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080/api"
+    },
+    {
+      "key": "start",
+      "value": ""
+    },
+    {
+      "key": "end",
+      "value": ""
+    },
+    {
+      "key": "po1",
+      "value": ""
+    },
+    {
+      "key": "po2",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "0a) 0838 (SHP-02) มัดจำ → CONFIRMED",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Mock-User",
+            "value": "CUS-001"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/bookings/PWF-2569-0838/payments"
+        },
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "paymentType",
+              "value": "DEPOSIT",
+              "type": "text"
+            },
+            {
+              "key": "slip",
+              "type": "file",
+              "src": "slip-ok-1.png"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 201\", () => pm.response.to.have.status(201));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "0b) 0843 (SHP-02) มัดจำ → CONFIRMED",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Mock-User",
+            "value": "CUS-002"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/bookings/PWF-2569-0843/payments"
+        },
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "paymentType",
+              "value": "DEPOSIT",
+              "type": "text"
+            },
+            {
+              "key": "slip",
+              "type": "file",
+              "src": "slip-ok-2.png"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 201\", () => pm.response.to.have.status(201));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "0c) 0835 (SHP-01) มัดจำ → CONFIRMED",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Mock-User",
+            "value": "CUS-001"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/bookings/PWF-2569-0835/payments"
+        },
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "paymentType",
+              "value": "DEPOSIT",
+              "type": "text"
+            },
+            {
+              "key": "slip",
+              "type": "file",
+              "src": "slip-ok-3.png"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 201\", () => pm.response.to.have.status(201));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "1) ยอดรอเตรียมแยกตามร้าน",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Mock-User",
+            "value": "ADM-001"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/payouts/candidates?periodStart={{start}}&periodEnd={{end}}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "2) ร้านค้าดูยอดรอเตรียม → 403",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Mock-User",
+            "value": "SHOPREP-01"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/payouts/candidates?periodStart={{start}}&periodEnd={{end}}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 403\", () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "3) วันสิ้นสุดเป็นอนาคต → 400",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Mock-User",
+            "value": "ADM-001"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/payouts/prepare"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"periodStart\": \"2026-12-01\", \"periodEnd\": \"2099-01-01\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 400\", () => pm.response.to.have.status(400));",
+              "pm.test(\"code PERIOD_IN_FUTURE\", () => pm.expect(pm.response.json().code).to.eql(\"PERIOD_IN_FUTURE\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "4) ช่วงที่ไม่มียอด → 409",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Mock-User",
+            "value": "ADM-001"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/payouts/prepare"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"periodStart\": \"2026-01-01\", \"periodEnd\": \"2026-01-31\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 409\", () => pm.response.to.have.status(409));",
+              "pm.test(\"code NOTHING_TO_PREPARE\", () => pm.expect(pm.response.json().code).to.eql(\"NOTHING_TO_PREPARE\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "5) ร้านค้าเตรียมยอด → 403",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Mock-User",
+            "value": "SHOPREP-01"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/payouts/prepare"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"periodStart\":\"{{start}}\",\"periodEnd\":\"{{end}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 403\", () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "6) เตรียมยอด SHP-02 → 201",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Mock-User",
+            "value": "ADM-001"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/payouts/prepare"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"periodStart\":\"{{start}}\",\"periodEnd\":\"{{end}}\",\"shopIds\":[\"SHP-02\"]}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 201\", () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set(\"po2\", pm.response.json().created[0].summary.payoutId);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "7) เตรียมซ้ำ → skipped",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Mock-User",
+            "value": "ADM-001"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/payouts/prepare"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"periodStart\":\"{{start}}\",\"periodEnd\":\"{{end}}\",\"shopIds\":[\"SHP-02\"]}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 201\", () => pm.response.to.have.status(201));",
+              "pm.test(\"skipped\", () => pm.expect(pm.response.json().created).to.be.empty);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "8) Owner เตรียมทุกร้านที่เหลือ → SHP-01",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Mock-User",
+            "value": "OWN-001"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/payouts/prepare"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"periodStart\":\"{{start}}\",\"periodEnd\":\"{{end}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 201\", () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set(\"po1\", pm.response.json().created[0].summary.payoutId);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "9) รายการทั้งหมด (admin)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Mock-User",
+            "value": "ADM-001"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/payouts"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10) ร้าน SHP-01 เห็นเฉพาะของตัวเอง",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Mock-User",
+            "value": "SHOPREP-01"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/payouts?shopId=SHP-02"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"only SHP-01\", () => pm.response.json().items.forEach(i => pm.expect(i.shopId).to.eql(\"SHP-01\")));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "11) รายละเอียด (admin)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Mock-User",
+            "value": "ADM-001"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/payouts/{{po2}}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "12) ร้านค้าดูรอบร้านอื่น → 404",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Mock-User",
+            "value": "SHOPREP-01"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/payouts/{{po2}}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 404\", () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "13) ร้านค้าดูรอบของตัวเอง",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Mock-User",
+            "value": "SHOPREP-01"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/payouts/{{po1}}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "14) แจ้งโอนไม่สำเร็จ → FAILED",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Mock-User",
+            "value": "ADM-001"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/payouts/{{po2}}/fail"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"reason\": \"เลขบัญชีปลายทางถูกปิด รอร้านค้าแจ้งบัญชีใหม่\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "15) แจ้งซ้ำ → 409",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Mock-User",
+            "value": "ADM-001"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/payouts/{{po2}}/fail"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"reason\": \"เลขบัญชีปลายทางถูกปิด\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 409\", () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "16) ไฟล์ GIF → 400",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Mock-User",
+            "value": "ADM-001"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/payouts/{{po2}}/transfer"
+        },
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "reference",
+              "value": "TRF-KBK-0001",
+              "type": "text"
+            },
+            {
+              "key": "proof",
+              "type": "file",
+              "src": "transfer-proof-invalid.gif"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 400\", () => pm.response.to.have.status(400));",
+              "pm.test(\"code TRANSFER_PROOF_INVALID_TYPE\", () => pm.expect(pm.response.json().code).to.eql(\"TRANSFER_PROOF_INVALID_TYPE\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "17) โอนใหม่ (PDF) → PAID",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Mock-User",
+            "value": "ADM-001"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/payouts/{{po2}}/transfer"
+        },
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "reference",
+              "value": "TRF-KBK-0001",
+              "type": "text"
+            },
+            {
+              "key": "note",
+              "value": "โอนเข้าบัญชีใหม่ที่ร้านแจ้ง",
+              "type": "text"
+            },
+            {
+              "key": "proof",
+              "type": "file",
+              "src": "transfer-proof.pdf"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "18) บันทึกซ้ำ → 409",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Mock-User",
+            "value": "ADM-001"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/payouts/{{po2}}/transfer"
+        },
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "reference",
+              "value": "TRF-KBK-0002",
+              "type": "text"
+            },
+            {
+              "key": "proof",
+              "type": "file",
+              "src": "transfer-proof.pdf"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 409\", () => pm.response.to.have.status(409));",
+              "pm.test(\"code PAYOUT_ALREADY_PAID\", () => pm.expect(pm.response.json().code).to.eql(\"PAYOUT_ALREADY_PAID\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "19) เลขอ้างอิงซ้ำ → 409",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Mock-User",
+            "value": "ADM-001"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/payouts/{{po1}}/transfer"
+        },
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "reference",
+              "value": "TRF-KBK-0001",
+              "type": "text"
+            },
+            {
+              "key": "proof",
+              "type": "file",
+              "src": "transfer-proof.pdf"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 409\", () => pm.response.to.have.status(409));",
+              "pm.test(\"code DUPLICATE_TRANSFER_REFERENCE\", () => pm.expect(pm.response.json().code).to.eql(\"DUPLICATE_TRANSFER_REFERENCE\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "20) ร้านค้าบันทึกการโอน → 403",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Mock-User",
+            "value": "SHOPREP-01"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/payouts/{{po1}}/transfer"
+        },
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "reference",
+              "value": "TRF-KBK-0101",
+              "type": "text"
+            },
+            {
+              "key": "proof",
+              "type": "file",
+              "src": "transfer-proof.pdf"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 403\", () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "21) Owner บันทึกการโอน SHP-01 (PNG) → PAID",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Mock-User",
+            "value": "OWN-001"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/payouts/{{po1}}/transfer"
+        },
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "reference",
+              "value": "TRF-KBK-0101",
+              "type": "text"
+            },
+            {
+              "key": "proof",
+              "type": "file",
+              "src": "slip-ok-4.png"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "22) ร้านค้าเปิดหลักฐานการโอน",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Mock-User",
+            "value": "SHOPREP-01"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/payouts/{{po1}}/transfer-proof"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "23) การ์ดสรุป (owner)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Mock-User",
+            "value": "OWN-001"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/payouts/stats"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

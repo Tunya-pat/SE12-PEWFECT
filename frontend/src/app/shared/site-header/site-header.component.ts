@@ -10,8 +10,13 @@ export const TEST_PAGES = [
   { path: '/services', label: '2. บริการทั้งหมด' },
   { path: '/booking', label: 'จองบริการ' },
   { path: '/my-bookings', label: 'การจองของฉัน' },
+  { path: '/my-payments', label: 'การชำระเงินของฉัน' },
   { path: '/tracking', label: 'ติดตามสถานะ & ไดอารี่' },
-  { path: '/help', label: '3. ศูนย์ช่วยเหลือ' }
+  { path: '/help', label: '3. ศูนย์ช่วยเหลือ' },
+  // ----- S5 การชำระเงิน: หน้าของผู้ดูแลระบบ / เจ้าของแพลตฟอร์ม / ร้านค้า -----
+  { path: '/admin', label: 'ผู้ดูแลระบบ (Admin)' },
+  { path: '/owner', label: 'เจ้าของแพลตฟอร์ม (Owner)' },
+  { path: '/shop', label: 'ร้านค้า (Shop)' }
 ];
 
 @Component({ selector: 'app-site-header', standalone: true, imports: [RouterLink, RouterLinkActive], templateUrl: './site-header.component.html' })

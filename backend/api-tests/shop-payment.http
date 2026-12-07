@@ -1,0 +1,77 @@
+### ทดสอบ API หน้าติดตามการชำระเงินของร้านค้า (S5 ขั้นที่ 7) — อ่านอย่างเดียว
+### ใช้กับ VS Code extension "REST Client" — ทำตามลำดับ
+### ผู้แทนร้าน SHOPREP-01 = ร้าน SHP-01 (Pawfect สุขุมวิท 39)
+### ⚠️ ข้อ 12 ต้องการให้ 0835 ยังไม่มีการชำระ (ถ้าเคยทดสอบไฟล์อื่นแล้ว ให้ลบ payments ของ 0835 ใน Compass ก่อน)
+
+@baseUrl = http://localhost:8080/api
+@shop = {{baseUrl}}/shops/SHP-01/booking-payments
+
+############ A. รายการของร้าน ############
+
+### 1) การจองทั้งหมดของร้าน SHP-01 + จำนวนแต่ละสถานะ (counts) → 200, 6 รายการ
+GET {{shop}}
+X-Mock-User: SHOPREP-01
+
+### 2) กรองสถานะ: รอตรวจสอบเพิ่มเติม
+GET {{shop}}?status=PENDING_REVIEW
+X-Mock-User: SHOPREP-01
+
+### 3) ค้นหาชื่อสัตว์เลี้ยง/ลูกค้า/บริการ/เลขการจอง
+GET {{shop}}?q=ซาลาเปา
+X-Mock-User: SHOPREP-01
+
+### 4) กรองช่วงวันนัด → 0842, 0928
+GET {{shop}}?from=2026-12-12&to=2026-12-14
+X-Mock-User: SHOPREP-01
+
+### 5) ช่วงวันที่กลับด้าน → 400 DATE_RANGE_INVALID
+GET {{shop}}?from=2026-12-20&to=2026-12-01
+X-Mock-User: SHOPREP-01
+
+############ B. สิทธิ์ ############
+
+### 6) ดูร้านอื่น → 403
+GET {{baseUrl}}/shops/SHP-02/booking-payments
+X-Mock-User: SHOPREP-01
+
+### 7) ลูกค้า → 403
+GET {{shop}}
+X-Mock-User: CUS-001
+
+### 8) Admin ดูร้านไหนก็ได้ → 200 (0838, 0843)
+GET {{baseUrl}}/shops/SHP-02/booking-payments
+X-Mock-User: ADM-001
+
+### 9) ร้านที่ไม่มีอยู่ → 404
+GET {{baseUrl}}/shops/SHP-99/booking-payments
+X-Mock-User: OWN-001
+
+############ C. รายละเอียด ############
+
+### 10) รายละเอียด 0842 (มีประวัติการชำระทุกงวด)
+GET {{shop}}/PWF-2569-0842
+X-Mock-User: SHOPREP-01
+
+### 11) การจองของร้านอื่น → 404
+GET {{shop}}/PWF-2569-0838
+X-Mock-User: SHOPREP-01
+
+### 12) ลูกค้าชำระมัดจำ 0835 → 201 CONFIRMED
+POST {{baseUrl}}/bookings/PWF-2569-0835/payments
+X-Mock-User: CUS-001
+Content-Type: multipart/form-data; boundary=----PawfectBoundary
+
+------PawfectBoundary
+Content-Disposition: form-data; name="paymentType"
+
+DEPOSIT
+------PawfectBoundary
+Content-Disposition: form-data; name="slip"; filename="slip-ok-3.png"
+Content-Type: image/png
+
+< ./slip-ok-3.png
+------PawfectBoundary--
+
+### 13) ร้านเห็น 0835: มัดจำยืนยันแล้ว แต่ยังเหลือยอดคงเหลือ (partiallyPaid = true, overall = PENDING)
+GET {{shop}}/PWF-2569-0835
+X-Mock-User: SHOPREP-01
