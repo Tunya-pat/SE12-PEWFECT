@@ -1,0 +1,55 @@
+<aside class="login-aside">
+  <button class="brand" type="button" (click)="accountTypeRequested.emit()">
+    <span class="brand-paw"><img src="assets/auth/paw.svg" alt=""></span>
+    <strong>Pewfect</strong>
+  </button>
+
+  <h1>ยินดีต้อนรับกลับมาที่ Pewfect</h1>
+  <div class="aside-points">
+    <span>
+      <i><img src="assets/auth/shield.svg" alt=""></i>
+      ตรวจสอบสิทธิ์อัตโนมัติตามบทบาทผู้ใช้งาน
+    </span>
+    <span>
+      <i><img src="assets/auth/lock.svg" alt=""></i>
+      รองรับการยืนยันตัวตน 2 ขั้นตอนและความปลอดภัยบัญชี
+    </span>
+  </div>
+  <div class="aside-photo"><span>ดูแลลูกรักอย่างใส่ใจทุกขั้นตอน</span></div>
+</aside>
+
+<div class="login-content">
+  
+
+  <form class="login-form" (ngSubmit)="submitLogin()">
+    <label>
+      อีเมล *
+      <input name="email" type="email" autocomplete="username" [(ngModel)]="identifier"
+        placeholder="pluem@pewfect.th" required>
+    </label>
+    <label>
+      รหัสผ่าน *
+      <input name="password" type="password" autocomplete="current-password" [(ngModel)]="password"
+        placeholder="กรอกรหัสผ่าน" required>
+    </label>
+
+    <div class="form-options">
+      <button class="back-link" type="button" (click)="passwordResetRequested.emit()">ลืมรหัสผ่าน?</button>
+    </div>
+
+    <button class="login-button" type="submit" [disabled]="busy()">
+      เข้าสู่ระบบ <img src="assets/auth/next.svg" alt="">
+    </button>
+  </form>
+
+  <div class="divider">หรือเข้าสู่ระบบด้วย</div>
+  <div class="social-row">
+    <button class="google-button" type="button" [disabled]="busy()" (click)="googleRequested.emit()">
+      <img src="assets/auth/google.svg" alt=""> เข้าสู่ระบบด้วย Google
+    </button>
+  </div>
+  <p class="form-bottom">
+    ยังไม่มีบัญชี Pewfect?
+    <button class="back-link" type="button" (click)="accountTypeRequested.emit()">สมัครสมาชิกที่นี่</button>
+  </p>
+</div>

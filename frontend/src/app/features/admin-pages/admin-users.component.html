@@ -1,0 +1,26 @@
+<div class="two-column">
+  <section class="card">
+    <div class="card-heading"><h2>บัญชีผู้ใช้งาน</h2><span>{{ filtered.length }} บัญชี</span></div>
+    <input [(ngModel)]="query" placeholder="ค้นหาชื่อ อีเมล เบอร์โทร หรือรหัสบัญชี" aria-label="ค้นหาบัญชี">
+    <div class="field-grid">
+      <label>ประเภท<select [(ngModel)]="role"><option value="">ทั้งหมด</option><option value="customer">ลูกค้า</option><option value="shop">เจ้าของร้านค้า</option><option value="admin">ผู้ดูแลระบบ</option></select></label>
+      <label>สถานะ<select [(ngModel)]="status"><option value="">ทั้งหมด</option><option value="ACTIVE">ปกติ</option><option value="SUSPENDED">ถูกระงับ</option><option value="PENDING">รอยืนยัน</option></select></label>
+    </div>
+    <p *ngIf="loading">กำลังโหลดบัญชี…</p>
+    <p *ngIf="loadError">{{ loadError }} <button class="subtle" (click)="load()">ลองใหม่</button></p>
+    <p *ngIf="!loading && !loadError && !filtered.length">ไม่พบบัญชีที่ตรงกับตัวกรอง</p>
+    <button type="button" class="record" *ngFor="let account of filtered" [class.selected]="selected?.id === account.id" (click)="select(account)">
+      <span class="record-top">{{ labels[account.role] }} <em>{{ statusLabels[account.status?.toUpperCase() ?? ''] || account.status }}</em></span>
+      <strong>{{ account.name }}</strong><small>{{ account.email }}</small>
+    </button>
+  </section>
+  <section class="card" *ngIf="selected as account">
+    <span class="accent">{{ account.id }}</span><h2>{{ account.name }}</h2>
+    <p>{{ account.email }}<ng-container *ngIf="account.phone"> · {{ account.phone }}</ng-container></p>
+    <p *ngIf="account.reason">เหตุผลล่าสุด · {{ account.reason }}</p>
+    <form *ngIf="canChangeStatus" (ngSubmit)="changeStatus()">
+      <label>เหตุผลในการเปลี่ยนสถานะ<textarea name="reason" [(ngModel)]="reason" rows="3" maxlength="500" required></textarea></label>
+      <button class="action" [disabled]="busy || !reason.trim()">{{ account.status?.toUpperCase() === 'ACTIVE' ? 'ระงับบัญชี' : 'คืนสิทธิ์บัญชี' }}</button>
+    </form>
+  </section>
+</div>

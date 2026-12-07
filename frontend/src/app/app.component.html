@@ -1,15 +1,112 @@
-<div class="site-shell">
-  <app-site-header [page]="page" (navigate)="navigate($event)" (openDialog)="open($event)" />
-  <main class="page-width">
-    <div class="toast" role="status" *ngIf="toast">{{ toast }} <button type="button" (click)="toast = ''" aria-label="ปิดข้อความ">×</button></div>
-    <app-home *ngIf="page === 'home'" [services]="services"
-      (navigate)="navigate($event)" (openDialog)="open($event)" (selectService)="showService($event)" />
-    <app-services *ngIf="page === 'services'" [services]="services" [selectedService]="selectedService"
-      (openDialog)="open($event)" />
-    <app-help *ngIf="page === 'help'" (notify)="toast = $event" />
-  </main>
+<section class="session-status" *ngIf="sessionStatus !== 'ready'" aria-live="polite">
+  <span *ngIf="sessionStatus === 'loading'">กำลังตรวจสอบการเข้าสู่ระบบ…</span>
+  <ng-container *ngIf="sessionStatus === 'unavailable'">
+    <span>ตรวจสอบการเข้าสู่ระบบไม่ได้ กรุณาลองอีกครั้ง</span>
+    <button class="pill primary" type="button" (click)="restoreSession()">ลองอีกครั้ง</button>
+  </ng-container>
+</section>
+<div *ngIf="sessionStatus === 'ready' || publicView" class="app" [class.workspace]="view === 'admin' || (view === 'dashboard' && role === 'shop') || view === 'account' || view === 'verify'">
+  <app-customer-dashboard *ngIf="view === 'dashboard' && role === 'customer'" [signedIn]="signedIn" [sessionReady]="sessionStatus === 'ready'" (navigate)="go($event)" (notify)="notice($event)" />
+  <div class="toast" role="status" *ngIf="toast">{{ toast }} <button (click)="toast = ''" aria-label="ปิด">×</button></div>
 
-  <app-site-footer (navigate)="navigate($event)" />
-  <app-auth-dialog *ngIf="dialog" [dialog]="dialog" (dismiss)="dialog = null"
-    (openDialog)="open($event)" (notify)="toast = $event" />
+  <header class="portal-header" *ngIf="view === 'myAccount' || view === 'help' || view === 'account' || view === 'verify'">
+    <button class="brand" type="button" (click)="go('dashboard')"><span class="brand-paw"><img [src]="role === 'shop' ? 'assets/auth/store.svg' : 'assets/auth/paw.svg'" alt=""></span><strong>Pewfect</strong></button>
+    <nav aria-label="เมนูหลัก" *ngIf="role !== 'shop'; else shopNavigation">
+      <button (click)="go('dashboard')">หน้าแรก</button><button (click)="go('dashboard')">ค้นหาร้านค้า</button>
+      <button (click)="notice('รายการจองในหน้าสาธิต')">จองคิว</button><button (click)="notice('ไดอารีและแชทในหน้าสาธิต')">ไดอารี &amp; แชท</button>
+      <button (click)="go('dashboard')">สินค้า</button><button *ngIf="view === 'help'" (click)="go('dashboard')">โปรโมชั่น</button><button [class.current]="view === 'help'" (click)="go('help')">สอบถาม &amp; รายงาน</button>
+    </nav>
+    <ng-template #shopNavigation><nav aria-label="เมนูร้านค้า"><button (click)="go('dashboard')">ตารางคิว</button><button (click)="notice('ตรวจสัตว์เลี้ยงในหน้าสาธิต')">ตรวจสัตว์เลี้ยง</button><button (click)="go('account')">ข้อมูลร้าน &amp; รายได้</button><button (click)="notice('สินค้าในหน้าสาธิต')">สินค้า</button><button (click)="notice('รีวิวในหน้าสาธิต')">รีวิว</button><button (click)="notice('ยอดรับเงินในหน้าสาธิต')">รับเงิน</button></nav></ng-template>
+    <div class="portal-actions"><button class="notification-control" aria-label="การแจ้งเตือน" (click)="notice('ยังไม่มีการแจ้งเตือนใหม่')"><img src="assets/figma-dashboard/imgContainer1.svg" alt=""></button>
+      <button *ngIf="view === 'verify'" class="pill portal-current" (click)="go('verify')">ยืนยันร้านค้า</button>
+      <button *ngIf="sessionStatus === 'ready'" class="pill" [class.primary]="!signedIn" [class.portal-current]="signedIn && view !== 'verify'" [class.portal-neutral]="view === 'verify'" (click)="go(signedIn ? (role === 'shop' ? 'account' : 'myAccount') : 'login')"><svg class="account-icon" *ngIf="signedIn" aria-hidden="true"><use href="assets/auth/ui-icons.svg#user"></use></svg>{{ signedIn ? (role === 'shop' ? 'บัญชีร้านค้า' : 'บัญชีของฉัน') : 'เข้าสู่ระบบ / สมัครสมาชิก' }}</button>
+    </div>
+  </header>
+  <main class="member-overview" *ngIf="view === 'myAccount'">
+    <section class="panel profile-hero"><div class="member-identity"><span class="member-avatar" aria-hidden="true"></span><div><div class="member-name"><h1>{{ name }}</h1><span class="status-chip success-chip">บัญชีผู้ใช้ Pewfect</span></div><p>{{ email }}<ng-container *ngIf="phone"> · {{ phone }}</ng-container><ng-container *ngIf="profile?.address"> · {{ profile?.address }}</ng-container></p><small>เป็นสมาชิกตั้งแต่ {{ profile?.createdAt | date: 'dd/MM/yyyy' }}</small></div></div><div class="member-actions"><button class="pill primary" (click)="go('account')">แก้ไขข้อมูล &amp; ตั้งค่าบัญชี</button><button class="outline-pill" (click)="logout()">ออกจากระบบ</button></div></section>
+    <div class="member-stats"><article class="panel"><small>สัตว์เลี้ยงของฉัน</small><h2>3 ตัว</h2><span>จัดการโปรไฟล์และวัคซีน</span></article><article class="panel"><small>คิวจองที่กำลังจะมาถึง</small><h2>2 คิว</h2><span>ตารางจองและเลื่อนคิว</span></article><article class="panel"><small>แต้มสะสม &amp; คูปองส่วนลด</small><h2>1,240 แต้ม</h2><span>มีคูปองพร้อมใช้ 3 ใบ</span></article></div>
+    <div class="member-columns"><div><section class="panel"><div class="panel-heading"><h2 id="member-pets-heading">สัตว์เลี้ยงในบัญชีของคุณ</h2><button class="text-link" (click)="notice('ข้อมูลสัตว์เลี้ยงในหน้าสาธิต')">+ เพิ่ม / แก้ไขข้อมูลสัตว์</button></div><div class="member-pets"><div *ngFor="let pet of [['โมจิ','โกลเด้น • 3 ปี'],['มะลิ','สก็อตติชโฟลด์ • 2 ปี'],['ลาเต้','ปอมเมอเรเนียน • 4 ปี']]"><strong>{{ pet[0] }}</strong><small>{{ pet[1] }}</small></div></div></section><section class="panel"><div class="panel-heading"><h2>การจองล่าสุดของคุณ</h2><button class="text-link" (click)="openAccountSection('account-history')">ดูประวัติการจองทั้งหมด →</button></div><div class="booking-summary"><span class="booking-image" aria-hidden="true"></span><div><span class="status-chip success-chip">ยืนยันคิวแล้ว</span><h3>Paw &amp; Bubbles Studio (ทองหล่อ)</h3><p>อาบน้ำ-ตัดขน น้องโมจิ · วันนี้ 14:00 น. · ฿650</p></div><div class="member-actions"><button class="pill primary" (click)="notice('ไดอารีในหน้าสาธิต')">ดูไดอารี</button><button class="outline-pill" (click)="notice('รายการชำระเงินในหน้าสาธิต')">ชำระเงิน</button></div></div></section></div><section class="panel account-menu"><h2>จัดการบัญชีและบริการ</h2><button (click)="go('account')"><strong>ข้อมูลส่วนตัว รหัสผ่าน &amp; PDPA</strong><small>แก้ไขเบอร์โทร อีเมล อุปกรณ์ที่ใช้งาน และลบบัญชี</small></button><div><strong>การชำระเงิน &amp; ประวัติสลิป</strong><small>ตรวจสอบยอดค้างชำระ อัปโหลดสลิป และใบเสร็จ</small></div><div><strong>รีวิวและคะแนนของฉัน</strong><small>คะแนนร้านค้าหลังรับบริการและประวัติรีวิว</small></div><button (click)="go('help')"><strong>สอบถามทีมงาน &amp; รายงานปัญหา</strong><small>เปิด Ticket สอบถาม ติดตามเคส หรือแจ้งเหตุ</small></button></section></div>
+  </main>
+  <main class="scope-help" *ngIf="view === 'help'"><app-help-center [signedIn]="signedIn" [sessionReady]="sessionStatus === 'ready'" (signInRequested)="go('login')" (notify)="notice($event)" /></main>
+
+  <app-auth-flow *ngIf="authView as screen" [screen]="screen" [role]="signupRole"
+    (screenChange)="go($event)" (roleChange)="signupRole = $event" (signedIn)="completeLogin($event)"
+    (homeRequested)="go('dashboard')" (notify)="notice($event)" />
+
+  <ng-container *ngIf="view === 'admin' || (view === 'dashboard' && role === 'shop') || view === 'account' || view === 'verify'">
+    <aside class="sidebar" [class.admin-sidebar]="view === 'admin'"><button *ngIf="view === 'admin'" class="brand" (click)="go('choose')"><span class="brand-paw"><img src="assets/auth/paw.svg" alt=""></span><span><strong>{{ view === 'admin' ? 'Pewfect Admin' : view === 'verify' ? 'Pewfect Shop' : 'Pewfect Account' }}</strong><small>{{ view === 'admin' ? 'บริหารจัดการส่วนกลาง' : role === 'shop' ? 'เจ้าของร้านค้า' : 'คุณปลื้ม ใจดี' }}</small></span></button>
+      <ng-container *ngIf="view === 'admin'"><div class="nav-group" *ngFor="let group of adminGroups"><small>{{ group.title }}</small><button *ngFor="let item of group.items" [class.active]="adminTab === item" (click)="selectAdminTab(item)"><svg class="admin-nav-icon" aria-hidden="true"><use [attr.href]="'assets/auth/ui-icons.svg#' + adminIcons[item]"></use></svg> {{ item === 'แดชบอร์ด (Analytics)' ? 'ภาพรวมระบบ (Analytics)' : item }}</button></div></ng-container>
+      <div class="sidebar-footer" *ngIf="view === 'admin'">
+        <div class="sidebar-identity"><span class="sidebar-avatar"><svg aria-hidden="true"><use href="assets/auth/ui-icons.svg#user"></use></svg></span><div><strong>{{ name }}</strong><small>Admin • ส่วนกลาง</small></div></div>
+        <div class="sidebar-footer-actions"><button [class.active]="adminTab === 'รายละเอียดและตั้งค่าบัญชีผู้ดูแลระบบ'" (click)="go('account')"><svg aria-hidden="true"><use href="assets/auth/ui-icons.svg#settings"></use></svg>ตั้งค่าบัญชี</button><button class="logout" (click)="logout()"><svg aria-hidden="true"><use href="assets/auth/ui-icons.svg#logout"></use></svg>ออก</button></div>
+      </div>
+      <ng-container *ngIf="view !== 'admin'">
+        <button *ngIf="role === 'admin'" (click)="go('admin')">← กลับหน้าผู้ดูแลระบบ</button><small class="side-caption">{{ role === 'shop' ? 'เมนูบัญชีเจ้าของร้านค้า' : 'เมนูบัญชีลูกค้า • ' + name }}</small>
+        <button [class.active]="view === 'account'" (click)="go('account')">{{ role === 'shop' ? 'ข้อมูลเจ้าของร้าน' : 'ข้อมูลส่วนตัว' }} &amp; ความปลอดภัย</button>
+        <ng-container *ngIf="role === 'shop'; else customerSidebar">
+          <button [class.active]="view === 'verify'" (click)="go('verify')">เอกสารยืนยันร้าน &amp; สถานะ</button>
+          <button [class.active]="view === 'dashboard'" (click)="go('dashboard')">จัดการหน้าร้าน &amp; รายได้</button>
+        </ng-container>
+        <ng-template #customerSidebar><button (click)="go('myAccount')">ภาพรวมบัญชีของฉัน</button><button (click)="openAccountSection('member-pets-heading')">โปรไฟล์สัตว์เลี้ยงของฉัน</button></ng-template>
+        <button (click)="openAccountSection('account-history')">{{ role === 'shop' ? 'ประวัติการให้บริการ' : 'ประวัติการจองที่เคยจอง' }}</button>
+        <button class="logout" (click)="logout()">ออกจากระบบ</button>
+        <div class="sidebar-footer" *ngIf="role === 'shop'"><div class="sidebar-identity"><span class="sidebar-avatar"><svg aria-hidden="true"><use href="assets/auth/ui-icons.svg#user"></use></svg></span><div><strong>คุณกานต์ (Happy Paws)</strong><small>เจ้าของร้านค้า • Shop Owner</small></div></div></div>
+      </ng-container>
+    </aside>
+    <main class="workspace-main admin-main" *ngIf="view === 'admin'"><div class="workspace-heading"><div><h1>{{ adminHeading }}</h1></div><div class="heading-actions">
+        <button class="notification-control" aria-label="การแจ้งเตือน" (click)="notice('ยังไม่มีการแจ้งเตือนใหม่')"><img src="assets/figma-dashboard/imgContainer1.svg" alt=""></button>
+        <ng-container [ngSwitch]="adminTab">
+          <ng-container *ngSwitchCase="'แดชบอร์ด (Analytics)'"><button class="outline-pill" (click)="notice('แสดงข้อมูล 30 วันล่าสุด')">30 วันล่าสุด</button><button class="pill primary" (click)="selectAdminTab('ประกาศส่วนกลาง')">+ สร้างประกาศ</button></ng-container>
+          <span *ngSwitchCase="'อนุมัติร้านค้า (Shops)'" class="admin-heading-badge warn">{{ adminPages.pendingShops }} ร้านรอตรวจสอบ</span>
+          <button *ngSwitchCase="'สิทธิ์เจ้าหน้าที่'" class="pill primary" (click)="selectAdminTab('เพิ่มบัญชีเจ้าหน้าที่')">+ เพิ่มเจ้าหน้าที่ใหม่</button>
+          <span *ngSwitchCase="'เพิ่มบัญชีเจ้าหน้าที่'" class="admin-heading-badge">บันทึกกิจกรรมลง Audit Log</span>
+          <span *ngSwitchCase="'จัดการข้อพิพาท'" class="admin-heading-badge warn">รอพิจารณา {{ adminPages.pendingDisputes }} เคส</span>
+          <span *ngSwitchCase="'รายงานเหตุการณ์สัตว์เลี้ยง'" class="admin-heading-badge critical">เคสเร่งด่วน {{ adminPages.urgentIncidents }} รายการ</span>
+          <button *ngSwitchCase="'จัดการ FAQ'" class="pill admin-secondary" (click)="go('help')">ดูหน้าศูนย์ช่วยเหลือ →</button>
+          <span *ngSwitchCase="'รีวิวที่ถูกรายงาน'" class="admin-heading-badge warn">รอตรวจสอบ {{ adminPages.pendingReviews }} รายการ</span>
+          <button *ngSwitchCase="'การจองและธุรกรรม'" class="pill admin-secondary" (click)="adminPages.showPayoutSummary = !adminPages.showPayoutSummary">{{ adminPages.showPayoutSummary ? '← กลับรายการธุรกรรม' : 'ไปหน้าสรุปการโอนเงินร้านค้า →' }}</button>
+        </ng-container></div></div>
+      <ng-container *ngIf="adminTab === 'แดชบอร์ด (Analytics)'"><div class="stat-grid"><article><small>ผู้ใช้งานทั้งหมด</small><strong>3,840 คน</strong><span class="green">+12% จากเดือนก่อน</span></article><article><small>ร้านค้ารออนุมัติ</small><strong class="brown">4 ร้าน</strong><span>พร้อมตรวจเอกสาร</span></article><article><small>ข้อพิพาท / Incident</small><strong class="red">3 เคส</strong><span>เร่งด่วน 1 เคส</span></article><article><small>ยอดธุรกรรมรวม</small><strong>฿482,900</strong><span class="green">1,120 การจองสำเร็จ</span></article></div>
+      <div class="admin-grid"><section class="panel"><div class="panel-heading"><h2>แนวโน้มยอดการจองและธุรกรรม (6 เดือน)</h2><small>หน่วย: พันบาท</small></div><div class="chart"><div *ngFor="let month of ['ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.']; let i = index"><span [style.height.%]="36 + i * 9" [class.highlight]="i === 5"></span><small>{{ month }}</small></div></div></section><section class="panel"><h2>ตั้งค่าค่าธรรมเนียมและนโยบายส่วนกลาง</h2><label>ค่าธรรมเนียมแพลตฟอร์ม (%) *<input value="10" type="number"></label><label>ระยะเวลายกเลิกคืนมัดจำเต็มจำนวน (ชม.)<input value="24" type="number"></label><label>วันที่มีผลบังคับใช้ *<input type="date" value="2026-12-10"></label><button class="pill primary full" (click)="notice('บันทึกค่าตัวอย่างใน UI แล้ว')">บันทึกนโยบายส่วนกลาง</button></section><section class="panel"><div class="panel-heading"><h2>คิวตรวจสอบและอนุมัติร้านค้าล่าสุด</h2><button class="text-link" (click)="selectAdminTab('อนุมัติร้านค้า (Shops)')">จัดการทั้งหมด →</button></div><div class="list-item"><span><strong>Fluffy Cloud Grooming (อารีย์)</strong><small>ยื่นเอกสาร: ใบทะเบียนพาณิชย์ + บัตรเจ้าของร้าน</small></span><button class="pill primary" (click)="selectAdminTab('อนุมัติร้านค้า (Shops)')">ตรวจเอกสาร</button></div></section><section class="panel"><div class="panel-heading"><h2>Audit Log ล่าสุด</h2><button class="text-link" (click)="selectAdminTab('Audit Logs')">ดูทั้งหมด →</button></div><div class="list-item"><span><strong>05 ธ.ค. 09:15 · SuperAdmin</strong><small>อนุมัติร้านค้า Paw & Bubbles Studio</small></span></div></section></div></ng-container>
+      <app-admin-pages #adminPages [hidden]="adminTab === adminGroups[0].items[0]" [tab]="adminTab" (navigate)="selectAdminTab($event)" (notify)="notice($event)" />
+    </main>
+    <main class="workspace-main account-main" *ngIf="view === 'dashboard'">
+      <div class="workspace-heading dashboard-heading"><div><small class="eyebrow">PEWFECT ACCOUNT</small><h1>แดชบอร์ด{{ role === 'shop' ? 'เจ้าของร้าน' : 'ลูกค้า' }}</h1><p>ภาพรวมบัญชีและงานที่ต้องดำเนินการ</p></div><button class="outline-pill" (click)="go('help')">ศูนย์ช่วยเหลือ</button></div>
+      <div class="dashboard-welcome panel"><div><span class="dashboard-icon">🐾</span><h2>ยินดีต้อนรับ{{ name ? ' ' + name : '' }}</h2><p>{{ role === 'shop' ? 'ตรวจสอบข้อมูลบัญชีและสถานะการยืนยันร้านของคุณ' : 'ดูแลข้อมูลบัญชี ความปลอดภัย และการติดต่อฝ่ายสนับสนุน' }}</p></div><button class="pill primary" (click)="go(role === 'shop' ? 'verify' : 'account')">{{ role === 'shop' ? 'ดูการยืนยันร้าน' : 'จัดการบัญชี' }} →</button></div>
+      <div class="dashboard-tiles">
+        <button class="dashboard-tile panel" (click)="go('account')"><span class="tile-icon">👤</span><strong>ข้อมูลบัญชี</strong><small>แก้ไขข้อมูลส่วนตัว รหัสผ่าน และความยินยอม PDPA</small><span class="tile-link">จัดการข้อมูล →</span></button>
+        <button class="dashboard-tile panel" *ngIf="role === 'shop'" (click)="go('verify')"><span class="tile-icon">✓</span><strong>ยืนยันร้านค้า</strong><small>อัปโหลดเอกสารและติดตามสถานะการตรวจสอบ</small><span class="tile-link">ดูสถานะ →</span></button>
+        <button class="dashboard-tile panel" (click)="go('help')"><span class="tile-icon">?</span><strong>ศูนย์ช่วยเหลือ</strong><small>ค้นหาคำถามที่พบบ่อยและติดตาม Ticket</small><span class="tile-link">ไปศูนย์ช่วยเหลือ →</span></button>
+      </div>
+      <section class="panel dashboard-next"><h2>เริ่มต้นใช้งาน</h2><div class="list-item"><span><strong>ตรวจสอบข้อมูลส่วนตัว</strong><small>ให้ชื่อ อีเมล และเบอร์โทรศัพท์เป็นปัจจุบัน</small></span><button class="outline-pill" (click)="go('account')">เปิดหน้า</button></div><div class="list-item" *ngIf="role === 'shop'"><span><strong>ส่งเอกสารยืนยันร้าน</strong><small>เตรียมเอกสารเพื่อให้เจ้าหน้าที่ตรวจสอบ</small></span><button class="outline-pill" (click)="go('verify')">เปิดหน้า</button></div></section>
+    </main>    <main class="workspace-main account-main" *ngIf="view === 'account'"><div class="workspace-heading"><div><span class="status-chip account-type">{{ role === 'shop' ? 'บัญชีเจ้าของร้านค้า (Shop Owner Account)' : role === 'admin' ? 'บัญชีผู้ดูแลระบบ' : 'บัญชีลูกค้า (Customer Account)' }}</span><h1>{{ role === 'shop' ? 'การตั้งค่าบัญชีร้านค้าและความปลอดภัย' : 'การตั้งค่าบัญชีและความปลอดภัย' }}</h1></div></div><div class="account-grid"><div><section class="panel"><h2>{{ role === 'shop' ? 'ข้อมูลเจ้าของร้านและผู้ติดต่อหลัก' : 'ข้อมูลส่วนตัว (Personal Profile)' }}</h2>
+<form (ngSubmit)="saveProfile()">
+  <div class="form-row">
+    <label>ชื่อ-นามสกุล *<input name="fullName" [(ngModel)]="profileForm.fullName" maxlength="120" required></label>
+    <label>เบอร์โทรศัพท์ *<input name="phone" [(ngModel)]="profileForm.phone" maxlength="24" required></label>
+  </div>
+  <label>อีเมลบัญชี<input type="email" [value]="email" readonly></label>
+  <label>ที่อยู่ติดต่อ<input name="address" [(ngModel)]="profileForm.address" maxlength="400"></label>
+  <button class="pill primary align-right" [disabled]="accountBusy">บันทึกข้อมูลส่วนตัว</button>
+</form>
+</section><section class="panel">
+  <h2>ความยินยอมข้อมูลส่วนบุคคล (PDPA) · v2.4</h2>
+  <label class="list-item">รับแจ้งเตือนสถานะบริการ <input type="checkbox" [(ngModel)]="preferences.serviceNotifications"></label>
+  <label class="list-item">รับข่าวสารโปรโมชั่นและสิทธิพิเศษ <input type="checkbox" [(ngModel)]="preferences.marketingConsent"></label>
+  <button class="tiny-pill align-right" (click)="savePreferences()" [disabled]="accountBusy">อัปเดตความยินยอม</button>
+</section><section class="panel">
+  <h2>ความปลอดภัยและรหัสผ่าน</h2>
+  <form (ngSubmit)="changePassword()">
+    <div class="form-row">
+      <label>รหัสผ่านปัจจุบัน<input type="password" name="currentPassword" [(ngModel)]="currentPassword" autocomplete="current-password" required></label>
+      <label>รหัสผ่านใหม่ (8+ ตัวอักษร)<input type="password" name="changedPassword" [(ngModel)]="changedPassword" autocomplete="new-password" minlength="8" required></label>
+    </div>
+    <button class="tiny-pill align-right" [disabled]="accountBusy">เปลี่ยนรหัสผ่าน</button>
+  </form>
+  <button type="button" class="outline-pill" (click)="logout()" [disabled]="accountBusy">ออกจากระบบ</button>
+</section></div><div><section class="panel" *ngIf="role === 'customer'"><div class="panel-heading"><h2>สรุปบัญชีลูกค้า</h2><span class="status-chip success-chip">ยืนยันตัวตนแล้ว</span></div><div class="account-summary"><div>สัตว์เลี้ยงในความดูแล <span>3 ตัว (โมจิ, มะลิ, ลาเต้)</span></div><div>แต้มสะสมปัจจุบัน <span>450 แต้ม</span></div></div><button class="pill primary full" (click)="openAccountSection('member-pets-heading')">จัดการโปรไฟล์สัตว์เลี้ยง →</button></section>
+<section class="panel" *ngIf="role === 'shop'"><div class="panel-heading"><h2>ยืนยันตัวตนร้านค้า (KYC)</h2><span class="status-chip info-chip">ขอแก้ไขเอกสาร</span></div><p>ตรวจสอบสถานะใบทะเบียนพาณิชย์ เลขผู้เสียภาษี และบัญชีธนาคารสำหรับรับเงินโอนจากแพลตฟอร์ม</p><button class="pill primary full" (click)="go('verify')">ไปหน้ายืนยันตัวตนร้านค้า →</button></section><section class="panel" id="account-history" *ngIf="role !== 'admin'"><div class="panel-heading"><h2>{{ role === 'shop' ? 'ประวัติการให้บริการ' : 'ประวัติการจองที่เคยจอง' }}</h2><button class="text-link" (click)="notice('แสดงประวัติทั้งหมดในหน้าสาธิตแล้ว')">ดูทั้งหมด</button></div><article class="account-history-row" *ngFor="let entry of role === 'shop' ? shopHistory : customerHistory"><div><span class="history-id">{{ entry.id }}</span><strong>{{ entry.title }}</strong><small>{{ entry.description }}</small></div><span class="status-chip" [class.success-chip]="entry.status === 'เสร็จสิ้น'" [class.cancelled-chip]="entry.status === 'ยกเลิกแล้ว'">{{ entry.status }}</span></article></section>
+<section class="panel danger" *ngIf="role !== 'admin'"><h2>{{ role === 'shop' ? 'คำขอปิดและลบบัญชีร้านค้า' : 'คำขอลบบัญชีผู้ใช้งาน' }}</h2><p>ระบบจะตรวจสอบรายการค้างดำเนินการก่อนส่งคำขอลบบัญชีถาวร</p><div class="list-item">{{ role === 'shop' ? 'คิวบริการที่กำลังดำเนินการ' : 'รายการจองที่ยังไม่เสร็จสิ้น' }} <span>0 รายการ (ผ่าน)</span></div><div class="list-item">{{ role === 'shop' ? 'ยอดเงินรอโอนจ่ายให้ร้านค้า' : 'ธุรกรรมหรือยอดคืนเงินค้างจ่าย' }} <span>{{ role === 'shop' ? '฿0 (เคลียร์แล้ว)' : '0 รายการ (ผ่าน)' }}</span></div><div class="list-item">{{ role === 'shop' ? 'ข้อพิพาทกับลูกค้า' : 'ข้อพิพาทที่กำลังพิจารณา' }} <span>0 เคส (ผ่าน)</span></div><label>พิมพ์คำว่า “DELETE” เพื่อยืนยันคำขอลบบัญชี<input placeholder="DELETE" #deleteConfirmation></label><button class="pill danger-button" (click)="deleteConfirmation.value === 'DELETE' ? notice('เมนูคำขอลบบัญชีอยู่ในหน้าสาธิต') : notice('กรุณาพิมพ์ DELETE เพื่อยืนยัน')">{{ role === 'shop' ? 'ส่งคำขอปิดบัญชีร้านค้า' : 'ส่งคำขอลบบัญชี' }}</button></section></div></div></main>
+    <main class="workspace-main account-main" *ngIf="view === 'verify'"><div class="workspace-heading"><div><h1>การยืนยันตัวตนร้านค้า (Shop Verification)</h1></div></div><section class="panel"><div class="panel-heading"><h2>สถานะปัจจุบัน: Fluffy Cloud Grooming</h2><span class="status-chip" [class.info-chip]="!verificationSubmitted" [class.sand-chip]="verificationSubmitted">{{ verificationSubmitted ? 'รอตรวจสอบ' : 'ขอแก้ไข' }}</span></div><div class="info-box verify-notice" *ngIf="!verificationSubmitted"><strong>สถานะ: ขอแก้ไขเอกสารเพิ่มเติม</strong><p>เหตุผลจากผู้ดูแลระบบ: รูปถ่ายสำเนาทะเบียนพาณิชย์ไม่ชัดเจน กรุณาอัปโหลดไฟล์ใหม่ที่เห็นเลขทะเบียนครบถ้วน</p></div></section><section class="panel"><h2>แบบฟอร์มอัปโหลดและส่งเอกสารยืนยันร้าน (4 รายการ)</h2><div class="form-row"><label>เลขทะเบียนพาณิชย์ / เลขนิติบุคคล *<input value="0105564012345"></label><label>ชื่อผู้มีอำนาจลงนาม *<input value="คุณวิภาวี รักสัตว์"></label></div><div class="upload-grid"><label *ngFor="let doc of verificationDocuments; let index = index" [class.needs-upload]="index === 0 && !doc.filename"><span class="upload-icon" aria-hidden="true">{{ doc.icon }}</span><strong>{{ index + 1 }}. {{ doc.title }} *</strong><small [class.green]="doc.filename" [class.red]="!doc.filename">{{ doc.filename ? (doc.approved ? 'ผ่านการตรวจ: ' : 'ไฟล์ที่เลือก: ') + doc.filename : 'ต้องอัปโหลดใหม่ (รองรับ PDF, JPG, PNG ไม่เกิน 5MB)' }}</small><input type="file" accept=".pdf,.jpg,.jpeg,.png" (change)="selectVerificationFile(index, $event)"></label></div><button class="pill primary align-right" (click)="submitVerification()">ส่งเอกสารยืนยันร้านใหม่</button></section><section class="panel"><h2>ประวัติการตรวจสอบเอกสาร</h2><div class="list-item" *ngIf="verificationSubmitted">ส่งเอกสารแก้ไขแล้ว <span class="status-chip sand-chip">รอตรวจสอบ</span></div><div class="list-item">04 ธ.ค. 2026 · ผู้ดูแลระบบขอแก้ไขเอกสาร <span class="status-chip">ขอแก้ไข</span></div><div class="list-item">02 ธ.ค. 2026 · ส่งคำขอเปิดร้านและเอกสารครบ (4 ไฟล์) <span>รอตรวจสอบ</span></div></section></main>
+  </ng-container>
 </div>

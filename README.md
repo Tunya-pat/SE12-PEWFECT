@@ -1,57 +1,18 @@
 # SE12-PEWFECT
 
-## คู่มือโปรเจกต์
+Pewfect ใช้ Angular สำหรับหน้าเว็บ, Spring Boot สำหรับ REST API และ MongoDB สำหรับจัดเก็บข้อมูล
 
-โปรเจกต์นี้มี 3 ส่วน: Angular แสดงหน้าเว็บ, Spring Boot ให้ REST API และ MongoDB เก็บข้อมูล ในขั้นนี้หน้าเว็บ PetCare เป็น UI ต้นแบบ ส่วน Backend มี API ตัวอย่าง `/api/items` เท่านั้น **ฟอร์มสมัครสมาชิก เข้าสู่ระบบ สมัครร้านค้า และส่งคำถามยังไม่บันทึกลงฐานข้อมูล**
+| โฟลเดอร์ | หน้าที่ |
+| --- | --- |
+| `frontend/src/app/features/` | หน้าจอแยกตามงาน เช่น สมัครสมาชิก, บัญชี, ศูนย์ช่วยเหลือ และส่วนผู้ดูแล |
+| `frontend/src/app/core/api/` | เรียก API และกำหนดชนิดข้อมูลของแต่ละระบบ |
+| `frontend/src/app/app.component.*` | การนำทางและสถานะบัญชีของแอป |
+| `backend/src/main/java/com/example/project/` | Endpoint และกฎการทำงานแยกตามระบบ ดู [รายละเอียด Backend](backend/README.md) |
+| `compose.yaml` | MongoDB สำหรับรันในเครื่อง |
 
-## โฟลเดอร์ไหนเก็บอะไร
+## รันในเครื่อง Windows
 
-```text
-D:\SE\project\
-├─ frontend/                           หน้าเว็บ Angular
-│  ├─ src/
-│  │  ├─ app/
-│  │  │  ├─ app.component.ts/html       ตัวประกอบหน้าเว็บและการสลับหน้า
-│  │  │  ├─ features/
-│  │  │  │  ├─ home/                  หน้าแรกและบริการยอดนิยม
-│  │  │  │  ├─ services/              หน้ารายละเอียดบริการ
-│  │  │  │  └─ help/                  ศูนย์ช่วยเหลือ
-│  │  │  ├─ shared/
-│  │  │  │  ├─ site-header/           เมนูด้านบน
-│  │  │  │  ├─ site-footer/           ส่วนท้ายหน้าเว็บ
-│  │  │  │  └─ auth-dialog/           หน้าต่างเข้าสู่ระบบ/สมัครสมาชิก
-│  │  │  ├─ models/site.model.ts      ชนิดข้อมูลและข้อมูลบริการตัวอย่าง
-│  │  │  └─ core/api/item.service.ts  ตัวอย่างโค้ดเรียก API
-│  │  ├─ styles.css                  CSS ของหน้าเว็บ
-│  │  └─ main.ts                     จุดเริ่มต้น Angular
-│  ├─ public/                        ไฟล์ภาพหรือไฟล์สาธารณะในอนาคต
-│  ├─ proxy.conf.json                ส่ง /api จากพอร์ต 4200 ไป 8080
-│  ├─ angular.json                   ตั้งค่า Angular
-│  └─ package.json                   แพ็กเกจและคำสั่ง npm
-├─ backend/                            Spring Boot REST API
-│  ├─ src/main/java/com/example/project/
-│  │  ├─ ProjectApplication.java      จุดเริ่มต้น Backend
-│  │  └─ item/                       API ตัวอย่าง
-│  │     ├─ ItemController.java       รับ GET/POST /api/items
-│  │     ├─ Item.java                 รูปแบบข้อมูล MongoDB
-│  │     └─ ItemRepository.java       อ่านและบันทึกข้อมูล
-│  ├─ src/main/resources/application.properties  พอร์ตและ MongoDB URI
-│  └─ pom.xml                         dependencies ของ Maven
-├─ compose.yaml                        ตั้งค่า MongoDB ใน Docker
-└─ README.md                           คู่มือไฟล์นี้
-```
-
-`node_modules/`, `dist/` และ `target/` เป็นไฟล์ที่เครื่องมือสร้างเอง ไม่ต้องแก้โค้ดในโฟลเดอร์เหล่านี้
-
-## สิ่งที่ต้องมี
-
-- Node.js และ npm สำหรับ Angular
-- JDK 17 ขึ้นไป และ Maven สำหรับ Spring Boot
-- Docker Desktop สำหรับ MongoDB (หรือ MongoDB Server ที่ติดตั้งไว้เอง)
-
-## วิธีรันบน Windows PowerShell
-
-**เปิด PowerShell หรือ Terminal 3 หน้าต่างแยกกัน** รันตามลำดับด้านล่าง และปล่อยหน้าต่าง Backend กับ Frontend เปิดค้างไว้
+เปิด Docker Desktop และใช้ PowerShell แยกสามหน้าต่าง เครื่องต้องมี Node.js, JDK 17 ขึ้นไป และ Maven
 
 ### 1. MongoDB — หน้าต่างที่ 1
 
@@ -75,13 +36,13 @@ mvn spring-boot:run
 Backend เปิดที่ `http://localhost:8080` และใช้ฐานข้อมูล `project_db` ตาม `application.properties` ทดสอบเมื่อ Backend ทำงานแล้ว:
 
 ```powershell
-Invoke-RestMethod http://localhost:8080/api/items
+Invoke-RestMethod http://localhost:8080/api/help/faqs
 ```
 
-หากพบ `mvn : The term 'mvn' is not recognized` เครื่องนี้มี Maven ใน Downloads แต่ยังไม่ได้อยู่ใน PATH ให้รันสองบรรทัดนี้ **ในหน้าต่าง Backend เดิม** ก่อน `mvn spring-boot:run`:
+หากพบ `mvn : The term 'mvn' is not recognized` Maven ในเครื่องนี้อยู่ที่ `D:\SE\maven-mvnd-1.0.6-windows-amd64` ให้รันสองบรรทัดนี้ **ในหน้าต่าง Backend เดิม** ก่อน `mvn spring-boot:run`:
 
 ```powershell
-$env:Path = 'C:\Users\HP\Downloads\maven-mvnd-1.0.6-windows-amd64\maven-mvnd-1.0.6-windows-amd64\mvn\bin;' + $env:Path
+$env:Path = 'D:\SE\maven-mvnd-1.0.6-windows-amd64\mvn\bin;' + $env:Path
 mvn -version
 ```
 
@@ -95,7 +56,31 @@ npm.cmd install
 npm.cmd start
 ```
 
-เปิด [http://localhost:4200](http://localhost:4200) เพื่อดูหน้าเว็บ PetCare ครั้งต่อไปที่แพ็กเกจติดตั้งแล้ว ใช้เพียง `npm.cmd start` ได้ Angular จะรีเฟรชหน้าอัตโนมัติหลังบันทึกไฟล์
+เปิด [http://localhost:4200](http://localhost:4200) Angular ส่งคำขอ `/api/*` ไปที่ Spring Boot พอร์ต 8080 ผ่าน `proxy.conf.json`
+
+## การใช้งานหน้าที่เชื่อม Backend
+
+- สมัครบัญชีลูกค้าหรือเจ้าของร้านด้วยอีเมล แล้วนำ OTP มายืนยัน ฝั่ง Backend เป็นผู้กำหนดสิทธิ์จากบัญชี
+- ตั้งค่า `$env:PEWFECT_LOG_OTP = 'true'` ก่อนสั่งรัน Backend เมื่อต้องการทดสอบ OTP ในเครื่อง รหัสแสดงใน PowerShell ของ Backend
+- ตั้งค่า `PEWFECT_OTP_WEBHOOK` เพื่อส่ง OTP ทางอีเมลผ่านบริการส่งอีเมลของโครงการ ดูรูปแบบคำขอใน [รายละเอียด Backend](backend/README.md)
+- ผู้ดูแลระบบเข้าผ่าน [http://localhost:4200/?access=staff](http://localhost:4200/?access=staff) ใช้บัญชีที่เตรียมด้วย `PEWFECT_ADMIN_EMAIL` และ `PEWFECT_ADMIN_PASSWORD` ตามรายละเอียดใน Backend
+- ทดสอบ Ticket ด้วยบัญชีลูกค้าหรือร้านค้า แล้วตอบกลับจากหน้า **Support Tickets** ของผู้ดูแลระบบ กลับมาที่ Ticket เดิมและกด **โหลดข้อความล่าสุด**
+- เผยแพร่ FAQ จากหน้าหลังบ้านแล้วเปิดศูนย์ช่วยเหลือเพื่อดูผล หน้าค้นหาร้านอ่านเอกสารใน collection `shops`
+
+### เข้าสู่ระบบและสมัครสมาชิกด้วย Google
+
+สร้าง OAuth Client ประเภท **Web application** ใน Google Auth Platform แล้วเพิ่ม Authorized redirect URI `http://localhost:4200/api/account/google/callback` หากแอปใช้สถานะ Testing ให้เพิ่มบัญชี Google ที่จะใช้ทดสอบในรายชื่อ Test users
+
+เปิด `backend/.env` แล้วกรอก `PEWFECT_GOOGLE_CLIENT_ID` และ `PEWFECT_GOOGLE_CLIENT_SECRET` จาก Google Cloud ด้วยรูปแบบ `KEY=value` จากนั้นเริ่ม Spring Boot ใหม่จากโฟลเดอร์ `backend` เพื่อให้โหลดไฟล์
+
+```powershell
+cd D:\SE\project\backend
+mvn spring-boot:run
+```
+
+เปิด `http://localhost:4200` บัญชีใหม่ต้องเลือกประเภทลูกค้าหรือเจ้าของร้านและยอมรับข้อตกลงในหน้าสมัครสมาชิกก่อนกด **สมัครด้วย Google** หลังสมัครแล้วใช้ปุ่ม **เข้าสู่ระบบด้วย Google** ได้ บัญชีที่เคยสมัครด้วยรหัสผ่านให้เข้าสู่ระบบด้วยวิธีเดิม
+
+ตอน deploy ให้ลงทะเบียน HTTPS callback ของเว็บ แล้วกำหนด URL เดียวกันผ่าน `PEWFECT_GOOGLE_REDIRECT_URI` โดยให้ Angular และ `/api` อยู่บน origin เดียวกัน เก็บ Client Secret ใน environment ของ Backend
 
 ## ตรวจข้อมูลใน MongoDB
 

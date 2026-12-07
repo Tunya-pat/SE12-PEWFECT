@@ -1,0 +1,89 @@
+<div class="help-center" *ngIf="!current">
+  <section class="search-panel">
+    <h1>ค้นหาคำตอบ FAQ หรือเปิด Ticket แจ้งปัญหา</h1>
+    <input [(ngModel)]="query" placeholder="ค้นหาหัวข้อ FAQ" aria-label="ค้นหา FAQ">
+    <div class="categories">
+      <button [class.active]="!category" (click)="category = ''">ทั้งหมด</button>
+      <button *ngFor="let option of categories" [class.active]="category === option" (click)="category = option">{{ option }}</button>
+    </div>
+  </section>
+
+  <div class="help-columns">
+    <div>
+      <section class="help-card">
+        <h2>คำถามที่พบบ่อย (FAQ)</h2>
+        <p *ngIf="loadingFaqs">กำลังโหลด FAQ…</p>
+        <p *ngIf="faqError">{{ faqError }} <button type="button" (click)="loadFaqs()">ลองใหม่</button></p>
+        <div class="question" *ngFor="let faq of results">
+          <button (click)="expanded = expanded === faq.id ? '' : faq.id" [attr.aria-expanded]="expanded === faq.id">{{ faq.question }}</button>
+          <p *ngIf="expanded === faq.id">{{ faq.answer }}</p>
+        </div>
+        <p *ngIf="!loadingFaqs && !faqError && !results.length">ไม่พบคำถามที่ตรงกับคำค้น</p>
+      </section>
+
+      <section class="help-card">
+        <div class="chat-heading"><h2>รายการ Support Ticket ของฉัน</h2></div>
+        <button *ngIf="sessionReady && !signedIn" type="button" class="submit" (click)="signInRequested.emit()">เข้าสู่ระบบเพื่อดู Ticket</button>
+        <ng-container *ngIf="signedIn">
+          <p *ngIf="loadingTickets">กำลังโหลด Ticket…</p>
+          <p *ngIf="ticketError">{{ ticketError }} <button type="button" (click)="loadTickets()">ลองใหม่</button></p>
+          <p *ngIf="!loadingTickets && !ticketError && !tickets.length">คุณยังไม่มี Ticket</p>
+          <article class="ticket" *ngFor="let ticket of tickets">
+            <div><span>{{ ticket.category }}</span><em>{{ labels[ticket.status] || ticket.status }}</em></div>
+            <strong>{{ ticket.subject }}</strong>
+            <div class="ticket-preview"><p>{{ ticket.description }}</p><button type="button" class="submit" (click)="openChat(ticket)">เปิดแชท</button></div>
+          </article>
+        </ng-container>
+      </section>
+    </div>
+
+    <form class="help-card" id="new-support-ticket" (ngSubmit)="submit()">
+      <h2>เปิด Ticket ใหม่ / แจ้งเหตุสัตว์เลี้ยง</h2>
+      <label>ประเภทเรื่อง *<select [(ngModel)]="issueType" name="issueType"><option *ngFor="let type of issueTypes">{{ type }}</option></select></label>
+      <label>หัวข้อเรื่อง *<input [(ngModel)]="subject" name="subject" maxlength="160" required placeholder="ระบุหัวข้อสั้น ๆ"></label>
+      <label>รหัสรายการจองที่เกี่ยวข้อง<input [(ngModel)]="booking" name="booking" maxlength="80" placeholder="เช่น #BK-261204"></label>
+      <label>รายละเอียด *<textarea [(ngModel)]="description" name="description" rows="4" maxlength="4000" required placeholder="อธิบายปัญหาหรือเหตุการณ์"></textarea></label>
+      <button *ngIf="signedIn; else signInToSubmit" type="submit" class="submit" [disabled]="submitting || draftAlreadySent">{{ submitting ? 'กำลังส่ง…' : draftAlreadySent ? 'ส่ง Ticket แล้ว' : 'ส่ง Ticket แจ้งเรื่อง' }}</button>
+      <ng-template #signInToSubmit><button *ngIf="sessionReady" type="button" class="submit" (click)="signInRequested.emit()">เข้าสู่ระบบเพื่อส่ง Ticket</button></ng-template>
+    </form>
+  </div>
+</div>
+
+<section class="help-center chat-page" *ngIf="current as ticket">
+  <header class="chat-page-heading">
+    <div><button class="chat-link" type="button" (click)="current = undefined">← กลับไปศูนย์ช่วยเหลือ</button><h1>แชทโต้ตอบกับเจ้าหน้าที่ส่วนกลาง</h1></div>
+    <button class="chat-outline" type="button" (click)="openTicketForm()">⊕ เปิด Ticket ใหม่</button>
+  </header>
+  <div class="chat-layout">
+    <aside class="help-card thread-list">
+      <div class="chat-heading"><h2>รายการ Ticket ของฉัน</h2><small class="thread-count">{{ tickets.length }} รายการ</small></div>
+      <input aria-label="ค้นหา Ticket" placeholder="ค้นหารหัส Ticket หรือหัวข้อ" [(ngModel)]="chatQuery">
+      <button type="button" class="thread" *ngFor="let item of matches" [class.current]="ticket.id === item.id" (click)="openChat(item)">
+        <div class="chat-heading"><span class="ticket-id">{{ item.id }}</span><span class="ticket-status">{{ labels[item.status] || item.status }}</span></div>
+        <strong>{{ item.subject }}</strong>
+      </button>
+      <p *ngIf="!matches.length">ไม่พบ Ticket ที่ค้นหา</p>
+    </aside>
+    <section class="help-card chat-panel">
+      <header class="conversation-heading">
+        <div class="conversation-icon" aria-hidden="true"><img src="assets/figma-dashboard/imgContainer10.svg" alt=""></div>
+        <div><div class="chat-heading ticket-tags"><small class="ticket-id">{{ ticket.id }}</small><small class="ticket-status">{{ labels[ticket.status] || ticket.status }}</small></div><h2>{{ ticket.subject }}</h2></div>
+        <button type="button" class="chat-outline" [disabled]="loadingMessages" (click)="refreshChat()">โหลดข้อความล่าสุด</button>
+      </header>
+      <div class="messages" aria-live="polite">
+        <p *ngIf="loadingMessages">กำลังโหลดข้อความ…</p>
+        <p *ngIf="messageError">{{ messageError }}</p>
+        <article *ngFor="let message of messages" [class.own]="message.own">
+          <div class="message-bubble">{{ message.text }}</div>
+          <small>{{ message.own ? 'คุณ' : 'เจ้าหน้าที่' }} · {{ message.sentAt | date:'dd/MM HH:mm' }}</small>
+        </article>
+      </div>
+      <form *ngIf="ticket.status !== 'RESOLVED'" (ngSubmit)="sendMessage()">
+        <div class="chat-compose">
+          <input aria-label="ข้อความ" name="draft" [(ngModel)]="draft" maxlength="4000" placeholder="พิมพ์ข้อความถึงเจ้าหน้าที่">
+          <button class="submit" [disabled]="sending || loadingMessages || !draft.trim()">ส่งข้อความ ▷</button>
+        </div>
+      </form>
+    </section>
+  </div>
+</section>
