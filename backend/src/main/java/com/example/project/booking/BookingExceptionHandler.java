@@ -9,7 +9,7 @@ import java.util.NoSuchElementException;
 
 /** แปลงข้อผิดพลาดจาก Service เป็นรหัส HTTP ที่ถูกต้อง (เฉพาะแพ็กเกจ booking) */
 @RestControllerAdvice(basePackages = "com.example.project.booking")
-public class ApiExceptionHandler {
+public class BookingExceptionHandler {
 
     private static ResponseEntity<Map<String, String>> reply(HttpStatus s, Exception e) {
         return ResponseEntity.status(s).body(Map.of("error", String.valueOf(e.getMessage())));

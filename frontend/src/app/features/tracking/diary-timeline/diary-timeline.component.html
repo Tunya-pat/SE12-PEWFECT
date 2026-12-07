@@ -1,0 +1,46 @@
+<div class="tracking-card diary-card">
+  <h3>ไดอารี่ประจำวัน</h3>
+
+  <form #diaryForm class="diary-form" *ngIf="canPost" (ngSubmit)="submit(diaryForm)">
+    <label class="diary-label" for="diary-file">รูปภาพ / วิดีโอสั้น <small>(JPG, PNG, MP4 ไม่เกิน 50 MB)</small></label>
+    <!-- ซ่อน input ไฟล์ของเบราว์เซอร์ แล้วใช้ปุ่มที่ตกแต่งให้เข้ากับเว็บแทน (กด label = เปิดหน้าต่างเลือกไฟล์) -->
+    <div class="file-picker">
+      <input #fileInput id="diary-file" class="visually-hidden" type="file" accept=".jpg,.jpeg,.png,.mp4,image/jpeg,image/png,video/mp4" (change)="pickFile($event)" />
+      <label class="button-light file-picker-button" for="diary-file">{{ file ? 'เปลี่ยนไฟล์' : 'เลือกรูป / วิดีโอ' }}</label>
+      <span class="file-picker-name">{{ file?.name || 'ยังไม่ได้เลือกไฟล์' }}</span>
+    </div>
+    <div class="diary-preview" *ngIf="preview">
+      <video *ngIf="file && isVideo(file.name); else imgPreview" [src]="preview" controls muted></video>
+      <ng-template #imgPreview><img [src]="preview" alt="ตัวอย่างรูปที่เลือก" /></ng-template>
+      <div class="diary-preview-bar">
+        <button class="button-light" type="button" (click)="removeFile()">✕ เอาไฟล์ออก</button>
+      </div>
+    </div>
+    <label for="diary-caption">ข้อความบรรยายกิจกรรม</label>
+    <textarea id="diary-caption" name="caption" rows="3" maxlength="2000" [(ngModel)]="caption"
+      placeholder="เช่น วันนี้น้องกินข้าวหมด เล่นลูกบอลกับเพื่อน ๆ อย่างสนุก"></textarea>
+    <p class="form-error" role="alert" *ngIf="error">{{ error }}</p>
+    <button class="button-primary" type="submit" [disabled]="posting">{{ posting ? 'กำลังโพสต์...' : 'โพสต์ไดอารี่' }}</button>
+  </form>
+  <p class="tracking-hint" *ngIf="isStaff && !canPost">
+    {{ booking.currentStatus ? 'บริการเสร็จสิ้นแล้ว ไม่สามารถโพสต์ไดอารี่เพิ่มได้' : 'เช็คอินสัตว์เลี้ยงก่อนจึงจะโพสต์ไดอารี่ได้' }}
+  </p>
+
+  <p class="tracking-empty" *ngIf="loading">กำลังโหลด...</p>
+  <p class="tracking-empty" *ngIf="!loading && !entries.length">ยังไม่มีประวัติไดอารี่ในบริการนี้</p>
+
+  <ol class="diary-timeline" *ngIf="entries.length">
+    <li *ngFor="let entry of entries">
+      <time>{{ entry.createdAt | date: 'dd/MM/yyyy HH:mm' }}</time>
+      <div class="diary-entry">
+        <ng-container *ngIf="entry.mediaUrl">
+          <video *ngIf="isVideo(entry.mediaUrl); else photo" [src]="entry.mediaUrl" controls preload="metadata"></video>
+          <ng-template #photo><button class="media-thumb" type="button" (click)="viewing = entry" aria-label="เปิดดูรูปขนาดใหญ่"><img [src]="entry.mediaUrl" [alt]="entry.caption || 'รูปไดอารี่'" loading="lazy" /></button></ng-template>
+        </ng-container>
+        <p *ngIf="entry.caption">{{ entry.caption }}</p>
+      </div>
+    </li>
+  </ol>
+</div>
+
+<app-media-viewer *ngIf="viewing?.mediaUrl" [url]="viewing!.mediaUrl!" [caption]="viewing!.caption" (close)="viewing = null" />
