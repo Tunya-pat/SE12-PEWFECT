@@ -1,0 +1,71 @@
+@if (current.user(); as user) {
+  <div class="chat-dock">
+    @if (open) {
+      <section class="chat-dock-panel" role="dialog" aria-label="แชท">
+        @if (active; as room) {
+          <header class="chat-dock-head">
+            <button class="dock-icon" type="button" (click)="back()" aria-label="กลับไปรายการแชท">‹</button>
+            <span class="dock-avatar small">{{ initial(room.title) }}</span>
+            <div class="dock-head-text">
+              <strong>{{ room.title }}</strong>
+              <small>{{ room.subtitle }}</small>
+            </div>
+            <a class="dock-icon" [routerLink]="['/tracking/bookings', room.bookingId]" (click)="minimize()"
+              title="ดูสถานะและไดอารี่" aria-label="ดูสถานะและไดอารี่">
+              <svg class="info-icon" viewBox="0 0 20 20" aria-hidden="true">
+                <circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.8"/>
+                <circle cx="10" cy="6.3" r="1.15" fill="currentColor"/>
+                <path d="M10 9.2v5.2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+              </svg>
+            </a>
+            <button class="dock-icon" type="button" (click)="minimize()" aria-label="ย่อหน้าต่าง">–</button>
+            <button class="dock-icon" type="button" (click)="close()" aria-label="ปิด">×</button>
+          </header>
+          <app-chat-box [bookingId]="room.bookingId" [user]="user" [compact]="true" (activity)="refresh()" />
+        } @else {
+          <header class="chat-dock-head">
+            <div class="dock-head-text"><strong>แชท</strong><small>{{ user.role === 'STAFF' ? 'ลูกค้าของร้าน' : 'ร้านที่คุณจองไว้' }}</small></div>
+            <button class="dock-icon" type="button" (click)="minimize()" aria-label="ย่อหน้าต่าง">–</button>
+            <button class="dock-icon" type="button" (click)="close()" aria-label="ปิด">×</button>
+          </header>
+          <div class="dock-search">
+            <input type="search" [(ngModel)]="search" placeholder="ค้นหาชื่อร้าน / สัตว์เลี้ยง" aria-label="ค้นหาแชท" />
+          </div>
+          <div class="dock-list">
+            @for (room of filtered; track room.roomId) {
+              <button type="button" class="dock-room" [class.unread]="room.unreadCount > 0" [class.closed]="room.status === 'CLOSED'" (click)="openRoom(room)">
+                <span class="dock-avatar">{{ initial(room.title) }}</span>
+                <span class="dock-room-text">
+                  <strong>{{ room.title }}</strong>
+                  <small class="dock-room-sub">{{ room.subtitle }}</small>
+                  <span class="dock-room-preview">{{ preview(room) }}</span>
+                </span>
+                <span class="dock-room-meta">
+                  <time>{{ shortTime(room.lastMessageAt) }}</time>
+                  @if (room.unreadCount > 0) { <span class="dock-badge">{{ room.unreadCount }}</span> }
+                </span>
+              </button>
+            } @empty {
+              <p class="tracking-empty">{{ error || (search ? 'ไม่พบแชทที่ค้นหา' : 'ยังไม่มีห้องแชท — ห้องจะเปิดเมื่อร้านเช็คอินสัตว์เลี้ยง') }}</p>
+            }
+          </div>
+        }
+      </section>
+    }
+    <button class="chat-dock-launcher" type="button" (click)="toggle()" [attr.aria-expanded]="open"
+      [attr.aria-label]="'แชท' + (unreadTotal ? ' (' + unreadTotal + ' ข้อความใหม่)' : '')">
+      <!-- ไอคอนกล่องข้อความ + อุ้งมือแมว (วาดด้วย SVG เปลี่ยนสีได้ที่ .chat-dock-icon ใน styles.css) -->
+      <svg class="chat-dock-icon" viewBox="0 0 48 48" aria-hidden="true">
+        <path class="bubble" d="M24 5C12.4 5 3.5 12.6 3.5 22c0 5.2 2.8 9.9 7.2 13L8.5 43.5l9.3-5.1c2 .5 4 .7 6.2.7 11.6 0 20.5-7.6 20.5-17.1S35.6 5 24 5z" />
+        <g class="paw">
+          <ellipse cx="24" cy="27" rx="6.2" ry="5.2" />
+          <ellipse cx="15.6" cy="20.6" rx="2.5" ry="3.1" transform="rotate(-20 15.6 20.6)" />
+          <ellipse cx="20.6" cy="15.8" rx="2.6" ry="3.3" transform="rotate(-6 20.6 15.8)" />
+          <ellipse cx="27.4" cy="15.8" rx="2.6" ry="3.3" transform="rotate(6 27.4 15.8)" />
+          <ellipse cx="32.4" cy="20.6" rx="2.5" ry="3.1" transform="rotate(20 32.4 20.6)" />
+        </g>
+      </svg>
+      @if (unreadTotal > 0) { <span class="dock-badge">{{ unreadTotal > 99 ? '99+' : unreadTotal }}</span> }
+    </button>
+  </div>
+}
