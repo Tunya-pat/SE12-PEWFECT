@@ -21,13 +21,13 @@ public class PaymentIndexes {
     @EventListener(ApplicationReadyEvent.class)
     public void create() {
         var ops = mongo.indexOps(Payment.class);
-        ops.ensureIndex(new Index().on("bookingId", Sort.Direction.ASC).named("bookingId"));
-        ops.ensureIndex(new Index().on("customerId", Sort.Direction.ASC).on("updatedAt", Sort.Direction.DESC).named("customer_updated"));
-        ops.ensureIndex(new Index().on("shopId", Sort.Direction.ASC).on("status", Sort.Direction.ASC).named("shop_status"));
+        ops.createIndex(new Index().on("bookingId", Sort.Direction.ASC).named("bookingId"));
+        ops.createIndex(new Index().on("customerId", Sort.Direction.ASC).on("updatedAt", Sort.Direction.DESC).named("customer_updated"));
+        ops.createIndex(new Index().on("shopId", Sort.Direction.ASC).on("status", Sort.Direction.ASC).named("shop_status"));
         // หายอดที่ยืนยันแล้วแต่ยังไม่ได้จ่ายร้าน (ใช้ตอนเตรียมรายการจ่ายเงิน)
-        ops.ensureIndex(new Index().on("status", Sort.Direction.ASC).on("confirmedAt", Sort.Direction.ASC).named("status_confirmedAt"));
+        ops.createIndex(new Index().on("status", Sort.Direction.ASC).on("confirmedAt", Sort.Direction.ASC).named("status_confirmedAt"));
         // การจองหนึ่งมีงวดที่รอตรวจได้ครั้งละ 1 งวด (กันกดส่งสลิปซ้ำพร้อมกัน)
-        ops.ensureIndex(new Index().on("openBookingId", Sort.Direction.ASC).unique()
+        ops.createIndex(new Index().on("openBookingId", Sort.Direction.ASC).unique()
             .partial(PartialIndexFilter.of(Criteria.where("openBookingId").exists(true))).named("one_open_payment_per_booking"));
     }
 }

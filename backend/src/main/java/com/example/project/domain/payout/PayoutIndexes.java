@@ -20,12 +20,12 @@ public class PayoutIndexes {
     @EventListener(ApplicationReadyEvent.class)
     public void ensure() {
         var ops = mongo.indexOps(ShopPayout.class);
-        ops.ensureIndex(new Index().on("shopId", Sort.Direction.ASC).on("createdAt", Sort.Direction.DESC).named("shop_createdAt"));
-        ops.ensureIndex(new Index().on("status", Sort.Direction.ASC).on("createdAt", Sort.Direction.DESC).named("status_createdAt"));
+        ops.createIndex(new Index().on("shopId", Sort.Direction.ASC).on("createdAt", Sort.Direction.DESC).named("shop_createdAt"));
+        ops.createIndex(new Index().on("status", Sort.Direction.ASC).on("createdAt", Sort.Direction.DESC).named("status_createdAt"));
         // ด่านสุดท้าย: Payment หนึ่งรายการอยู่ได้ใน payout เดียว
-        ops.ensureIndex(new Index().on("items.paymentId", Sort.Direction.ASC).unique().named("one_payout_per_payment"));
+        ops.createIndex(new Index().on("items.paymentId", Sort.Direction.ASC).unique().named("one_payout_per_payment"));
         // เลขอ้างอิงการโอนห้ามซ้ำ (เฉพาะรอบที่มีเลขแล้ว)
-        ops.ensureIndex(new Index().on("transferReference", Sort.Direction.ASC).unique()
+        ops.createIndex(new Index().on("transferReference", Sort.Direction.ASC).unique()
             .partial(PartialIndexFilter.of(new Document("transferReference", new Document("$type", "string"))))
             .named("unique_transfer_reference"));
     }
