@@ -14,8 +14,9 @@ import org.junit.jupiter.api.Test;
 import org.springframework.web.server.ResponseStatusException;
 import com.example.project.chat.ChatService;
 import com.example.project.chat.MessageType;
-import com.example.project.placeholder.Booking;
-import com.example.project.placeholder.BookingRepository;
+import com.example.project.TestBookings;
+import com.example.project.booking.Booking;
+import com.example.project.booking.BookingRepository;
 import com.example.project.placeholder.PetProfileRepository;
 import com.example.project.placeholder.ServiceType;
 import com.example.project.placeholder.ShopRepository;
@@ -34,7 +35,7 @@ class ServiceStatusServiceTest {
         chat = mock(ChatService.class);
         service = new ServiceStatusService(logs, bookings, mock(PetProfileRepository.class),
                 mock(ShopRepository.class), mock(UserRepository.class), chat);
-        when(bookings.findById("b1")).thenReturn(Optional.of(new Booking("c1", "p1", "s1", ServiceType.GROOMING, Instant.now())));
+        when(bookings.findById("b1")).thenReturn(Optional.of(TestBookings.of("c1", "p1", "s1", ServiceType.GROOMING, Instant.now())));
         when(logs.save(any())).thenAnswer(inv -> inv.getArgument(0));
     }
 

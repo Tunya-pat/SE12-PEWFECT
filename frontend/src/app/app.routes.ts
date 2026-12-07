@@ -4,6 +4,8 @@ import { ServicesComponent } from './features/services/services.component';
 import { TrackingComponent } from './features/tracking/tracking.component';
 import { HelpComponent } from './features/help/help.component';
 import { NotFoundComponent } from './features/not-found/not-found.component';
+import { BookingPageComponent } from './features/booking/booking-page.component';
+import { MyBookingsComponent } from './features/booking/my-bookings.component';
 
 /**
  * จับทั้ง /tracking และ /tracking/bookings/:bookingId ด้วย route เดียว
@@ -25,5 +27,7 @@ export const routes: Routes = [
   { path: 'services/:slug', component: ServicesComponent, title: 'PetCare | รายละเอียดบริการ' },
   { matcher: trackingMatcher, component: TrackingComponent, title: 'PetCare | ติดตามสถานะ & ไดอารี่' },
   { path: 'help', component: HelpComponent, title: 'PetCare | ศูนย์ช่วยเหลือ' },
+  { path: 'booking', component: BookingPageComponent, title: 'PetCare | จองบริการ' },
+  { path: 'my-bookings', component: MyBookingsComponent, title: 'PetCare | การจองของฉัน' },
   { path: '**', component: NotFoundComponent, title: 'PetCare | ไม่พบหน้า' }
 ];

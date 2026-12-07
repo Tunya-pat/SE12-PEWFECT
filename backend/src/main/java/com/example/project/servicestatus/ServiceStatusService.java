@@ -10,8 +10,8 @@ import org.springframework.web.server.ResponseStatusException;
 import com.example.project.chat.ChatService;
 import com.example.project.chat.MessageType;
 // PLACEHOLDER: 4 import ด้านล่างเปลี่ยนเป็นคลาสจริงของทีม booking / user / pet / shop เมื่อรวมโค้ด
-import com.example.project.placeholder.Booking;
-import com.example.project.placeholder.BookingRepository;
+import com.example.project.booking.Booking;
+import com.example.project.booking.BookingRepository;
 import com.example.project.placeholder.PetProfileRepository;
 import com.example.project.placeholder.ShopRepository;
 import com.example.project.placeholder.UserRepository;
@@ -48,7 +48,7 @@ public class ServiceStatusService {
 
     /** รายการจองสำหรับลูกค้า (customerId) หรือร้าน (shopId) ถ้าไม่ส่งทั้งคู่จะได้ทั้งหมด */
     public List<BookingSummary> summaries(String customerId, String shopId) {
-        List<Booking> list = customerId != null ? bookings.findByCustomerId(customerId)
+        List<Booking> list = customerId != null ? bookings.findByUserId(customerId)
                 : shopId != null ? bookings.findByShopId(shopId)
                 : bookings.findAll();
         return list.stream()

@@ -4,6 +4,8 @@
     <nav class="primary-nav" aria-label="เมนูหลัก">
       <a routerLink="/" routerLinkActive="active" ariaCurrentWhenActive="page" [routerLinkActiveOptions]="{ exact: true }">หน้าแรก</a>
       <a routerLink="/services" routerLinkActive="active" ariaCurrentWhenActive="page">บริการ</a>
+      <a routerLink="/booking" routerLinkActive="active" ariaCurrentWhenActive="page">จองบริการ</a>
+      <a routerLink="/my-bookings" routerLinkActive="active" ariaCurrentWhenActive="page">การจองของฉัน</a>
       <a routerLink="/tracking" routerLinkActive="active" ariaCurrentWhenActive="page">ติดตามสถานะ</a>
       <a routerLink="/help" routerLinkActive="active" ariaCurrentWhenActive="page">ศูนย์ช่วยเหลือ</a>
     </nav>
@@ -14,3 +16,15 @@
     </div>
   </div>
 </header>
+
+<!-- แถบเลือกหน้าสำหรับทดสอบ -->
+<div class="workspace-bar">
+  <div class="page-width workspace-inner">
+    <div class="view-side">
+      <label for="page-select">✥ หน้า:</label>
+      <select id="page-select" [value]="currentPath()" (change)="goTo($any($event.target).value)">
+        @for (p of testPages; track p.path) { <option [value]="p.path" [selected]="p.path === currentPath()">{{ p.label }}</option> }
+      </select>
+    </div>
+  </div>
+</div>

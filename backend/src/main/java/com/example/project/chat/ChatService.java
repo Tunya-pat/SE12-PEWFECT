@@ -13,8 +13,8 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 // PLACEHOLDER: เปลี่ยนเป็นคลาสจริงของทีม booking / user เมื่อรวมโค้ด
-import com.example.project.placeholder.Booking;
-import com.example.project.placeholder.BookingRepository;
+import com.example.project.booking.Booking;
+import com.example.project.booking.BookingRepository;
 import com.example.project.placeholder.PetProfile;
 import com.example.project.placeholder.PetProfileRepository;
 import com.example.project.placeholder.ServiceType;
@@ -58,7 +58,7 @@ public class ChatService {
         User user = users.findById(userId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "ไม่พบผู้ใช้"));
         boolean staff = user.getRole() == UserRole.STAFF;
-        List<Booking> list = staff ? bookings.findByShopId(user.getShopId()) : bookings.findByCustomerId(user.getId());
+        List<Booking> list = staff ? bookings.findByShopId(user.getShopId()) : bookings.findByUserId(user.getId());
         Map<String, Booking> byId = list.stream().collect(Collectors.toMap(Booking::getId, Function.identity()));
         if (byId.isEmpty()) return List.of();
 

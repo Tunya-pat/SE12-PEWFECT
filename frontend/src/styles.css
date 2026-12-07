@@ -217,3 +217,5 @@ h1,h2,h3,h4,label,strong,.kicker,.brand,.footer-brand,.primary-nav a,.primary-na
 
 /* ===== Chat dock: crisp small info icon ===== */
 .dock-icon .info-icon{width:18px;height:18px;display:block}
+/* แถบเลือกหน้าสำหรับทดสอบ (site-header) */
+.workspace-bar{background:#fff;border-bottom:1px solid #eee5dd}.workspace-inner{min-height:60px;display:flex;align-items:center;justify-content:flex-end;gap:14px}.view-side{display:flex;align-items:center;gap:11px;font-size:11px;font-weight:600;color:#71371b}.view-side label{white-space:nowrap}.view-side select{background:#fcf8f6;border:0;border-radius:14px;padding:12px 28px 12px 13px;min-width:235px;color:#3b261b}.view-side select:focus{outline:2px solid #b76c31;outline-offset:2px}

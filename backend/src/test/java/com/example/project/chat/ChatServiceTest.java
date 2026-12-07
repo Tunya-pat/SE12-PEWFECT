@@ -15,8 +15,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.server.ResponseStatusException;
-import com.example.project.placeholder.Booking;
-import com.example.project.placeholder.BookingRepository;
+import com.example.project.TestBookings;
+import com.example.project.booking.Booking;
+import com.example.project.booking.BookingRepository;
 import com.example.project.placeholder.PetProfile;
 import com.example.project.placeholder.PetProfileRepository;
 import com.example.project.placeholder.Shop;
@@ -49,7 +50,7 @@ class ChatServiceTest {
         room = new ChatRoom("b1", Instant.now());
         ReflectionTestUtils.setField(room, "id", "r1");
         when(rooms.findById("r1")).thenReturn(Optional.of(room));
-        when(bookings.findById("b1")).thenReturn(Optional.of(new Booking("c1", "p1", "s1", ServiceType.BOARDING, Instant.now())));
+        when(bookings.findById("b1")).thenReturn(Optional.of(TestBookings.of("c1", "p1", "s1", ServiceType.BOARDING, Instant.now())));
         User customer = new User("ลูกค้า", UserRole.CUSTOMER, null);
         ReflectionTestUtils.setField(customer, "id", "c1");
         User stranger = new User("คนอื่น", UserRole.CUSTOMER, null);
@@ -89,9 +90,9 @@ class ChatServiceTest {
 
     @Test
     void inboxShowsShopNameLastMessageAndUnreadForCustomer() {
-        Booking booking = new Booking("c1", "p1", "s1", ServiceType.BOARDING, Instant.now());
+        Booking booking = TestBookings.of("c1", "p1", "s1", ServiceType.BOARDING, Instant.now());
         ReflectionTestUtils.setField(booking, "id", "b1");
-        when(bookings.findByCustomerId("c1")).thenReturn(List.of(booking));
+        when(bookings.findByUserId("c1")).thenReturn(List.of(booking));
         when(rooms.findByBookingIdIn(any())).thenReturn(List.of(room));
         ChatMessage last = new ChatMessage("r1", "s1u", SenderType.STAFF, MessageType.TEXT, "น้องกินข้าวแล้วค่ะ", null, Instant.now());
         when(messages.findFirstByRoomIdOrderByCreatedAtDesc("r1")).thenReturn(Optional.of(last));
