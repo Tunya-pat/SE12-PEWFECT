@@ -1,15 +1,15 @@
-<section class="content-page bookings-page">
-  <div class="bk-head">
+<section class="content-page page-width bookings-page" aria-labelledby="bookings-title">
+  <header class="bk-head">
     <div>
       <span class="kicker">บัญชีของฉัน: {{ store.customerName }}</span>
-      <h1>{{ titles[view] }}</h1>
+      <h1 id="bookings-title">{{ titles[view] }}</h1>
       <p class="page-subtitle">{{ subtitles[view] }}</p>
     </div>
     <nav class="sub-nav" aria-label="เมนูรายการจองของฉัน">
       <button type="button" *ngFor="let t of tabs" [class.active]="view === t.key"
         [attr.aria-current]="view === t.key ? 'page' : null" (click)="go(t.key)">{{ t.label }}</button>
     </nav>
-  </div>
+  </header>
 
   <button type="button" class="back-link" *ngIf="view !== 'list'" (click)="go('list')">‹ กลับไปรายการจองของฉัน</button>
 
@@ -32,8 +32,9 @@
       </label>
     </div>
 
-    <div class="alert danger" role="alert" *ngIf="store.error()">
-      <strong>{{ store.error() }}</strong> <button type="button" class="link-button" (click)="store.load()">ลองใหม่</button>
+    <div class="alert danger bookings-load-error" *ngIf="store.error() && !store.loading()">
+      <strong role="alert">{{ store.error() }}</strong>
+      <button type="button" class="button-light small" (click)="store.load()">ลองใหม่</button>
     </div>
 
     <div class="empty-state" *ngIf="!store.loaded() && store.loading()" role="status">

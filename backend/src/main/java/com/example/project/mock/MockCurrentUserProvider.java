@@ -3,7 +3,10 @@ package com.example.project.mock;
 import java.util.Map;
 import java.util.Set;
 import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
+import org.springframework.web.server.ResponseStatusException;
+import com.example.project.account.service.AccountAccess;
 import com.example.project.common.ApiException;
 import com.example.project.external.auth.CurrentUser;
 import com.example.project.external.auth.CurrentUserProvider;
@@ -26,17 +29,36 @@ public class MockCurrentUserProvider implements CurrentUserProvider {
     );
 
     private final HttpServletRequest request;
+    private final AccountAccess accountAccess;
 
-    public MockCurrentUserProvider(HttpServletRequest request) {
+    public MockCurrentUserProvider(HttpServletRequest request, AccountAccess accountAccess) {
         this.request = request;
+        this.accountAccess = accountAccess;
     }
 
     @Override
     public CurrentUser get() {
         String id = request.getHeader(HEADER);
-        if (id == null || id.isBlank()) throw ApiException.unauthorized("กรุณาเข้าสู่ระบบ (mock: ส่ง header " + HEADER + ")");
+        if (id == null || id.isBlank()) {
+            return sessionAdmin();
+        }
         CurrentUser user = USERS.get(id.trim());
         if (user == null) throw ApiException.unauthorized("ไม่พบผู้ใช้ " + id + " (mock: ใช้ " + String.join(", ", USERS.keySet()) + ")");
         return user;
+    }
+
+    private CurrentUser sessionAdmin() {
+        if (!Set.of("GET", "HEAD", "OPTIONS").contains(request.getMethod())
+                && !"1".equals(request.getHeader("X-Pewfect-Request"))) {
+            throw ApiException.forbidden("คำขอไม่ถูกต้อง");
+        }
+        try {
+            var account = accountAccess.requireAdmin(request);
+            return new CurrentUser(account.id(), account.fullName(), Set.of(Role.ADMIN), null);
+        } catch (ResponseStatusException e) {
+            if (e.getStatusCode().equals(HttpStatus.UNAUTHORIZED)) throw ApiException.unauthorized(e.getReason());
+            if (e.getStatusCode().equals(HttpStatus.FORBIDDEN)) throw ApiException.forbidden(e.getReason());
+            throw e;
+        }
     }
 }

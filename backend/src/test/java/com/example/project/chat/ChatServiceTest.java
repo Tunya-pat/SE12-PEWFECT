@@ -21,10 +21,10 @@ import com.example.project.booking.BookingRepository;
 import com.example.project.placeholder.PetProfile;
 import com.example.project.placeholder.PetProfileRepository;
 import com.example.project.placeholder.Shop;
-import com.example.project.placeholder.ShopRepository;
+import com.example.project.placeholder.DemoShopRepository;
 import com.example.project.placeholder.ServiceType;
 import com.example.project.placeholder.User;
-import com.example.project.placeholder.UserRepository;
+import com.example.project.placeholder.DemoUserRepository;
 import com.example.project.placeholder.UserRole;
 
 class ChatServiceTest {
@@ -39,8 +39,8 @@ class ChatServiceTest {
         rooms = mock(ChatRoomRepository.class);
         messages = mock(ChatMessageRepository.class);
         BookingRepository bookings = mock(BookingRepository.class);
-        UserRepository users = mock(UserRepository.class);
-        ShopRepository shops = mock(ShopRepository.class);
+        DemoUserRepository users = mock(DemoUserRepository.class);
+        DemoShopRepository shops = mock(DemoShopRepository.class);
         PetProfileRepository pets = mock(PetProfileRepository.class);
         service = new ChatService(rooms, messages, bookings, users, shops, pets);
         when(shops.findById("s1")).thenReturn(Optional.of(new Shop("ร้านทดสอบ")));

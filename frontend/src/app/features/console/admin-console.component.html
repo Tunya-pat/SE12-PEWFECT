@@ -1,4 +1,5 @@
-<div class="console">
+<div class="console" [class.embedded]="embedded">
+  @if (!embedded) {
   <header class="console-topbar">
     <div class="console-brand"><span class="brand-dot">🐾</span><div><strong>Pawfect</strong><small>{{ text.side }}</small></div></div>
     <button type="button" class="icon-btn" (click)="menuOpen = !menuOpen" [attr.aria-expanded]="menuOpen" aria-label="เปิดเมนูนำทาง">☰</button>
@@ -23,15 +24,16 @@
         <div><strong>{{ userName }}</strong><small>{{ userTitle }}</small></div>
       </div>
       <ng-container *ngFor="let r of roles">
-        <a class="side-link" *ngIf="r !== role" [routerLink]="['/', r]">⇄ สลับเป็น{{ roleText(r).th }}</a>
+        <a class="side-link" *ngIf="r !== role" [routerLink]="['/demo', r]">⇄ สลับเป็น{{ roleText(r).th }}</a>
       </ng-container>
-      <a class="side-link" routerLink="/">‹ กลับหน้าเว็บไซต์</a>
+      <a class="side-link" routerLink="/demo">‹ กลับหน้าเว็บไซต์</a>
     </div>
   </aside>
   <div class="side-backdrop" *ngIf="menuOpen" (click)="menuOpen = false"></div>
+  }
 
-  <main class="console-main">
-    <nav class="crumbs" aria-label="Breadcrumb">
+  <div class="console-main" [attr.role]="embedded ? null : 'main'">
+    <nav class="crumbs" aria-label="Breadcrumb" *ngIf="!embedded">
       <span>{{ text.th }}</span>
       <span *ngIf="current.group">› {{ current.group }}</span>
       <strong>› {{ current.label }}</strong>
@@ -61,5 +63,5 @@
     <app-owner-policy *ngIf="isPolicyView" [tab]="policyTab" (tabChange)="openPolicy($event)" (notify)="notify($event)" />
     <app-shop-payment-tracking *ngIf="view === 'shop-payments'" />
     <app-shop-payouts *ngIf="view === 'shop-payouts'" />
-  </main>
+  </div>
 </div>

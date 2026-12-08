@@ -1,0 +1,81 @@
+<header class="details-heading">
+  <h1>จัดการข้อมูลร้านค้า</h1>
+  <button class="button-light" type="button" (click)="verify.emit()">ดูรายละเอียดเพิ่มเติมและยืนยันร้านค้า</button>
+</header>
+
+<form class="details-form" (ngSubmit)="save()" (input)="status.set(null)">
+  <section class="details-card" aria-labelledby="shop-basic-title">
+    <h2 id="shop-basic-title">ข้อมูลพื้นฐานของร้าน</h2>
+    <label>ชื่อร้านค้า *
+      <input name="name" [(ngModel)]="name" maxlength="120" required placeholder="เช่น Happy Paws Grooming &amp; Spa">
+    </label>
+    <label>คำอธิบายร้าน *
+      <textarea name="description" [(ngModel)]="description" rows="3" maxlength="1200" required
+        placeholder="แนะนำร้านและบริการของคุณ"></textarea>
+    </label>
+    <label>ที่อยู่ร้านค้า *
+      <textarea name="address" [(ngModel)]="address" rows="2" maxlength="400" required
+        placeholder="ระบุที่อยู่สำหรับลูกค้าที่ต้องการเดินทางมาร้าน"></textarea>
+    </label>
+    <div class="map-row">
+      <label>ลิงก์แผนที่ (Google Maps) *
+        <input type="url" name="mapLink" [(ngModel)]="mapLink" maxlength="600" required placeholder="https://maps.app.goo.gl/…"
+          [attr.data-pawfect-error]="mapLink.trim() && !mapUrl ? 'กรุณาระบุลิงก์ Google Maps ที่ถูกต้อง' : null">
+      </label>
+      @if (mapUrl; as url) {
+        <a class="button-light" [href]="url" target="_blank" rel="noopener noreferrer">เปิดดูแผนที่ ↗</a>
+      } @else {
+        <button class="button-light" type="button" disabled>เปิดดูแผนที่ ↗</button>
+      }
+    </div>
+    <fieldset>
+      <legend>บริการของร้าน (เลือกได้มากกว่า 1 รายการ) *</legend>
+      <div class="services">
+        @for (service of serviceOptions; track service) {
+          <label class="service">
+            <input #option type="checkbox" [checked]="services.includes(service)"
+              [attr.data-pawfect-error]="$first && !services.length ? 'กรุณาเลือกบริการของร้านอย่างน้อย 1 รายการ' : null"
+              (change)="toggleService(service, option.checked)">
+            {{ service }}
+          </label>
+        }
+      </div>
+    </fieldset>
+  </section>
+
+  <section class="details-card" aria-labelledby="shop-photo-title">
+    <h2 id="shop-photo-title">รูปหน้าร้าน</h2>
+    <div class="photo-grid">
+      @if (photo(); as selected) {
+        <div class="photo-preview">
+          <img [src]="selected.url" alt="ตัวอย่างรูปหน้าร้าน">
+          <div class="photo-caption">
+            <span><strong>รูปหน้าร้านหลัก</strong><small>{{ selected.name }}</small></span>
+            <button class="button-light" type="button" [disabled]="readingPhoto()" (click)="removePhoto()">เอารูปออก</button>
+          </div>
+        </div>
+      }
+      <label class="photo-picker">
+        <input #photoInput type="file" accept="image/jpeg,image/png" [disabled]="readingPhoto()" (change)="pickPhoto(photoInput)">
+        <span class="photo-picker-body">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M14 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-8M19 2v6m-3-3h6M3 16l5-5 5 5 3-3 5 5" />
+            <circle cx="9" cy="8" r="1" />
+          </svg>
+          <strong>{{ readingPhoto() ? 'กำลังโหลดรูปภาพ…' : photo() ? 'คลิกเพื่อเปลี่ยนรูปหน้าร้าน' : 'คลิกเพื่อแนบรูปหน้าร้าน' }}</strong>
+          <small>JPG หรือ PNG ขนาดไม่เกิน 2 MB แนะนำ 1200 × 800 พิกเซล</small>
+        </span>
+      </label>
+    </div>
+    @if (photoError()) { <p class="error" role="alert">{{ photoError() }}</p> }
+  </section>
+
+  <div class="details-actions">
+    <small>ข้อมูลชุดนี้จะบันทึกในเบราว์เซอร์ที่ใช้งาน</small>
+    <button class="button-primary" type="submit" [disabled]="readingPhoto()">บันทึกข้อมูลร้านค้า</button>
+  </div>
+  @if (status(); as message) {
+    <p [class.error]="message.error" [attr.role]="message.error ? 'alert' : 'status'">{{ message.text }}</p>
+  }
+</form>

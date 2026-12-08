@@ -1,5 +1,6 @@
 package com.example.project.common;
 
+import com.example.project.shop.ShopPaymentController;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import org.slf4j.Logger;
@@ -22,10 +23,10 @@ import org.springframework.web.HttpMediaTypeNotSupportedException;
  */
 @RestControllerAdvice(basePackages = {
     "com.example.project.customer",
-    "com.example.project.admin",
-    "com.example.project.owner",
-    "com.example.project.shop"
-})
+    "com.example.project.admin.payout",
+    "com.example.project.admin.review",
+    "com.example.project.owner"
+}, assignableTypes = ShopPaymentController.class)
 public class GlobalExceptionHandler {
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 

@@ -1,0 +1,58 @@
+<div class="customer-home">
+  <app-site-header [homeActive]="true" />
+
+  <main class="customer-main">
+    <section class="hero">
+      <div class="hero-copy">
+        <span class="hero-badge"><i></i>ค้นหาร้านดูแลสัตว์เลี้ยง</span>
+        <h1>ดูแลลูกรักของคุณ อย่าง<br>อบอุ่นและมั่นใจทุกครั้งที่ฝาก</h1>
+        <p>ค้นหาร้านอาบน้ำ-ตัดขน และโรงแรมสัตว์เลี้ยงใกล้บ้าน จองคิวออนไลน์ ดูภาพอัปเดตระหว่างรับบริการแบบเรียลไทม์ พร้อมสะสมแต้มรับส่วนลด</p>
+        <form class="quick-search" (ngSubmit)="search()">
+          <label class="search-name"><img src="assets/figma-dashboard/imgContainer2.svg" alt=""><input name="shopSearch" [(ngModel)]="searchTerm" placeholder="ค้นหาชื่อร้าน, ย่าน (เช่น อารีย์, ทองหล่อ)" aria-label="ค้นหาชื่อร้านหรือย่าน"></label>
+          <label class="service-select"><img src="assets/figma-dashboard/imgContainer3.svg" alt=""><select name="service" [(ngModel)]="service" aria-label="ประเภทบริการ"><option value="all">บริการทั้งหมด</option><option value="grooming">อาบน้ำ-ตัดขน</option><option value="boarding">ฝากเลี้ยง / โรงแรม</option></select><img class="select-arrow" src="assets/figma-dashboard/imgImage.svg" alt=""></label>
+          <button type="submit">ค้นหาร้านเลย</button>
+        </form>
+        <div class="home-actions">
+          <a class="button-primary" routerLink="/booking">จองบริการ</a>
+          <a class="button-light" href="/register/shop">สมัครเป็นพาร์ทเนอร์ร้านค้า</a>
+        </div>
+      </div>
+      <div class="hero-images"><div class="hero-image first"><span>บริการสุนัขทุกสายพันธุ์</span></div><div class="hero-image second"><span>ห้องแมวแยกเป็นสัดส่วน</span></div></div>
+    </section>
+
+    <section id="pet-services" class="service-section" aria-labelledby="services-title">
+      <div class="section-heading"><h2 id="services-title">เลือกบริการที่เหมาะกับสัตว์เลี้ยงของคุณ</h2><a class="plain-link" routerLink="/services">ดูบริการทั้งหมด →</a></div>
+      <div class="service-grid">
+        <button type="button" class="service-card" (click)="selectCategory('grooming')"><span class="service-icon orange"><img src="assets/figma-dashboard/imgContainer4.svg" alt=""></span><span><strong>อาบน้ำ-ตัดขน</strong><small>ค้นหาร้านอาบน้ำและตัดขน</small></span></button>
+        <button type="button" class="service-card" (click)="selectCategory('boarding')"><span class="service-icon sand"><img src="assets/figma-dashboard/imgContainer5.svg" alt=""></span><span><strong>ฝากเลี้ยง / โรงแรม</strong><small>ค้นหาร้านรับฝากเลี้ยง</small></span></button>
+        <button type="button" class="service-card" (click)="previewNotice()"><span class="service-icon green"><img src="assets/figma-dashboard/imgContainer6.svg" alt=""></span><span><strong>สินค้า &amp; แชมพู</strong><small>สูตรอ่อนโยนจากร้านดัง</small></span></button>
+        <button type="button" class="service-card" (click)="previewNotice()"><span class="service-icon yellow"><img src="assets/figma-dashboard/imgContainer7.svg" alt=""></span><span><strong>โปรโมชั่น &amp; แต้ม</strong><small>คูปองลดสูงสุด ฿150</small></span></button>
+      </div>
+    </section>
+
+    <section class="recommended" id="recommended-shops" aria-labelledby="recommended-title">
+      <div class="section-heading"><div><h2 id="recommended-title">รายชื่อร้านค้า</h2><p>ค้นหาตามชื่อร้าน พื้นที่ และประเภทบริการ</p></div><button class="outlined-link" type="button" (click)="selectCategory('all')">ดูร้านทั้งหมด</button></div>
+      <p *ngIf="loadingShops">กำลังโหลดรายชื่อร้านค้า…</p>
+      <div class="empty-results" *ngIf="shopError">{{ shopError }} <button type="button" (click)="loadShops()">ลองใหม่</button></div>
+      <ng-container *ngIf="!loadingShops && !shopError">
+        <div class="shop-grid" *ngIf="visibleShops.length; else noShops">
+          <article class="shop-card" *ngFor="let shop of visibleShops">
+            <div class="shop-image"><span *ngIf="shop.category">{{ shop.category === 'grooming' ? 'อาบน้ำ-ตัดขน' : 'ฝากเลี้ยง / โรงแรม' }}</span></div>
+            <div class="shop-body">
+              <h3>{{ shop.name }}</h3>
+              <p *ngIf="shop.location">{{ shop.location }}</p>
+              <p *ngIf="shop.openTime && shop.endTime">เวลาเปิด {{ shop.openTime }} – {{ shop.endTime }}</p>
+            </div>
+          </article>
+        </div>
+        <ng-template #noShops><div class="empty-results">ไม่พบร้านที่ตรงกับคำค้นหา <button type="button" (click)="searchTerm = ''; selectCategory('all')">ดูร้านทั้งหมด</button></div></ng-template>
+      </ng-container>
+    </section>
+
+    <section class="bottom-strip">
+      <article class="product-promo"><div><span class="eyebrow">สินค้าแนะนำสำหรับสัตว์เลี้ยง</span><h3>แชมพูข้าวโอ๊ต &amp; ขนมแมวฟรีซดราย</h3><p>คัดสรรผลิตภัณฑ์คุณภาพที่ร้านพาร์ทเนอร์เลือกใช้จริง</p><button class="outlined-link" type="button" (click)="previewNotice()">เลือกชมสินค้า →</button></div><div class="product-visual" aria-hidden="true"></div></article>
+      <article class="help-promo"><div><span class="eyebrow">ดูแลตลอด 24 ชั่วโมง</span><h3>สอบถามทีมงาน &amp; รายงานปัญหา</h3><p>มีคำถามเรื่องการจอง เลื่อนคิว หรือพบปัญหาการใช้งาน แจ้งทีมงานได้ทันที</p><div class="help-actions"><button class="ask" type="button" (click)="navigate.emit('help')"><img src="assets/figma-dashboard/imgContainer8.svg" alt="">สอบถาม</button><button class="report" type="button" (click)="navigate.emit('help')"><img src="assets/figma-dashboard/imgContainer9.svg" alt="">รายงาน</button><button class="outlined-link" type="button" (click)="navigate.emit('help')">FAQ ทั้งหมด</button></div></div><span class="help-graphic"><img src="assets/figma-dashboard/imgContainer10.svg" alt=""></span></article>
+    </section>
+  </main>
+
+</div>

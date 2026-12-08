@@ -1,0 +1,58 @@
+.report-page { max-width: 960px; padding-top: 28px; }
+.report-heading { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; }
+.report-heading h1 { font-size: clamp(23px, 3vw, 32px); }
+.back-link { background: transparent; border: 0; padding: 0; color: var(--color-primary-strong); font-weight: 700; }
+.report-form, .fields { display: grid; gap: 18px; }
+.report-card { background: var(--color-card); border: 1px solid var(--color-border-strong); border-radius: var(--radius-card); padding: clamp(16px, 3vw, 24px); }
+.report-card h2 { margin: 0; font-size: 17px; }
+.report-types { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
+.report-type { display: grid; gap: 5px; padding: 14px; color: var(--color-text); border: 1px solid var(--color-border); border-radius: 14px; background: var(--color-card); text-align: start; }
+.report-type.selected { background: var(--color-bg); border-color: var(--color-primary-strong); }
+.report-type svg, .evidence-control svg { color: var(--color-primary-strong); }
+small, dt { color: var(--color-text-muted); }
+.field-row, .booking-summary { display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.fields label { display: grid; gap: 6px; min-width: 0; font-weight: 600; }
+input:not([type='file']), select, textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 9px 12px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 10px;
+  background: var(--color-card);
+  color: var(--color-text);
+}
+textarea { resize: vertical; }
+.booking-summary {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-radius: 12px;
+  padding: 12px;
+  margin: 0;
+  background: var(--color-secondary-soft);
+}
+.booking-summary dd { margin: 2px 0 0; font-weight: 700; overflow-wrap: anywhere; }
+.evidence-picker { position: relative; }
+.evidence-picker input { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
+.evidence-control {
+  display: grid;
+  place-items: center;
+  gap: 5px;
+  padding: 24px 12px;
+  text-align: center;
+  border: 1px dashed var(--color-border-strong);
+  border-radius: 14px;
+  background: var(--color-bg);
+  cursor: pointer;
+}
+.evidence-picker input:focus-visible + .evidence-control { outline: 2px solid var(--color-primary-strong); outline-offset: 2px; }
+.file-list { display: grid; gap: 8px; list-style: none; padding: 0; margin: 0; }
+.file-list li { display: flex; justify-content: space-between; align-items: center; gap: 12px; overflow-wrap: anywhere; }
+.file-list button { flex: none; padding: 6px 12px; }
+.report-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.report-actions .button-primary { background: var(--color-primary-strong); }
+.file-error, .result { margin: 0; }
+.file-error { color: #9f2525; }
+.result { color: var(--color-primary-strong); }
+
+@media (max-width: 640px) {
+  .report-types, .field-row, .booking-summary { grid-template-columns: 1fr; }
+}

@@ -66,11 +66,11 @@ type Mode = 'grooming' | 'boarding';
       <textarea rows="3" placeholder="เช่น แพ้แชมพูกลิ่นส้ม" (input)="note.set($any($event.target).value)"></textarea>
 
       <div class="total">รวม <b>{{ total() }}</b> บาท</div>
-      <button class="btn" [disabled]="!canSubmit() || loading()" (click)="submit()">
+      <button class="btn" [disabled]="loading()" (click)="submit()">
         {{ loading() ? 'กำลังจอง...' : 'ยืนยันการจอง' }}
       </button>
 
-      @if (message(); as m) { <p class="msg" [class.err]="m.type === 'err'">{{ m.text }}</p> }
+      @if (message(); as m) { <p class="msg" [class.err]="m.type === 'err'" [attr.role]="m.type === 'err' ? 'alert' : 'status'">{{ m.text }}</p> }
     </section>
   `,
   styles: [`
@@ -157,6 +157,15 @@ export class BookingPageComponent {
   }
 
   submit() {
+    if (this.loading()) return;
+    if (!this.canSubmit()) {
+      const text = this.mode() === 'grooming' ? 'กรุณาเลือกช่วงเวลาที่ต้องการจอง'
+        : !this.checkIn() || !this.checkOut() ? 'กรุณาเลือกวันเข้าและวันออกให้ครบ'
+        : this.nights() === 0 ? 'วันออกต้องอยู่หลังวันเข้า'
+        : 'กรุณาเลือกช่วงวันที่มีห้องว่างครบทุกคืน';
+      this.message.set({ type: 'err', text });
+      return;
+    }
     this.loading.set(true);
     this.message.set(null);
     const req$ = this.mode() === 'grooming' ? this.bookGrooming() : this.bookBoarding();

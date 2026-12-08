@@ -1,7 +1,7 @@
-import { Component, Input, OnInit, inject } from '@angular/core';
+import { Component, DestroyRef, Input, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
 import { TrackingService } from '../../core/api/tracking.service';
 import { UiStateService } from '../../core/ui-state.service';
 import { CurrentUserService } from '../../core/current-user.service';
@@ -10,31 +10,37 @@ import { StatusTrackerComponent } from './status-tracker/status-tracker.componen
 import { DiaryTimelineComponent } from './diary-timeline/diary-timeline.component';
 import { ChatBoxComponent } from './chat-box/chat-box.component';
 
-/**
- * หน้าติดตามสถานะฝากเลี้ยง + ไดอารี่ + แชท (ลูกค้าและพนักงานใช้หน้าเดียวกัน ต่างกันที่สิทธิ์)
- * URL: /tracking (เลือกรายการแรกให้อัตโนมัติ) และ /tracking/bookings/:bookingId (เปิดรายการจองนั้นตรง ๆ)
- */
 @Component({
   selector: 'app-tracking',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, StatusTrackerComponent, DiaryTimelineComponent, ChatBoxComponent],
-  templateUrl: './tracking.component.html'
+  imports: [CommonModule, RouterLink, StatusTrackerComponent, DiaryTimelineComponent, ChatBoxComponent],
+  templateUrl: './tracking.component.html',
+  styles: [`
+    .tracking-context {
+      background: var(--color-secondary-soft);
+      border-radius: var(--radius-button);
+      color: var(--color-text);
+      display: inline-block;
+      font-weight: 600;
+      margin: 0 0 22px;
+      padding: 6px 12px;
+    }
+  `]
 })
 export class TrackingComponent implements OnInit {
   private readonly api = inject(TrackingService);
-  private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
   readonly ui = inject(UiStateService);
   private readonly current = inject(CurrentUserService);
   readonly serviceLabel = SERVICE_TYPE_LABEL;
 
-  /** ผู้ใช้ตัวอย่างเก็บใน CurrentUserService เพื่อให้กล่องแชทมุมขวาล่างใช้คนเดียวกัน */
-  get users(): PlaceholderUser[] { return this.current.users(); }
+  readonly trackingPath = this.current.trackingPath;
   get user(): PlaceholderUser | null { return this.current.user(); }
   bookings: BookingSummary[] = [];
   selected: BookingSummary | null = null;
   loading = true;
   error = '';
-  /** มี bookingId ใน URL แต่ไม่อยู่ในรายการของผู้ใช้ที่เลือก */
+  /** มี bookingId ใน URL แต่ไม่อยู่ในรายการของบัญชีตัวอย่างของหน้านี้ */
   notFoundId = '';
   private routeBookingId = '';
 
@@ -44,29 +50,26 @@ export class TrackingComponent implements OnInit {
     if (!this.loading) this.applySelection();
   }
 
-  get isStaff(): boolean { return this.user?.role === 'STAFF'; }
+  readonly isStaff = this.current.role === 'STAFF';
 
   ngOnInit(): void {
     this.current.ensureLoaded().then(
-      () => this.loadBookings(),
+      () => { if (!this.destroyRef.destroyed) this.loadBookings(); },
       err => { this.loading = false; this.error = apiErrorMessage(err, 'เชื่อมต่อ Backend ไม่สำเร็จ — ตรวจว่าเปิด Spring Boot ที่พอร์ต 8080 แล้ว'); }
     );
   }
 
-  changeUser(user: PlaceholderUser): void {
-    this.current.setUser(user);
-    this.selected = null;
-    // เปลี่ยนมุมมองแล้วกลับไป /tracking เพราะรายการจองเดิมอาจไม่ใช่ของผู้ใช้คนนี้
-    if (this.routeBookingId) this.router.navigate(['/tracking']);
-    this.loadBookings();
-  }
-
   /** เรียกหลังพนักงานเปลี่ยนสถานะ เพื่อดึงสถานะล่าสุดมาแสดงทั้งรายการและรายละเอียด */
   loadBookings(): void {
-    if (!this.user) { this.loading = false; return; }
-    const filter = this.isStaff ? { shopId: this.user.shopId ?? undefined } : { customerId: this.user.id };
+    const user = this.user;
+    if (!user) {
+      this.loading = false;
+      this.error = this.isStaff ? 'ยังไม่มีบัญชีพนักงานตัวอย่างที่ผูกกับร้าน' : 'ยังไม่มีบัญชีลูกค้าตัวอย่าง';
+      return;
+    }
+    const filter = this.isStaff ? { shopId: user.shopId ?? undefined } : { customerId: user.id };
     this.loading = true;
-    this.api.bookings(filter).subscribe({
+    this.api.bookings(filter).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: list => {
         this.bookings = list;
         this.loading = false;

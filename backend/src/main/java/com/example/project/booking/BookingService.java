@@ -33,8 +33,9 @@ public class BookingService {
     }
 
     public List<TimeSlot> getAvailableSlots(String shopId, String serviceId) {
+        Instant now = Instant.now();
         return slotRepo.findByShopIdAndServiceIdAndOpenTrueAndAvailableGreaterThanOrderByStartAt(
-                shopId, serviceId, 0);
+                shopId, serviceId, 0).stream().filter(slot -> slot.startAt.isAfter(now)).toList();
     }
 
     public List<Booking> getBookingsByUser(String userId) {

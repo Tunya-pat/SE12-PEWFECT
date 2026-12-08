@@ -26,12 +26,12 @@
     </div>
     <div class="form-grid">
       <label>อัตราค่าธรรมเนียมแพลตฟอร์ม (%)
-        <span class="rate-input"><input type="number" name="feeRate" step="0.5" min="0" max="30" [(ngModel)]="feeRate" (ngModelChange)="feeSaved = false" /><span>%</span></span>
+        <span class="rate-input"><input type="number" name="feeRate" step="any" min="0" max="30" required [(ngModel)]="feeRate" (ngModelChange)="feeSaved = false" /><span>%</span></span>
         <span class="hint text-err" *ngIf="!rateValid">กรุณาระบุค่าระหว่าง 0% ถึง 30%</span>
         <span class="hint" [class.text-warn]="outOfStandard" *ngIf="rateValid">{{ outOfStandard ? 'นอกช่วงมาตรฐาน 5% – 12% โปรดตรวจสอบอีกครั้ง' : 'ค่าธรรมเนียมมาตรฐาน 5% – 12%' }}</span>
       </label>
       <label>วันที่มีผลบังคับใช้
-        <input type="date" name="effectiveDate" [min]="today" [(ngModel)]="effectiveDate" />
+        <input type="date" name="effectiveDate" [min]="today" required [(ngModel)]="effectiveDate" />
         <span class="hint">มีผลกับรอบจ่ายเงินที่เตรียมรายการตั้งแต่วันที่กำหนด</span>
       </label>
     </div>
@@ -117,7 +117,7 @@
           <input value="สรุปยอดทุกวัน" readonly />
         </label>
         <label>เวลาที่ทำการโอนเงิน
-          <input type="time" name="payoutTime" [(ngModel)]="payoutTime" />
+          <input type="time" name="payoutTime" required [(ngModel)]="payoutTime" />
         </label>
       </div>
       <label>หมายเหตุการเปลี่ยนแปลง

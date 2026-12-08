@@ -1,0 +1,68 @@
+<div class="page-stack">
+  <p *ngIf="loading">กำลังโหลดข้อมูล…</p>
+  <p *ngIf="loadError">{{ loadError }} <button class="subtle" (click)="load()">ลองใหม่</button></p>
+  <ng-container *ngIf="mode === 'tickets'; else manageFaq">
+    <div class="metric-strip four" *ngIf="!loading && !loadError">
+      <div *ngFor="let status of statuses"><small>{{ statusLabels[status] }}</small><strong>{{ count(status) }}</strong></div>
+    </div>
+    <div class="two-column ticket-layout">
+      <section class="card">
+        <input [(ngModel)]="query" placeholder="ค้นหารหัส Ticket หัวข้อ หรือหมวดหมู่" aria-label="ค้นหา Ticket">
+        <button type="button" class="record" *ngFor="let item of filteredTickets" [class.selected]="selected?.id === item.id" (click)="select(item)">
+          <span class="record-top">{{ item.id }} <em>{{ statusLabels[item.status] || item.status }}</em></span>
+          <strong>{{ item.subject }}</strong><small>{{ item.category }}</small>
+        </button>
+        <p *ngIf="!loading && !loadError && !filteredTickets.length">ไม่พบ Ticket</p>
+      </section>
+      <section class="card" *ngIf="selected as ticket">
+        <span class="accent">{{ ticket.id }}</span><h2>{{ ticket.subject }}</h2><p>{{ ticket.category }}</p>
+        <form (ngSubmit)="updateTicket()">
+          <div class="field-grid">
+            <label>ความสำคัญ<select name="priority" [(ngModel)]="ticketForm.priority"><option value="NORMAL">ปกติ</option><option value="HIGH">สูง</option></select></label>
+            <label>สถานะ<select name="status" [(ngModel)]="ticketForm.status"><option *ngFor="let status of statuses" [value]="status">{{ statusLabels[status] }}</option></select></label>
+          </div>
+          <label><input type="checkbox" name="assignToMe" [(ngModel)]="ticketForm.assignToMe"> รับผิดชอบ Ticket นี้</label>
+          <small>{{ ticket.assigned ? 'มีผู้รับผิดชอบแล้ว' : 'รอผู้รับผิดชอบ' }}</small>
+          <div class="button-row"><button class="action" [disabled]="saving">บันทึกสถานะ</button></div>
+        </form>
+        <div class="tabs composer-tabs">
+          <button type="button" [class.chosen]="!internal" (click)="internal = false; reply = ''">ตอบกลับผู้แจ้ง</button>
+          <button type="button" [class.chosen]="internal" (click)="internal = true; reply = ''">บันทึกภายใน</button>
+        </div>
+        <div class="chat" aria-live="polite">
+          <div *ngFor="let message of visibleMessages" [class.staff-message]="message.own">
+            <small>{{ message.sentAt | date:'dd/MM HH:mm' }}</small><p>{{ message.text }}</p>
+          </div>
+          <p *ngIf="loadingMessages">กำลังโหลดข้อความ…</p>
+          <p *ngIf="messageError">{{ messageError }}</p>
+          <p *ngIf="!loadingMessages && !messageError && !visibleMessages.length">ยังไม่มีข้อความ</p>
+        </div>
+        <button type="button" class="subtle" [disabled]="loadingMessages" (click)="loadMessages()">โหลดข้อความล่าสุด</button>
+        <form *ngIf="internal || ticket.status !== 'RESOLVED'" (ngSubmit)="send()">
+          <label>{{ internal ? 'บันทึกภายใน' : 'ข้อความตอบกลับ' }}<textarea name="reply" [(ngModel)]="reply" rows="3" maxlength="4000" required></textarea></label>
+        <div class="button-row"><button class="action" [disabled]="saving || loadingMessages">{{ internal ? 'บันทึกข้อความ' : 'ส่งข้อความตอบกลับ' }}</button></div>
+        </form>
+      </section>
+    </div>
+  </ng-container>
+
+  <ng-template #manageFaq>
+    <div class="two-column faq-layout">
+      <form class="card" (ngSubmit)="publish()">
+        <h2>{{ faqId ? 'แก้ไขบทความ FAQ' : 'เพิ่มบทความ FAQ' }}</h2>
+        <label>คำถาม *<input [(ngModel)]="faqForm.question" name="question" maxlength="160" required></label>
+        <label>หมวดหมู่<select [(ngModel)]="faqForm.category" name="category"><option *ngFor="let group of categories">{{ group }}</option></select></label>
+        <label>คำตอบ *<textarea [(ngModel)]="faqForm.answer" name="answer" rows="5" maxlength="4000" required></textarea></label>
+        <button class="action wide" [disabled]="saving">บันทึกและเผยแพร่ FAQ</button>
+        <button *ngIf="faqId" type="button" class="subtle" [disabled]="saving" (click)="resetFaq()">ยกเลิกการแก้ไข</button>
+      </form>
+      <section class="card">
+        <div class="card-heading"><h2>บทความ FAQ</h2><select [(ngModel)]="faqFilter" aria-label="หมวดหมู่ FAQ"><option value="">ทุกหมวดหมู่</option><option *ngFor="let group of categories">{{ group }}</option></select></div>
+        <p *ngIf="!loading && !loadError && !filteredFaqs.length">ไม่พบบทความ</p>
+        <button type="button" class="record" *ngFor="let item of filteredFaqs" [class.selected]="faqId === item.id" (click)="editFaq(item)">
+          <span class="record-top">{{ item.category }} <span class="status">{{ item.status === 'PUBLISHED' ? 'เผยแพร่' : item.status }}</span></span><strong>{{ item.question }}</strong><small>{{ item.answer }}</small>
+        </button>
+      </section>
+    </div>
+  </ng-template>
+</div>

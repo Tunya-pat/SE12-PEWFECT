@@ -60,7 +60,11 @@ export class ShopPayoutsComponent implements OnInit {
     this.error = '';
     this.cdr.markForCheck();
     try {
-      const [items] = await Promise.all([this.service.load(this.service.representative.shopId), this.store.refreshPayouts()]);
+      const [items] = await Promise.all([
+        this.service.load(this.service.representative.shopId),
+        this.store.refreshPayouts(),
+        this.store.refreshPolicies(false)
+      ]);
       const byId = new Map<string, ShopPayment>();
       for (const i of items) for (const part of [i.deposit, i.balance]) {
         if (part.payment?.status === 'CONFIRMED') byId.set(part.payment.paymentId, part.payment);

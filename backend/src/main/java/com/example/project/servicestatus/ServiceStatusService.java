@@ -13,8 +13,8 @@ import com.example.project.chat.MessageType;
 import com.example.project.booking.Booking;
 import com.example.project.booking.BookingRepository;
 import com.example.project.placeholder.PetProfileRepository;
-import com.example.project.placeholder.ShopRepository;
-import com.example.project.placeholder.UserRepository;
+import com.example.project.placeholder.DemoShopRepository;
+import com.example.project.placeholder.DemoUserRepository;
 
 @Service
 public class ServiceStatusService {
@@ -23,12 +23,12 @@ public class ServiceStatusService {
     private final ServiceStatusLogRepository logs;
     private final BookingRepository bookings;
     private final PetProfileRepository pets;
-    private final ShopRepository shops;
-    private final UserRepository users;
+    private final DemoShopRepository shops;
+    private final DemoUserRepository users;
     private final ChatService chat;
 
     public ServiceStatusService(ServiceStatusLogRepository logs, BookingRepository bookings, PetProfileRepository pets,
-                                ShopRepository shops, UserRepository users, ChatService chat) {
+                                DemoShopRepository shops, DemoUserRepository users, ChatService chat) {
         this.logs = logs;
         this.bookings = bookings;
         this.pets = pets;

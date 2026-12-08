@@ -4,7 +4,7 @@ import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.mapping.Document;
 
 /** PLACEHOLDER — ตาราง User ของทีมระบบสมาชิก ใช้เป็นต้นทางของ sender_id / customer_id */
-@Document(collection = "users")
+@Document(collection = "demo_users")
 public class User {
     @Id
     private String id;
@@ -16,6 +16,11 @@ public class User {
     public User() {}
 
     public User(String name, UserRole role, String shopId) {
+        this(null, name, role, shopId);
+    }
+
+    User(String id, String name, UserRole role, String shopId) {
+        this.id = id;
         this.name = name;
         this.role = role;
         this.shopId = shopId;

@@ -12,7 +12,11 @@ import org.springframework.web.server.ResponseStatusException;
 /**
  * ส่งข้อผิดพลาดกลับเป็น JSON { "message": "..." } เพื่อให้หน้าเว็บนำข้อความภาษาไทยไปแสดงได้ทันที
  */
-@RestControllerAdvice
+@RestControllerAdvice(basePackages = {
+    "com.example.project.chat",
+    "com.example.project.diary",
+    "com.example.project.servicestatus"
+})
 public class ApiExceptionHandler {
 
     @ExceptionHandler(ResponseStatusException.class)

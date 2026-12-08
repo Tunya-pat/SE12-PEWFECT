@@ -1,1 +1,63 @@
-<footer class="footer"><div class="page-width"><div class="footer-grid"><div><a class="footer-brand" routerLink="/">🐾 PetCare</a><p>ระบบบริหารจัดการผู้ใช้และข้อมูลสัตว์เลี้ยง อบอุ่น เชื่อถือได้ ดูแลครบวงจร</p></div><div><h4>ระบบบริการ</h4><a routerLink="/services/health-record" fragment="service-detail">บริการตรวจสุขภาพ</a><a routerLink="/services">ประวัติสัตว์เลี้ยง</a><a routerLink="/services">การนัดหมายแพทย์</a></div><div><h4>ช่วยเหลือ & ข้อมูล</h4><a routerLink="/help">ศูนย์ช่วยเหลือ</a><a routerLink="/help">เงื่อนไขการให้บริการ</a><a routerLink="/help">นโยบายความเป็นส่วนตัว</a></div><div><h4>สถานะความปลอดภัย</h4><span class="safe-tag">♙ ระบบความปลอดภัย 256-bit</span><p>ระบบรักษาข้อมูลส่วนตัว (2FA & OTP)</p></div></div><div class="footer-bottom"><span>© 2024 PetCare Account Management System. สงวนลิขสิทธิ์ทั้งหมด.</span><span></span></div></div></footer>
+<footer class="footer">
+  <div class="page-width">
+    <div class="footer-grid">
+      <div>
+        <a class="footer-brand" [href]="shop ? shopDashboardPath : '/'">
+          <img [src]="shop ? 'assets/auth/store.svg' : 'assets/auth/paw.svg'" width="24" height="24" alt="">
+          Pawfect
+        </a>
+        <p>{{ shop ? 'แพลตฟอร์มจัดการคิวและติดตามการชำระเงินสำหรับร้านดูแลสัตว์เลี้ยง' :
+          'แพลตฟอร์มค้นหาร้านอาบน้ำ ตัดขน และรับฝากเลี้ยงสัตว์เลี้ยง' }}</p>
+      </div>
+
+      <nav aria-label="บริการในส่วนท้าย">
+        <h4>ระบบบริการ</h4>
+        @if (shop) {
+          @for (item of shopServiceMenu; track item.label) {
+            @if (item.kind === 'route') {
+              <a [routerLink]="item.path">{{ item.label }}</a>
+            } @else if (item.kind === 'destination') {
+              <button type="button" (click)="shopNavigate.emit(item.destination)">{{ item.label }}</button>
+            } @else {
+              <button type="button" (click)="notify.emit(item.message)">{{ item.label }}</button>
+            }
+          }
+        } @else {
+          @for (item of customerServiceMenu; track item.label) {
+            @if (item.kind === 'unavailable') {
+              <span class="unavailable" aria-disabled="true">{{ item.label }}</span>
+            } @else if (item.kind === 'route') {
+              <a [routerLink]="item.path">{{ item.label }}</a>
+            } @else {
+              <a [href]="item.path">{{ item.label }}</a>
+            }
+          }
+        }
+      </nav>
+
+      <nav aria-label="ความช่วยเหลือและบัญชีในส่วนท้าย">
+        <h4>ช่วยเหลือ &amp; ข้อมูล</h4>
+        @if (shop) {
+          <button type="button" (click)="shopNavigate.emit(shopHelpLink.destination)">{{ shopHelpLink.label }}</button>
+          <button type="button" (click)="shopNavigate.emit(shopAccountLink.destination)">{{ shopAccountLink.label }}</button>
+        } @else {
+          <a [href]="customerHelpLink.path">{{ customerHelpLink.label }}</a>
+          <a [href]="customerAccountLink.path">{{ customerAccountLink.label }}</a>
+        }
+      </nav>
+
+      <div>
+        <h4>ที่ตั้งบริษัทและติดต่อ</h4>
+        <address>
+          <p>บริษัท Pawfect จำกัด (ที่อยู่สมมติ)<br>
+            88/12 ซอยสุขุมวิท 39 แขวงคลองตันเหนือ<br>
+            เขตวัฒนา กรุงเทพฯ 10110</p>
+          <a href="tel:+66935480420">โทร 0935480420</a>
+          <a href="mailto:pewfect@gmail.com">pewfect@gmail.com</a>
+        </address>
+      </div>
+    </div>
+
+    <div class="footer-bottom">© {{ year }} Pawfect สงวนลิขสิทธิ์ทั้งหมด</div>
+  </div>
+</footer>

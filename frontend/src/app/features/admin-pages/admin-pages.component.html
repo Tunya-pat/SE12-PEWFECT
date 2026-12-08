@@ -1,0 +1,145 @@
+<div class="admin-pages" [ngSwitch]="tab">
+  <!-- Staff tasks: 61:7292 -->
+  <div class="two-column" *ngSwitchCase="'รายละเอียดและตั้งค่าบัญชีผู้ดูแลระบบ'">
+<div><form class="card" (ngSubmit)="save('บันทึกข้อมูลบัญชีตัวอย่างแล้ว')"><button type="button" class="subtle" (click)="navigate.emit('จัดการผู้ใช้งาน (Users)')">← กลับหน้าจัดการผู้ใช้งาน</button><h2>ข้อมูลผู้ดูแลระบบและช่องทางติดต่อ</h2><div class="field-grid"><label>ชื่อ-นามสกุล *<input required value="คุณภานุพงศ์ วงศ์สุวรรณ"></label><label>ตำแหน่ง / บทบาท<input readonly value="Super Admin • ส่วนกลาง"></label><label>อีเมลองค์กร *<input type="email" required value="phanupong.admin@pewfect.th"></label><label>เบอร์โทรศัพท์ *<input type="tel" required value="081-550-2400"></label></div><label>ฝ่าย / หน่วยงานที่รับผิดชอบ<input value="ฝ่ายปฏิบัติการกลางและกำกับดูแลคุณภาพแพลตฟอร์ม"></label><button class="action">บันทึกข้อมูลบัญชี</button></form>
+<section class="card"><h2>ขอบเขตสิทธิ์การเข้าถึง (Permissions)</h2><div class="record" *ngFor="let area of ['อนุมัติร้านค้า & บัญชีผู้ใช้','ข้อพิพาทและรายงานเหตุสัตว์เลี้ยง','Audit Logs & ตั้งค่าระบบ','ประกาศส่วนกลาง & FAQ']">{{ area }}</div><button class="subtle" (click)="navigate.emit('สิทธิ์เจ้าหน้าที่')">จัดการสิทธิ์ทั้งหมด</button></section>
+<form class="card" (ngSubmit)="save('บันทึกคำขอเปลี่ยนรหัสผ่านตัวอย่างแล้ว')"><h2>ความปลอดภัย รหัสผ่าน &amp; 2FA</h2><p>ยืนยันตัวตน 2 ชั้น (Authenticator App)</p><div class="field-grid"><label>รหัสผ่านปัจจุบัน<input type="password" required></label><label>รหัสผ่านใหม่ (10+ ตัวอักษร)<input type="password" required minlength="10"></label></div><button class="action">เปลี่ยนรหัสผ่าน</button></form></div>
+<div><section class="card"><h2>คุณภานุพงศ์ วงศ์สุวรรณ</h2><p>ผู้ดูแลระบบ (Admin • ส่วนกลาง)</p><small>รหัสบัญชี ADM-001 · สถานะใช้งานปกติ</small><div class="record">วันที่สร้างบัญชี <strong>12 ม.ค. 2567</strong></div><div class="record">เข้าสู่ระบบล่าสุด <strong>วันนี้ 09:12 น. • กรุงเทพมหานคร</strong></div></section><section class="card"><div class="card-heading"><h2>อุปกรณ์ที่เข้าสู่ระบบ</h2><button *ngIf="adminOtherSessions" class="subtle" (click)="adminOtherSessions = false">ออกจากอุปกรณ์อื่น</button></div><div class="record"><strong>MacBook Pro • Chrome 131</strong><small>กรุงเทพฯ · ใช้งานอยู่</small></div><div class="record" *ngIf="adminOtherSessions"><strong>iPad Pro • Safari</strong><small>เมื่อวาน 18:40 น. • กรุงเทพฯ</small></div></section><section class="card"><h2>ประวัติการดำเนินการล่าสุด</h2><div class="record" *ngFor="let log of logs | slice:0:3"><strong>{{ log.title }}</strong><small>{{ log.id }}</small></div><button class="subtle" (click)="navigate.emit('Audit Logs')">ดูทั้งหมด</button></section></div></div>
+<form *ngSwitchCase="'เพิ่มบัญชีเจ้าหน้าที่'" #staffForm (ngSubmit)="createStaff(staffForm)">
+  <div class="button-row staff-back"><button type="button" class="subtle" (click)="navigate.emit('สิทธิ์เจ้าหน้าที่')">← กลับไปหน้าสิทธิ์เจ้าหน้าที่ (RBAC)</button></div>
+  <div class="two-column staff-editor">
+    <div class="page-stack">
+      <section class="card"><h2>ข้อมูลส่วนตัวและยืนยันตัวตน</h2>
+        <div class="field-grid">
+          <label>ชื่อ-นามสกุล *<input name="staffName" placeholder="ชื่อจริง นามสกุล" required></label>
+          <label>เลขบัตรประชาชน 13 หลัก *<input name="identity" inputmode="numeric" pattern="[0-9]{13}" maxlength="13" required></label>
+          <label>เบอร์โทรศัพท์ติดต่อ *<input name="phone" type="tel" placeholder="08x-xxx-xxxx" required></label>
+          <label>อีเมลสำหรับใช้งานระบบ *<input name="email" type="email" placeholder="staff@pewfect.th" required></label>
+        </div>
+      </section>
+      <section class="card"><h2>บัญชีเข้าสู่ระบบและบทบาท</h2><div class="field-grid">
+        <label>บทบาท (Role) *<select name="role"><option>พนักงานผู้ให้บริการ (Staff)</option><option>เจ้าหน้าที่สนับสนุน</option><option>ผู้ตรวจสอบร้านค้า</option></select></label>
+        <label>ชื่อบัญชีผู้ใช้ *<input name="username" required autocomplete="off"></label>
+        <label>รหัสผ่านเริ่มต้น *<input type="password" name="password" required autocomplete="new-password"></label>
+        <label class="permission"><input name="enabled" type="checkbox" checked> เปิดใช้งานบัญชีทันที</label>
+      </div></section>
+    </div>
+    <section class="card">
+      <div class="card-heading"><div><h2>สิทธิ์การเข้าถึงเริ่มต้น</h2><small>ปรับเพิ่มหรือลดโมดูลที่อนุญาตได้</small></div><span class="status">{{ initialPermissionCount }} สิทธิ์</span></div>
+      <label class="permission" *ngFor="let permission of staffPermissions; let i = index"><input type="checkbox" name="permission" [value]="permission" [checked]="i < 2" #initialGrant (change)="initialPermissionCount = initialPermissionCount + (initialGrant.checked ? 1 : -1)">{{ permission }}</label>
+    </section>
+  </div>
+  <div class="button-row"><button type="button" class="subtle" (click)="navigate.emit('สิทธิ์เจ้าหน้าที่')">ยกเลิกและกลับ</button><button class="action">บันทึกและสร้างบัญชี</button></div>
+</form>
+<div class="page-stack" *ngSwitchCase="'อนุมัติร้านค้า (Shops)'">
+    <div class="two-column shop-approval">
+      <section class="card"><div class="card-heading"><h2>คิวคำขอเปิดร้านค้า</h2><span class="status warn">{{ pendingShops }} รอตรวจสอบ</span></div>
+        <button class="record" *ngFor="let shop of shops; let i = index" [class.selected]="selected === i" (click)="select(i)">
+          <span class="record-top">{{ shop.id }} <em>{{ shop.status }}</em></span>
+          <strong>{{ shop.title }}</strong><small>{{ shop.meta }}</small>
+        </button>
+      </section>
+      <section class="card" *ngIf="shops[selected] as shop">
+        <div class="card-heading"><div><small class="accent">{{ shop.id }}</small><h2>{{ shop.title }}</h2><p>{{ shop.meta }}</p></div><span class="status warn">{{ shop.status }}</span></div>
+        <h3>เอกสารประกอบการเปิดร้านค้า (4 รายการ)</h3>
+        <div class="document-grid"><button *ngFor="let name of shopDocuments" (click)="save('เปิดเอกสารตัวอย่าง ' + name)"><span aria-hidden="true">✓</span><strong>{{ name }}</strong><small>ดูเอกสาร</small></button></div>
+        <label>บันทึกผลการตรวจสอบ<textarea rows="3" [(ngModel)]="caseNote" placeholder="ระบุเหตุผลกรณีขอแก้ไขเอกสารหรือปฏิเสธ"></textarea></label>
+        <div class="button-row"><button class="danger-button" (click)="reviewShop(shop, 'ปฏิเสธ')">ปฏิเสธคำขอ</button><button class="subtle info-button" (click)="reviewShop(shop, 'ขอแก้ไข')">ขอแก้ไขเอกสาร</button><button class="action" (click)="reviewShop(shop, 'อนุมัติแล้ว')">อนุมัติร้านค้า</button></div>
+      </section>
+    </div>
+  </div>
+
+  <app-admin-users *ngSwitchCase="'จัดการผู้ใช้งาน (Users)'" (notify)="notify.emit($event)" />
+
+  <!-- Staff permissions: 61:8766 -->
+  <div *ngSwitchCase="'สิทธิ์เจ้าหน้าที่'"><div class="metric-strip four"><div><small>เจ้าหน้าที่ทั้งหมด</small><strong>{{ staff.length }}</strong></div><div><small>เปิดใช้งาน (Active)</small><strong>{{ activeStaff }}</strong></div><div><small>ปิดใช้งาน</small><strong>{{ staff.length - activeStaff }}</strong></div><div><small>ผู้ดูแลระบบสูงสุด</small><strong>1</strong></div></div><div class="two-column staff-layout"><section class="card"><div class="card-heading"><h2>รายชื่อเจ้าหน้าที่</h2></div><button class="record" *ngFor="let person of staff; let i = index" [class.selected]="selected === i" (click)="select(i)"><span class="record-top">{{ person.id }} <em>{{ person.status }}</em></span><strong>{{ person.title }}</strong><small>{{ person.meta }}</small></button></section><section class="card"><h2>กำหนดสิทธิ์ {{ staff[selected]?.title }}</h2><p class="muted">เลือกขอบเขตที่เจ้าหน้าที่สามารถเข้าถึงและจัดการได้</p><div class="field-grid permission-grid"><label class="permission" *ngFor="let permission of modules"><input type="checkbox" #grant [checked]="grants[staff[selected].id].has(permission)" (change)="setGrant(staff[selected].id, permission, grant.checked)">{{ permission }}</label></div><div class="button-row"><button class="subtle" (click)="staff[selected].status = staff[selected].status === 'เปิดใช้งาน' ? 'ปิดใช้งาน' : 'เปิดใช้งาน'">สลับสถานะเปิด/ปิดบัญชี</button><button class="action wide" (click)="saveStaff()">บันทึกสิทธิ์ &amp; ส่ง Audit Log</button></div></section></div></div>
+
+  <app-admin-support *ngSwitchCase="'Support Tickets'" mode="tickets" (notify)="notify.emit($event)" />
+
+<div class="page-stack" *ngSwitchCase="'จัดการข้อพิพาท'">
+    <form class="card" (ngSubmit)="searchedBooking = true">
+      <h2>ค้นหาประวัติการจองและธุรกรรม</h2>
+      <div class="search-row"><input name="bookingLookup" aria-label="รหัสการจองหรือรหัสชำระเงิน" [(ngModel)]="bookingLookup" (ngModelChange)="searchedBooking = false" placeholder="ค้นหา #BK หรือ #PAY เพื่อตรวจสอบข้อเท็จจริง" required><button class="action">ค้นหาประวัติ</button></div>
+      <ng-container *ngIf="searchedBooking"><p *ngIf="!matchingTransactions.length">ไม่พบรายการที่ตรงกับรหัส</p><div class="record" *ngFor="let item of matchingTransactions"><strong>{{ item.id }} · {{ item.payment }} · {{ item.title }}</strong><small>{{ item.amount }} · {{ item.status }}</small></div></ng-container>
+    </form>
+    <div class="two-column dispute-layout">
+      <section class="card"><div class="card-heading"><h2>รายการเคสที่ต้องพิจารณา</h2></div><button class="record" *ngFor="let item of disputes; let i = index" [class.selected]="selected === i" (click)="select(i)"><span class="record-top">{{ item.id }} <em>{{ item.status }}</em></span><strong>{{ item.title }}</strong><small>{{ item.meta }}</small></button></section>
+      <div class="page-stack" *ngIf="disputes[selected] as dispute">
+        <section class="card"><div class="card-heading"><div><small class="accent">{{ dispute.id }}</small><h2>{{ dispute.title }}</h2></div><span class="status warn">{{ dispute.status }}</span></div>
+          <div class="field-grid"><div class="info-box"><small>ผู้แจ้ง / ลูกค้า</small><strong>{{ dispute.customer }}</strong></div><div class="info-box"><small>ร้านค้าที่เกี่ยวข้อง</small><strong>{{ dispute.shop }}</strong></div></div>
+          <div class="info-box"><strong>หลักฐานการจองและชำระเงิน</strong><p>{{ dispute.meta }}</p></div>
+          <div class="document-grid"><button (click)="save('เปิดหลักฐานลูกค้า ' + dispute.id)">หลักฐานลูกค้า</button><button (click)="save('เปิดหลักฐานร้านค้า ' + dispute.id)">หลักฐานร้านค้า</button></div>
+          <button class="subtle info-button" *ngIf="dispute.id.startsWith('#INC')" (click)="navigate.emit('รายงานเหตุการณ์สัตว์เลี้ยง')">ดูรายงานเหตุสัตว์เลี้ยง →</button>
+        </section>
+        <form class="card" (ngSubmit)="decideDispute(dispute)"><h2>บันทึกผลการพิจารณาข้อพิพาท</h2>
+          <label>ผลการพิจารณา<select [(ngModel)]="decision" name="decision" required><option value="">เลือกคำตัดสิน</option><option>คืนเงินมัดจำ</option><option>แบ่งจ่าย</option><option>ปฏิเสธคำร้อง</option></select></label>
+          <label>เหตุผลประกอบ<textarea [(ngModel)]="caseNote" name="caseNote" required rows="3" placeholder="ระบุข้อเท็จจริงและเหตุผลการตัดสิน"></textarea></label><div class="button-row"><button class="action">บันทึกผลการพิจารณา</button></div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+<div class="two-column incident-layout" *ngSwitchCase="'รายงานเหตุการณ์สัตว์เลี้ยง'">
+    <section class="card"><div class="card-heading"><h2>รายการเหตุการณ์</h2></div><button class="record" *ngFor="let item of incidents; let i = index" [class.selected]="selected === i" (click)="select(i)"><span class="record-top">{{ item.id }} <em [class.red]="i < 2">{{ item.status }}</em></span><strong>{{ item.title }}</strong><small>{{ item.meta }}</small></button></section>
+    <section class="card" *ngIf="incidents[selected] as incident">
+      <div class="card-heading"><div><small class="accent">{{ incident.id }}</small> <span class="status" [class.bad]="selected < 2">{{ incident.status }}</span><h2>{{ incident.title }}</h2></div><span class="status" [class.warn]="incident.meta !== 'ปิดเคสแล้ว'">{{ incident.meta }}</span></div>
+      <div class="field-grid"><div class="info-box"><small>สัตว์เลี้ยง &amp; เจ้าของ</small><strong>{{ incident.pet }}</strong></div><div class="info-box"><small>ร้านค้าที่เกี่ยวข้อง</small><strong>{{ incident.shop }}</strong></div></div>
+      <div class="info-box"><strong>บันทึกการประสานสัตวแพทย์และไทม์ไลน์</strong><ul class="timeline"><li *ngFor="let note of incident.timeline">{{ note }}</li></ul></div>
+      <hr>
+      <label>บันทึกการติดตามเพิ่มเติม / ผลการตรวจจากสัตวแพทย์<textarea [(ngModel)]="caseNote" rows="3" placeholder="ระบุความคืบหน้าอาการหรือแนวทางชดเชย..."></textarea></label>
+      <div class="button-row"><button class="subtle" (click)="updateIncident(incident, false)">บันทึกประสานสัตวแพทย์</button><button class="action" [disabled]="incident.meta === 'ปิดเคสแล้ว'" (click)="updateIncident(incident, true)">บันทึกผล &amp; ปิดเคส</button></div>
+    </section>
+  </div>
+
+<app-admin-support *ngSwitchCase="'จัดการ FAQ'" mode="faq" (notify)="notify.emit($event)" />
+
+<div class="page-stack" *ngSwitchCase="'รีวิวที่ถูกรายงาน'">
+    <section class="card review-card" *ngFor="let item of reviews">
+      <div class="card-heading"><div><small class="accent">{{ item.id }}</small><h2>{{ item.title }}</h2><p>{{ item.meta }}</p></div><span class="status" [class.warn]="item.status === 'รอตรวจสอบ'" [class.bad]="item.status === 'ลบแล้ว'">{{ item.status }}</span></div>
+      <div class="info-box report-box">{{ item.reason }}</div><blockquote class="info-box">{{ item.quote }}</blockquote>
+      <div class="button-row"><button class="subtle" (click)="item.status = 'คงรีวิวไว้'">คงรีวิวไว้ (ยกคำร้อง)</button><button class="subtle info-button" (click)="item.status = 'ซ่อนชั่วคราว'">ซ่อนรีวิวชั่วคราว</button><button class="danger-button" (click)="item.status = 'ลบแล้ว'">ลบรีวิว</button></div>
+    </section>
+  </div>
+
+  <!-- Bookings / payments: 61:9746 -->
+  <div *ngSwitchCase="'การจองและธุรกรรม'">
+<section *ngIf="showPayoutSummary" class="card"><h2>สรุปการโอนเงินร้านค้า</h2><p>รอบโอนเงินให้ร้านค้า · {{ payout }}</p><div class="record" *ngFor="let item of bookings"><strong>{{ item.title }}</strong><small>{{ item.payment }} · {{ item.amount }} · {{ item.fee }} · {{ item.status }}</small></div></section>
+<ng-container *ngIf="!showPayoutSummary"><div class="metric-strip four"><div><small>ยอดธุรกรรมรวม</small><strong>฿482,900</strong></div><div><small>ค่าธรรมเนียม (10%)</small><strong>฿48,290</strong></div><div><small>รอตรวจสอบสลิป</small><strong>{{ pendingSlips }}</strong></div><div><small>คืนเงินแล้วเดือนนี้</small><strong>฿3,450</strong></div></div><section class="card"><div class="search-row"><input [(ngModel)]="query" placeholder="ค้นหา #BK, #PAY, ชื่อลูกค้า หรือชื่อร้าน..."><select [(ngModel)]="filter"><option value="ทั้งหมด">สถานะ: ทั้งหมด</option><option>ชำระเงินสำเร็จ</option><option>รอตรวจสอบสลิป</option><option>คืนเงินแล้ว</option></select></div><div class="table-wrap"><table><thead><tr><th>รหัสจอง / ธุรกรรม</th><th>ลูกค้า → ร้านค้า</th><th>ยอดรวม (ค่าธรรมเนียม)</th><th>สถานะ</th><th>จัดการ</th></tr></thead><tbody><tr *ngFor="let item of filteredBookings"><td><strong>{{ item.id }}</strong><small>{{ item.payment }}</small></td><td><strong>{{ item.title.split(' → ')[0] }}</strong><small>{{ item.title.split(' → ')[1] }}</small></td><td><strong>{{ item.amount }}</strong><small>{{ item.fee }}</small></td><td><span class="status" [class.warn]="item.status === 'รอตรวจสอบสลิป'" [class.bad]="item.status === 'คืนเงินแล้ว'">{{ item.status }}</span></td><td><button *ngIf="item.status === 'รอตรวจสอบสลิป'; else method" class="action compact" (click)="item.status = 'ชำระเงินสำเร็จ'; item.method = 'โอนเงิน'">อนุมัติสลิป</button><ng-template #method>{{ item.method }}</ng-template></td></tr></tbody></table></div></section></ng-container></div>
+
+<div class="two-column" *ngSwitchCase="'ประกาศส่วนกลาง'">
+    <form class="card" (ngSubmit)="publish()"><h2>สร้างประกาศใหม่</h2>
+      <label>หัวข้อประกาศ *<input [(ngModel)]="title" name="title" required placeholder="เช่น แจ้งปรับปรุงระบบ PromptPay ช่วง 02:00-03:00 น."></label>
+      <div class="field-grid"><label>กลุ่มเป้าหมาย<select [(ngModel)]="audience" name="audience"><option>ผู้ใช้งานทุกบทบาท</option><option>เฉพาะลูกค้า</option><option>เฉพาะร้านค้าพันธมิตร</option></select></label><label>ตั้งเวลาเผยแพร่<input type="datetime-local" name="scheduled" [(ngModel)]="scheduled"></label></div>
+      <label>เนื้อหาประกาศ *<textarea [(ngModel)]="body" name="body" rows="4" required placeholder="ระบุรายละเอียดที่ต้องการแจ้งผู้ใช้งาน..."></textarea></label>
+      <div class="button-row"><button class="action">เผยแพร่ประกาศ</button></div>
+    </form>
+    <div class="page-stack"><section class="card"><p class="preview-label">ตัวอย่างการแสดงผลบนหน้าเว็บ</p><div class="info-box announcement-preview"><strong>{{ title || 'หัวข้อประกาศจะแสดงที่นี่' }}</strong><p>{{ body || 'รายละเอียดประกาศสำหรับผู้ใช้งาน...' }}</p></div></section>
+      <section class="card"><h2>ประกาศในระบบ</h2><div class="record" *ngFor="let announcement of announcements"><span class="status">{{ announcement.status }}</span><strong>{{ announcement.title }}</strong><small>กลุ่มเป้าหมาย: {{ announcement.audience }}</small></div></section></div>
+  </div>
+
+  <!-- Audit log: 61:8253 -->
+  <div class="two-column" *ngSwitchCase="'Audit Logs'">
+    <section class="card"><h2>จัดการสิทธิ์เจ้าหน้าที่ภายใน (RBAC)</h2><div class="record audit-person" *ngFor="let item of staff | slice:0:3"><strong>{{ item.title }}</strong><small>{{ item.meta.split(' · ')[0] }}</small><small>สิทธิ์: {{ staffPermissionList(item.id) }}</small><button class="subtle" (click)="openStaffPermissions(item)">แก้ไขสิทธิ์</button></div></section>
+    <section class="card"><div class="card-heading"><h2>Audit Log (ประวัติการดำเนินการสำคัญ)</h2><span class="status">Live</span></div><div class="field-grid"><select aria-label="ผู้ดำเนินการ" [(ngModel)]="logActor"><option value="">ผู้ดำเนินการ: ทั้งหมด</option><option>SuperAdmin</option><option>ศิริพร</option><option>นภัทร</option></select><select aria-label="หมวดหมู่" [(ngModel)]="logCategory"><option value="">หมวดหมู่: ทั้งหมด</option><option>ร้านค้า</option><option>นโยบาย</option><option>ประกาศ</option></select></div><div class="record" *ngFor="let item of filteredLogs"><span class="record-top">{{ item.id }}</span><strong>{{ item.title }}</strong><small>{{ item.meta }}</small></div><p *ngIf="!filteredLogs.length">ไม่พบประวัติที่ตรงกับตัวกรอง</p></section></div>
+
+  <!-- Platform settings: 61:10166 -->
+  <form class="settings-grid" *ngSwitchCase="'ตั้งค่าระบบ (Platform)'" (ngSubmit)="save('บันทึกการตั้งค่าแพลตฟอร์มตัวอย่างแล้ว')">
+    <section class="card"><h2>การเงินและค่าธรรมเนียม</h2>
+      <label>ค่าธรรมเนียมแพลตฟอร์ม (%)<input name="commission" type="number" step="any" [(ngModel)]="commission" min="0" max="100" required></label>
+      <label>รอบโอนเงินให้ร้านค้า<select name="payout" [(ngModel)]="payout"><option>รายสัปดาห์ (ทุกวันจันทร์ 10:00 น.)</option><option>รายเดือน</option></select></label>
+      <label>ยอดขั้นต่ำในการโอนออก (บาท)<input name="minPayout" type="number" step="any" [(ngModel)]="minPayout" min="0" required></label>
+    </section>
+    <section class="card"><h2>นโยบายการจองและคืนเงิน</h2>
+      <label>ยกเลิกล่วงหน้าเพื่อคืนมัดจำ 100% (ชม.)<input name="cancelHours" type="number" step="any" [(ngModel)]="cancelHours" min="0" required></label>
+      <label>สัดส่วนเงินมัดจำเริ่มต้น (%)<input name="deposit" type="number" step="any" [(ngModel)]="deposit" min="0" max="100" required></label>
+      <label>วันที่มีผลบังคับใช้นโยบาย<input name="policyStart" type="date" [(ngModel)]="policyStart" required></label>
+    </section>
+    <section class="card settings-save"><h2>ความปลอดภัยและสถานะระบบ</h2><div class="field-grid">
+      <label class="permission setting-option"><span><strong>บังคับยืนยันตัวตนร้านค้า 4 เอกสาร</strong><small>ร้านค้าใหม่ต้องผ่านการตรวจเอกสารก่อนเปิดรับจอง</small></span><input name="shopVerificationRequired" type="checkbox" [(ngModel)]="shopVerificationRequired"></label>
+      <label class="permission setting-option"><span><strong>โหมดบำรุงรักษาระบบ (Maintenance)</strong><small>ระงับการจองใหม่ชั่วคราวระหว่างอัปเดต</small></span><input name="maintenance" type="checkbox" [(ngModel)]="maintenance"></label>
+    </div><div class="button-row"><button class="action">บันทึกการตั้งค่าทั้งหมด</button></div></section>
+  </form>
+</div>
+
+<section class="card history" *ngIf="(tab !== 'Support Tickets' && tab !== 'จัดการ FAQ' ? historyTables[tab] : null) as history"><div class="card-heading"><h2>{{ history.title }}</h2><select [(ngModel)]="historyFilter" aria-label="กรองประวัติ"><option value="">{{ tab === 'จัดการข้อพิพาท' ? 'คำตัดสิน' : tab === 'รายงานเหตุการณ์สัตว์เลี้ยง' ? 'มาตรการ' : 'หมวดหมู่' }}: ทั้งหมด</option><option *ngFor="let option of historyOptions[tab]">{{ option }}</option></select><span class="status">{{ visibleHistory.length }} รายการ</span></div><div class="table-wrap"><table><thead><tr><th *ngFor="let col of history.columns">{{ col }}</th></tr></thead><tbody><tr *ngFor="let row of visibleHistory"><td *ngFor="let value of row; let last = last"><span [class.status]="last">{{ value }}</span></td></tr></tbody></table></div></section>
+

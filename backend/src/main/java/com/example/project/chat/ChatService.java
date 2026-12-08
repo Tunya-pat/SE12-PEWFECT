@@ -19,9 +19,9 @@ import com.example.project.placeholder.PetProfile;
 import com.example.project.placeholder.PetProfileRepository;
 import com.example.project.placeholder.ServiceType;
 import com.example.project.placeholder.Shop;
-import com.example.project.placeholder.ShopRepository;
+import com.example.project.placeholder.DemoShopRepository;
 import com.example.project.placeholder.User;
-import com.example.project.placeholder.UserRepository;
+import com.example.project.placeholder.DemoUserRepository;
 import com.example.project.placeholder.UserRole;
 
 /** U4 Send Chat Message และการปิดห้องอัตโนมัติ 1 วันหลังจบบริการ */
@@ -36,12 +36,12 @@ public class ChatService {
     private final ChatRoomRepository rooms;
     private final ChatMessageRepository messages;
     private final BookingRepository bookings;
-    private final UserRepository users;
-    private final ShopRepository shops;
+    private final DemoUserRepository users;
+    private final DemoShopRepository shops;
     private final PetProfileRepository pets;
 
     public ChatService(ChatRoomRepository rooms, ChatMessageRepository messages, BookingRepository bookings,
-                       UserRepository users, ShopRepository shops, PetProfileRepository pets) {
+                       DemoUserRepository users, DemoShopRepository shops, PetProfileRepository pets) {
         this.rooms = rooms;
         this.messages = messages;
         this.bookings = bookings;

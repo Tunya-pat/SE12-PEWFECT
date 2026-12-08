@@ -40,8 +40,8 @@
   </div>
 
   <form class="chat-form" *ngIf="canSend" (ngSubmit)="send()">
-    <input name="draft" [(ngModel)]="draft" maxlength="1000" placeholder="Aa" autocomplete="off" aria-label="พิมพ์ข้อความ" />
-    <button class="chat-send" type="submit" [disabled]="!draft.trim() || sending" aria-label="ส่ง">➤</button>
+    <input name="draft" [(ngModel)]="draft" maxlength="1000" required placeholder="Aa" autocomplete="off" aria-label="ข้อความ" />
+    <button class="chat-send" type="submit" [disabled]="sending" aria-label="ส่ง">➤</button>
   </form>
   <p class="form-error" role="alert" *ngIf="error">{{ error }}</p>
 </div>

@@ -1,4 +1,4 @@
-import { Component, inject, Input, OnChanges, SimpleChanges } from '@angular/core';
+import { Component, EventEmitter, inject, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { FinanceStore } from '../finance-shared/finance.store';
@@ -12,6 +12,7 @@ import { FREQUENCY_TEXT } from '../finance-shared/finance.model';
 import { ShopPaymentTrackingComponent } from '../shop/payment-tracking/shop-payment-tracking.component';
 import { ShopPayoutsComponent } from '../shop/payouts/shop-payouts.component';
 import { ShopPaymentService } from '../shop/shared/shop-payment.service';
+import type { AdminFinanceView } from '../../page-paths';
 
 export type ConsoleRole = 'admin' | 'owner' | 'shop';
 export type AdminView = 'overview' | 'review' | 'prepare' | 'record' | 'history'
@@ -68,6 +69,8 @@ const ROLE_TEXT: Record<ConsoleRole, { th: string; side: string; title: string }
 export class AdminConsoleComponent implements OnChanges {
   /** บทบาทของหน้านี้ — มาจาก data.role ของ route (app.routes.ts) */
   @Input() role: ConsoleRole = 'admin';
+  @Input() embedded = false;
+  @Output() financeNavigate = new EventEmitter<{ view: AdminFinanceView; payoutId?: string }>();
 
   readonly store = inject(FinanceStore);
   readonly shopService = inject(ShopPaymentService);
@@ -124,11 +127,11 @@ export class AdminConsoleComponent implements OnChanges {
   }
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes['role']) {
+    if (changes['role'] || changes['embedded']) {
       // เปลี่ยนบทบาทโดยไม่ได้ระบุหน้า → ไปหน้าแรกของบทบาทนั้น (ถ้ามาจาก URL จะมี view มาด้วย)
       if (!changes['view']) this.view = this.role === 'shop' ? 'shop-payments' : 'overview';
       // ร้านค้าดูได้เฉพาะนโยบายปัจจุบัน ส่วน admin/owner ดูประวัติได้ด้วย
-      this.store.refreshPolicies(this.role !== 'shop');
+      this.store.refreshPolicies(!this.embedded && this.role !== 'shop');
     }
     // URL ชี้ไปหน้าที่บทบาทนี้ไม่มีสิทธิ์ (เช่น /shop/review) → กลับหน้าแรกของบทบาท
     if (!this.nav.some(n => n.view === this.view || n.views?.includes(this.view))) this.view = this.nav[0].view;
@@ -138,8 +141,14 @@ export class AdminConsoleComponent implements OnChanges {
   /** เปลี่ยนหน้าย่อยด้วยการเปลี่ยน URL เช่น /admin/record?payoutId=... แล้ว Router จะส่ง view/payoutId กลับเข้ามาทาง @Input */
   go(view: AdminView, payoutId?: string): void {
     if (!this.nav.some(n => n.view === view || n.views?.includes(view))) return;
+    if (this.embedded) {
+      if (view === 'review' || view === 'prepare' || view === 'record' || view === 'history') {
+        this.financeNavigate.emit({ view, payoutId });
+      }
+      return;
+    }
     this.menuOpen = false;
-    this.router.navigate(['/', this.role, view], { queryParams: payoutId ? { payoutId } : {} });
+    this.router.navigate(['/demo', this.role, view], { queryParams: payoutId ? { payoutId } : {} });
   }
 
   notify(message: string): void {

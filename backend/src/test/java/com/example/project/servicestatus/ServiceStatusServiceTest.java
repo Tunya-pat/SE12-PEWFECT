@@ -19,8 +19,8 @@ import com.example.project.booking.Booking;
 import com.example.project.booking.BookingRepository;
 import com.example.project.placeholder.PetProfileRepository;
 import com.example.project.placeholder.ServiceType;
-import com.example.project.placeholder.ShopRepository;
-import com.example.project.placeholder.UserRepository;
+import com.example.project.placeholder.DemoShopRepository;
+import com.example.project.placeholder.DemoUserRepository;
 
 class ServiceStatusServiceTest {
     private ServiceStatusLogRepository logs;
@@ -34,7 +34,7 @@ class ServiceStatusServiceTest {
         bookings = mock(BookingRepository.class);
         chat = mock(ChatService.class);
         service = new ServiceStatusService(logs, bookings, mock(PetProfileRepository.class),
-                mock(ShopRepository.class), mock(UserRepository.class), chat);
+                mock(DemoShopRepository.class), mock(DemoUserRepository.class), chat);
         when(bookings.findById("b1")).thenReturn(Optional.of(TestBookings.of("c1", "p1", "s1", ServiceType.GROOMING, Instant.now())));
         when(logs.save(any())).thenAnswer(inv -> inv.getArgument(0));
     }

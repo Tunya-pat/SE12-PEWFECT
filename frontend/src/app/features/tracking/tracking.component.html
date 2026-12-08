@@ -1,16 +1,12 @@
-<section class="content-page tracking-page">
-  <span class="kicker">ฝากเลี้ยง & อาบน้ำตัดขน</span>
-  <h1>ติดตามสถานะและไดอารี่สัตว์เลี้ยง</h1>
-  <p class="page-subtitle">ดูความคืบหน้าการดูแล ไดอารี่รูปภาพ/วิดีโอระหว่างวัน และพูดคุยกับร้านได้ในที่เดียว</p>
-
-  <!-- PLACEHOLDER: ยังไม่มีระบบเข้าสู่ระบบ จึงให้เลือกผู้ใช้ตัวอย่างเพื่อสลับมุมมองลูกค้า/พนักงาน -->
-  <div class="role-bar" *ngIf="users.length">
-    <label for="role-user">ดูในมุมมอง:</label>
-    <select id="role-user" [ngModel]="user" (ngModelChange)="changeUser($event)">
-      <option *ngFor="let u of users" [ngValue]="u">{{ u.role === 'STAFF' ? 'พนักงาน' : 'ลูกค้า' }} · {{ u.name }}</option>
-    </select>
-    <small>ผู้ใช้ตัวอย่างชั่วคราว จนกว่าจะเชื่อมกับระบบสมาชิก</small>
-  </div>
+<section class="content-page tracking-page page-width">
+  <h1>{{ isStaff ? 'จัดการคิวและไดอารี่สัตว์เลี้ยง' : 'ติดตามสถานะและไดอารี่สัตว์เลี้ยง' }}</h1>
+  <p class="page-subtitle">
+    {{ isStaff ? 'เช็กอินสัตว์เลี้ยง อัปเดตสถานะ ลงไดอารี่ และพูดคุยกับลูกค้า' :
+      'ดูความคืบหน้าการดูแล ไดอารี่รูปภาพและวิดีโอระหว่างวัน และพูดคุยกับร้าน' }}
+  </p>
+  <p class="tracking-context">
+    {{ isStaff ? 'พนักงานร้าน' : 'ลูกค้า' }} · โหมดเดโม<span *ngIf="user"> · {{ user.name }}</span>
+  </p>
 
   <p class="tracking-empty" *ngIf="error">{{ error }}</p>
   <p class="tracking-empty" *ngIf="loading && !error">กำลังโหลด...</p>
@@ -19,7 +15,7 @@
     <aside class="booking-list" aria-label="รายการจอง">
       <h2>{{ isStaff ? 'คิวสัตว์เลี้ยงในร้าน' : 'การจองของฉัน' }}</h2>
       <p class="tracking-empty" *ngIf="!bookings.length">ยังไม่มีรายการจอง</p>
-      <a class="booking-item" *ngFor="let b of bookings" [routerLink]="['/tracking/bookings', b.bookingId]"
+      <a class="booking-item" *ngFor="let b of bookings" [routerLink]="[trackingPath, 'bookings', b.bookingId]"
         [class.selected]="b.bookingId === selected?.bookingId" [attr.aria-current]="b.bookingId === selected?.bookingId ? 'true' : null">
         <span class="service-icon" [ngClass]="b.serviceType === 'BOARDING' ? 'coral' : 'sand'">{{ b.serviceType === 'BOARDING' ? '⌂' : '✂' }}</span>
         <span class="booking-text">
@@ -31,7 +27,7 @@
     </aside>
 
     <div class="tracking-main tracking-missing" *ngIf="notFoundId">
-      <p class="tracking-empty">ไม่พบรายการจอง “{{ notFoundId }}” ในมุมมองผู้ใช้นี้ — เลือกจากรายการด้านซ้าย</p>
+      <p class="tracking-empty">ไม่พบรายการจอง “{{ notFoundId }}” กรุณาเลือกจากรายการในหน้านี้</p>
     </div>
     <div class="tracking-main" *ngIf="selected as b">
       <div class="booking-head">

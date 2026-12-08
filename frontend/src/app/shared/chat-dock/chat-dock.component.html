@@ -10,7 +10,7 @@
               <strong>{{ room.title }}</strong>
               <small>{{ room.subtitle }}</small>
             </div>
-            <a class="dock-icon" [routerLink]="['/tracking/bookings', room.bookingId]" (click)="minimize()"
+            <a class="dock-icon" [routerLink]="[current.trackingPath, 'bookings', room.bookingId]" (click)="minimize()"
               title="ดูสถานะและไดอารี่" aria-label="ดูสถานะและไดอารี่">
               <svg class="info-icon" viewBox="0 0 20 20" aria-hidden="true">
                 <circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.8"/>

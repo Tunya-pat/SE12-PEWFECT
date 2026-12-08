@@ -1,10 +1,43 @@
 /* รายการจองของฉัน + หน้าย่อย — Warm Pumpkin theme (ใช้ร่วมกันทุก component ในโฟลเดอร์นี้) */
 
 /* ---------- หัวหน้า + เมนูย่อย ---------- */
-.bk-head{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap;padding-bottom:20px;margin-bottom:22px;border-bottom:1px solid #ecdccd}
-.bk-head .page-subtitle{margin:0}
-.sub-nav{display:inline-flex;gap:4px;background:#f4ede2;border:1px solid #e6d6c3;border-radius:999px;padding:4px}
-.sub-nav button{border:0;background:none;border-radius:999px;padding:8px 16px;font-size:12px;font-weight:600;color:#6b4a38;white-space:nowrap}
+.bookings-page {
+  max-width: 1280px;
+  padding-block: clamp(28px, 4vw, 52px) clamp(48px, 5vw, 72px);
+}
+.bk-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px 24px;
+  padding-bottom: 22px;
+  margin-bottom: 20px;
+  border-bottom: 1px solid #ecdccd;
+}
+.bk-head > div { flex: 1 1 320px; min-width: 0; }
+.bk-head h1 { font-size: clamp(26px, 3.2vw, 36px); line-height: 1.25; margin: 6px 0 8px; }
+.bk-head .page-subtitle { margin: 0; }
+.sub-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  background: #f4ede2;
+  border: 1px solid #e6d6c3;
+  border-radius: 24px;
+  padding: 4px;
+  max-width: 100%;
+}
+.sub-nav button {
+  border: 0;
+  background: none;
+  border-radius: 20px;
+  min-height: 40px;
+  padding: 7px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #6b4a38;
+}
 .sub-nav button:hover{color:#3b261b;background:#fff8f1}
 .sub-nav button.active{background:#a05212;color:#fff}
 .back-link{border:0;background:none;padding:0;margin:-8px 0 18px;color:#9b4d18;font-weight:600;font-size:12px}
@@ -16,7 +49,7 @@
 .panel h3{font-size:16px;margin:4px 0}
 .panel.center{text-align:center}
 .stack{display:flex;flex-direction:column;gap:20px;min-width:0}
-.mono{font-family:var(--font-mono);color:#924b10;font-size:13px}
+.mono{font-family:var(--font-sans);color:#924b10;font-size:13px}
 .muted{color:#886b59;font-size:12px}
 .small{font-size:12px}
 .full{width:100%}
@@ -58,6 +91,22 @@
 .inline-field{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;color:#695c51}
 .filter-bar select{border:1px solid #ecdccd;border-radius:999px;background:#fff;padding:10px 14px;color:#3b261b}
 .filter-bar select:focus{outline:2px solid #b76c31;outline-offset:2px}
+.bookings-page .filter-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px 16px;
+  margin-bottom: 16px;
+}
+.bookings-page .filter-bar select { min-width: 150px; }
+.bookings-load-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  font-size: 13px;
+}
+.bookings-load-error button { flex: none; }
 
 /* ---------- รายการจอง (master-detail) ---------- */
 .split{display:grid;grid-template-columns:minmax(0,7fr) minmax(300px,5fr);gap:26px;align-items:start}
@@ -108,7 +157,7 @@
 .bank-box{display:flex;flex-direction:column;gap:4px;background:linear-gradient(135deg,#f7e7da,#f2d7ad);border-radius:12px;padding:16px}
 .bank-box small{color:#714c3b}
 .bank-row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px}
-.account-no{font-family:var(--font-mono);font-size:21px;font-weight:700;letter-spacing:.03em;color:#7a3c0f}
+.account-no{font-family:var(--font-sans);font-size:21px;font-weight:700;letter-spacing:.03em;color:#7a3c0f}
 .steps{margin:0;padding:14px 14px 14px 32px;background:#f8f2ec;border:1px solid #ecdccd;border-radius:12px;font-size:12px;color:#695c51;display:flex;flex-direction:column;gap:6px}
 .steps strong{color:#3b261b}
 
@@ -229,4 +278,13 @@ form.panel input:focus,form.panel textarea:focus,.booking-picker select:focus{ou
 .note.ok{background:#e3f2e8;color:#1b432c}
 .note.err{background:#ffdad6;color:#410002}
 .price-table td.discount{color:#2e6b47}
-@media(max-width:760px){.bk-head{align-items:stretch}.sub-nav{width:100%;overflow-x:auto}.sub-nav button{flex:1}.form-row,.bank-grid{grid-template-columns:1fr}.booking-card .row{flex-wrap:wrap}.booking-picker select{min-width:0;width:100%}.track-steps,.stat-row{grid-template-columns:1fr}}
+@media(max-width:760px){
+  .sub-nav { width: 100%; }
+  .sub-nav button { flex: 1 1 0; min-width: 0; padding-inline: 4px; overflow-wrap: anywhere; }
+  .bookings-page .filter-bar { grid-template-columns: minmax(0, 1fr); padding: 12px; }
+  .bookings-page .filter-bar select { flex: 1; min-width: 0; }
+  .form-row,.bank-grid{grid-template-columns:1fr}
+  .booking-card .row{flex-wrap:wrap}
+  .booking-picker select{min-width:0;width:100%}
+  .track-steps,.stat-row{grid-template-columns:1fr}
+}

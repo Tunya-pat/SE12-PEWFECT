@@ -15,6 +15,11 @@ public class PetProfile {
     public PetProfile() {}
 
     public PetProfile(String name, String species, String ownerId) {
+        this(null, name, species, ownerId);
+    }
+
+    PetProfile(String id, String name, String species, String ownerId) {
+        this.id = id;
         this.name = name;
         this.species = species;
         this.ownerId = ownerId;

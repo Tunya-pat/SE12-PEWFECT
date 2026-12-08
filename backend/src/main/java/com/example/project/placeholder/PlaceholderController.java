@@ -12,9 +12,9 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/placeholder")
 public class PlaceholderController {
-    private final UserRepository users;
+    private final DemoUserRepository users;
 
-    public PlaceholderController(UserRepository users) { this.users = users; }
+    public PlaceholderController(DemoUserRepository users) { this.users = users; }
 
     @GetMapping("/users")
     public List<User> users() { return users.findAll(); }

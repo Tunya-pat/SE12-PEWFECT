@@ -1,42 +1,94 @@
-import { Routes, UrlMatchResult, UrlSegment } from '@angular/router';
-import { HomeComponent } from './features/home/home.component';
-import { ServicesComponent } from './features/services/services.component';
-import { TrackingComponent } from './features/tracking/tracking.component';
+import { Routes } from '@angular/router';
+import { AppComponent } from './app.component';
+import { CurrentUserService, TRACKING_ROLE } from './core/current-user.service';
 import { HelpComponent } from './features/help/help.component';
+import { HomeComponent } from './features/home/home.component';
 import { NotFoundComponent } from './features/not-found/not-found.component';
-import { BookingPageComponent } from './features/booking/booking-page.component';
-import { MyBookingsComponent } from './features/booking/my-bookings.component';
-import { MyBookingsComponent as MyPaymentsComponent } from './features/customer/my-bookings/my-bookings.component';
-import { AdminConsoleComponent } from './features/console/admin-console.component';
+import { ServicesComponent } from './features/services/services.component';
+import { DemoLayoutComponent } from './shared/demo-layout.component';
+import { adminPaths, pagePaths } from './page-paths';
 
-/**
- * จับทั้ง /tracking และ /tracking/bookings/:bookingId ด้วย route เดียว
- * เพื่อให้ Angular ใช้ TrackingComponent ตัวเดิมตอนเปลี่ยนรายการจอง (มุมมองผู้ใช้ที่เลือกไว้ไม่หาย)
- */
-export function trackingMatcher(segments: UrlSegment[]): UrlMatchResult | null {
-  if (segments[0]?.path !== 'tracking') return null;
-  if (segments.length === 1) return { consumed: segments };
-  if (segments.length === 3 && segments[1].path === 'bookings') {
-    return { consumed: segments, posParams: { bookingId: segments[2] } };
-  }
-  return null;
-}
+const loadTracking = () => import('./features/tracking/tracking.component').then(module => module.TrackingComponent);
+const trackingRoutes: Routes = [
+  { path: '', pathMatch: 'full', loadComponent: loadTracking },
+  { path: 'bookings/:bookingId', loadComponent: loadTracking }
+];
 
-/** ตาราง URL ของเว็บ: เพิ่มหน้าใหม่ที่นี่ แล้วลิงก์ด้วย routerLink="/path" */
+const loadFinanceConsole = () => import('./features/console/admin-console.component').then(module => module.AdminConsoleComponent);
+
 export const routes: Routes = [
-  { path: '', component: HomeComponent, title: 'PetCare | หน้าแรก' },
-  { path: 'services', component: ServicesComponent, title: 'PetCare | บริการ' },
-  { path: 'services/:slug', component: ServicesComponent, title: 'PetCare | รายละเอียดบริการ' },
-  { matcher: trackingMatcher, component: TrackingComponent, title: 'PetCare | ติดตามสถานะ & ไดอารี่' },
-  { path: 'help', component: HelpComponent, title: 'PetCare | ศูนย์ช่วยเหลือ' },
-  { path: 'booking', component: BookingPageComponent, title: 'PetCare | จองบริการ' },
-  { path: 'my-bookings', component: MyBookingsComponent, title: 'PetCare | การจองของฉัน' },
-  { path: 'my-payments', component: MyPaymentsComponent, title: 'PetCare | การชำระเงินของฉัน' },
-  { path: 'admin', redirectTo: 'admin/overview', pathMatch: 'full' },
-  { path: 'admin/:view', component: AdminConsoleComponent, data: { role: 'admin' }, title: 'PetCare | ผู้ดูแลระบบ' },
-  { path: 'owner', redirectTo: 'owner/overview', pathMatch: 'full' },
-  { path: 'owner/:view', component: AdminConsoleComponent, data: { role: 'owner' }, title: 'PetCare | เจ้าของแพลตฟอร์ม' },
-  { path: 'shop', redirectTo: 'shop/shop-payments', pathMatch: 'full' },
-  { path: 'shop/:view', component: AdminConsoleComponent, data: { role: 'shop' }, title: 'PetCare | ร้านค้า' },
-  { path: '**', component: NotFoundComponent, title: 'PetCare | ไม่พบหน้า' }   
+  { path: '', pathMatch: 'full', component: AppComponent, title: 'Pawfect' },
+  { path: 'admin/pet-incidents', pathMatch: 'full', redirectTo: adminPaths['รายงานเหตุการณ์สัตว์เลี้ยง'] },
+  {
+    path: 'demo',
+    children: [
+      {
+        path: '',
+        component: DemoLayoutComponent,
+        data: { showDemoLinks: true },
+        children: [
+          { path: '', component: HomeComponent, pathMatch: 'full', title: 'Pawfect | เดโม' },
+          { path: 'help', component: HelpComponent, title: 'Pawfect | ช่วยเหลือเดโม' }
+        ]
+      },
+      { path: 'admin', redirectTo: 'admin/overview', pathMatch: 'full' },
+      { path: 'admin/:view', loadComponent: loadFinanceConsole, data: { role: 'admin' }, title: 'Pawfect | เดโมผู้ดูแลการเงิน' },
+      { path: 'owner', redirectTo: 'owner/overview', pathMatch: 'full' },
+      { path: 'owner/:view', loadComponent: loadFinanceConsole, data: { role: 'owner' }, title: 'Pawfect | เดโมเจ้าของแพลตฟอร์ม' },
+      { path: 'shop', redirectTo: 'shop/shop-payments', pathMatch: 'full' },
+      { path: pagePaths.shopPayments.slice('/demo/'.length), component: AppComponent, title: 'Pawfect | ติดตามการชำระเงิน' },
+      { path: pagePaths.shopPayouts.slice('/demo/'.length), component: AppComponent, title: 'Pawfect | รายได้และประวัติจ่ายเงิน' },
+      { path: 'shop/:view', loadComponent: loadFinanceConsole, data: { role: 'shop' }, title: 'Pawfect | เดโมการเงินร้านค้า' },
+      { path: '**', component: NotFoundComponent }
+    ]
+  },
+  {
+    path: 'shop',
+    providers: [{ provide: TRACKING_ROLE, useValue: 'STAFF' }, CurrentUserService],
+    children: [
+      {
+        path: 'disputes',
+        title: 'Pawfect | ข้อพิพาทร้านค้า',
+        component: DemoLayoutComponent,
+        children: [
+          {
+            path: '',
+            pathMatch: 'full',
+            loadComponent: () => import('./features/shop/disputes/shop-disputes.component').then(module => module.ShopDisputesComponent)
+          }
+        ]
+      },
+      {
+        path: 'schedule',
+        title: 'Pawfect | ตารางคิว',
+        component: DemoLayoutComponent,
+        children: [
+          {
+            path: '',
+            pathMatch: 'full',
+            loadComponent: () => import('./features/shop/schedule/shop-schedule.component').then(module => module.ShopScheduleComponent)
+          }
+        ]
+      },
+      {
+        path: 'tracking',
+        title: 'Pawfect | คิวสัตว์เลี้ยงสำหรับพนักงาน',
+        component: DemoLayoutComponent,
+        children: trackingRoutes
+      }
+    ]
+  },
+  {
+    path: '',
+    component: DemoLayoutComponent,
+    children: [
+      { path: 'services', component: ServicesComponent, title: 'Pawfect | บริการ' },
+      { path: 'services/:slug', component: ServicesComponent, title: 'Pawfect | รายละเอียดบริการ' },
+      { path: 'tracking', title: 'Pawfect | ติดตามสัตว์เลี้ยงของฉัน', children: trackingRoutes },
+      { path: 'booking', loadComponent: () => import('./features/booking/booking-page.component').then(module => module.BookingPageComponent), title: 'Pawfect | จองคิว' },
+      { path: 'my-bookings', loadComponent: () => import('./features/booking/my-bookings.component').then(module => module.MyBookingsComponent), title: 'Pawfect | การจองของฉัน' },
+      { path: 'my-payments', loadComponent: () => import('./features/customer/my-bookings/my-bookings.component').then(module => module.MyBookingsComponent), title: 'Pawfect | การชำระเงิน' }
+    ]
+  },
+  { path: '**', component: AppComponent, title: 'Pawfect' }
 ];

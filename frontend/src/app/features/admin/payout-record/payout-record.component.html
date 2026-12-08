@@ -74,7 +74,8 @@
           <span class="big" aria-hidden="true">⇪</span>
           <span>{{ proof ? 'เลือกไฟล์แล้ว: ' + proof.name : 'คลิกเพื่อเลือกไฟล์สลิปโอนเงิน' }}</span>
           <small>รองรับไฟล์ JPG, PNG, PDF (ไม่เกิน 5 MB)</small>
-          <input #fileInput type="file" accept="image/jpeg,image/png,application/pdf" hidden (change)="onFile(fileInput)" />
+        <input #fileInput type="file" accept="image/jpeg,image/png,application/pdf" hidden
+          [attr.data-pawfect-error]="proof ? null : 'กรุณาแนบหลักฐานการโอนเงิน'" (change)="onFile(fileInput)" />
         </label>
         <span class="text-err muted" *ngIf="fileError">{{ fileError }}</span>
       </div>

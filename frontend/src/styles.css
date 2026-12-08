@@ -16,11 +16,9 @@
   --radius-card:18px;
   --radius-button:999px;
   --shadow-card:0 6px 18px #453a3012;
-  --font-body:'Noto Sans Thai','Leelawadee UI',Tahoma,sans-serif; /* ฟอนต์เนื้อหา (Regular ความกว้างปกติ) */
-  --font-heading:'Prompt','Noto Sans Thai',sans-serif; /* ฟอนต์หัวข้อ/ปุ่ม (SemiBold) */
-  --font-mono:'Space Mono','Noto Sans Thai',monospace; /* ตัวเลข/รหัส ในหน้าการเงิน (S5) */
+  --font-sans:'Noto Sans Thai','Leelawadee UI',Tahoma,sans-serif; /* ฟอนต์เนื้อหา (Regular ความกว้างปกติ) */
   --shadow-hover:0 12px 26px #453a301f;
-  font-family:var(--font-body);color:var(--color-text);background:var(--color-bg);font-size:14px}*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0}button,input,textarea,select{font:inherit}button{cursor:pointer}button:disabled{cursor:not-allowed;opacity:.5}.site-shell{min-height:100vh;background:var(--color-bg);display:flex;flex-direction:column}.site-shell>main{flex:1}a{color:inherit}.page-width{width:min(100% - 48px,1450px);margin-inline:auto}
+  font-family:var(--font-sans);color:var(--color-text);background:var(--color-bg);font-size:14px}*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0}button,input,textarea,select{font:inherit}button{cursor:pointer}button:disabled{cursor:not-allowed;opacity:.5}.site-shell{min-height:100vh;background:var(--color-bg);display:flex;flex-direction:column}.site-shell>main{flex:1}a{color:inherit}.page-width{width:min(100% - 48px,1450px);margin-inline:auto}
 .site-header{position:sticky;top:0;z-index:5;background:var(--color-card);border-bottom:1px solid var(--color-border);box-shadow:0 4px 18px #453a3012}.topbar{min-height:72px;display:flex;align-items:center;justify-content:space-between;gap:25px}.brand,.footer-brand{text-decoration:none;display:inline-flex;align-items:center;gap:9px;border:0;background:none;padding:0;color:var(--color-primary-strong);font-size:21px;font-weight:700;white-space:nowrap}.brand-mark{font-size:25px}.brand small{font-size:10px;font-weight:500;color:var(--color-text-muted);background:var(--color-secondary-soft);border-radius:30px;padding:4px 12px;margin-left:15px}.primary-nav{display:flex;gap:8px}.primary-nav a,.login-link{border:0;background:none;color:var(--color-text);font-weight:600;text-decoration:none}.primary-nav a{padding:9px 18px;border-radius:var(--radius-button);transition:background .15s,color .15s}.primary-nav a:hover,.login-link:hover{color:var(--color-primary-strong)}.primary-nav a:hover{background:var(--color-bg)}.primary-nav a.active{background:var(--color-primary-soft);color:var(--color-primary-strong)}.header-actions{display:flex;align-items:center;gap:17px}.login-link{font-size:12px}.register-button,.avatar-button{border:0;background:var(--color-primary);color:var(--color-on-primary);border-radius:var(--radius-button);padding:10px 18px;font-size:12px;font-weight:600}.avatar-button{background:var(--color-primary-strong);width:36px;height:36px;padding:0;border-radius:50%;font-size:19px}
 .toast{display:flex;align-items:center;position:fixed;right:24px;top:88px;z-index:10;background:var(--color-card);border:1px solid var(--color-border-strong);border-left:4px solid var(--color-primary);border-radius:14px;box-shadow:0 14px 40px #453a3030;padding:12px 16px;max-width:400px;font-size:12px}.toast button{border:0;background:transparent;font-size:20px;margin-left:10px;color:var(--color-primary-strong)}
 .hero{display:grid;grid-template-columns:59% 41%;min-height:420px;margin-top:27px;background:linear-gradient(120deg,#FBEFE2,var(--color-secondary-soft));border-radius:28px;overflow:hidden;box-shadow:0 9px 18px #453a301c}.hero-copy{position:relative;z-index:1;padding:68px 30px 50px 58px;display:flex;flex-direction:column;justify-content:center}.hero-pill{background:var(--color-primary-soft);color:var(--color-text-muted);border-radius:24px;padding:6px 13px;font-size:11px;width:max-content;max-width:100%}.hero h1{font-size:clamp(28px,3.1vw,45px);line-height:1.35;letter-spacing:-.05em;margin:24px 0 13px;color:var(--color-text)}.hero h1 span{color:var(--color-primary)}.hero-copy p{color:var(--color-text-muted);font-size:15px;line-height:1.8;max-width:700px;margin:0}.hero-actions{display:flex;flex-wrap:wrap;gap:15px;margin-top:30px}.button-primary,.button-light{display:inline-flex;align-items:center;justify-content:center;gap:4px;text-decoration:none;border:0;border-radius:var(--radius-button);padding:13px 26px;font-weight:700;font-size:13px;transition:background .15s,transform .15s}.button-primary{background:var(--color-primary);color:var(--color-on-primary);box-shadow:0 6px 14px #d9834540}.button-primary:not(:disabled):hover{transform:translateY(-1px)}.button-primary:hover,.register-button:hover{background:var(--color-primary-strong)}.button-primary span{margin-left:10px;font-size:18px}.button-light{background:var(--color-card);color:var(--color-primary-strong);border:1px solid var(--color-secondary)}.button-light:hover{background:var(--color-primary-soft)}.hero-visual{position:relative;min-height:380px;background:linear-gradient(135deg,var(--color-secondary),#b9875a);overflow:hidden}.hero-visual:before{content:'';position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,var(--color-secondary-soft) 0%,#f1e8d88c 15%,transparent 45%)}.hero-visual img{position:absolute;width:100%;height:100%;object-fit:cover;object-position:center}.visual-fallback{position:absolute;top:45%;right:20%;font-size:66px;color:#ffffff99;z-index:0}
@@ -186,10 +184,10 @@
 /* ===== ฟอนต์ (อ้างอิงแบบ UI ของเพื่อน): ===== */
 /* - เนื้อหา ข้อความในช่องกรอก คำอธิบาย: Noto Sans Thai ความกว้างปกติ (ไม่บีบแคบ) */
 /* - หัวข้อ ชื่อช่องกรอก (label) ปุ่ม เมนู ตัวหนา: Prompt SemiBold ไม่บีบระยะตัวอักษร */
-body{font-family:var(--font-body);font-stretch:100%}
+body{font-family:var(--font-sans);font-stretch:100%}
 h1,h2,h3,h4,label,strong,.kicker,.brand,.footer-brand,.primary-nav a,.primary-nav button,.login-link,
 .button-primary,.button-light,.register-button,.card-link,.all-link,.status-pill,.room-status,
-.dock-head-text strong,.booking-text strong,.step-label,.faq button{font-family:var(--font-heading);font-weight:600;letter-spacing:normal}
+.dock-head-text strong,.booking-text strong,.step-label,.faq button{font-family:var(--font-sans);font-weight:600;letter-spacing:normal}
 /* ===== ปุ่มเลือกไฟล์ / เวลาและสถานะข้อความแชท ===== */
 .visually-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 .file-picker{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
@@ -214,9 +212,24 @@ h1,h2,h3,h4,label,strong,.kicker,.brand,.footer-brand,.primary-nav a,.primary-na
 .status-steps li:not(.next) button:not(:disabled){cursor:default}
 .status-steps button:focus-visible{outline:none}
 /* Prompt stacks ้ tightly onto ิ at small sizes (เสร็จสิ้น) -> Noto Sans Thai for step labels */
-.status-steps .step-label{font-family:var(--font-body);font-weight:600;font-size:13px;line-height:1.7}
+.status-steps .step-label{font-family:var(--font-sans);font-weight:600;font-size:13px;line-height:1.7}
 
 /* ===== Chat dock: crisp small info icon ===== */
 .dock-icon .info-icon{width:18px;height:18px;display:block}
+
+.pawfect-form-alert {
+  grid-column: 1 / -1;
+  flex: 0 0 100%;
+  padding: 10px 14px;
+  margin-block-end: 8px;
+  border: 1px solid #e6b2ab;
+  border-radius: 12px;
+  background: #fff2ef;
+  color: #982e25;
+  font-size: .875rem;
+}
+.pawfect-form-alert ul { margin: 0; padding-inline-start: 1.25rem; }
+.chat-form:has(> .pawfect-form-alert) { flex-wrap: wrap; }
+[data-pawfect-invalid] { outline: 2px solid #b74436; outline-offset: 2px; scroll-margin-block: 7rem 1rem; }
 /* แถบเลือกหน้าสำหรับทดสอบ (site-header) */
 .workspace-bar{background:#fff;border-bottom:1px solid #eee5dd}.workspace-inner{min-height:60px;display:flex;align-items:center;justify-content:flex-end;gap:14px}.view-side{display:flex;align-items:center;gap:11px;font-size:11px;font-weight:600;color:#71371b}.view-side label{white-space:nowrap}.view-side select{background:#fcf8f6;border:0;border-radius:14px;padding:12px 28px 12px 13px;min-width:235px;color:#3b261b}.view-side select:focus{outline:2px solid #b76c31;outline-offset:2px}

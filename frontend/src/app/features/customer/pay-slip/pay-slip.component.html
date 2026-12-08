@@ -205,7 +205,8 @@
               </span>
             </div>
           </ng-template>
-          <input id="slip-file" type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png" (change)="onFileInput($event)" hidden />
+          <input id="slip-file" type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png"
+            [attr.data-pawfect-error]="slipFile ? null : 'กรุณาแนบไฟล์สลิปการชำระเงิน'" (change)="onFileInput($event)" hidden />
         </div>
         <p class="field-error" *ngIf="slipError">{{ slipError }}</p>
 
