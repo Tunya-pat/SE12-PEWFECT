@@ -12,16 +12,24 @@ import { AccountApi, Preferences, Profile, ProfileInput, Role, SignupRole } from
 import { apiError } from './core/api/api-http';
 import { HelpCenterComponent } from './features/help-center/help-center.component';
 import { CustomerDashboardComponent } from './features/customer-dashboard/customer-dashboard.component';
+import { CustomerDisputeComponent } from './features/customer/disputes/customer-dispute.component';
+import { SiteHeaderComponent } from './shared/site-header/site-header.component';
+import { SiteFooterComponent } from './shared/site-footer/site-footer.component';
+import { ShopPaymentTrackingComponent } from './features/shop/payment-tracking/shop-payment-tracking.component';
+import { ShopPayoutsComponent } from './features/shop/payouts/shop-payouts.component';
+import { ShopDetailsComponent } from './features/shop/details/shop-details.component';
+import { AdminConsoleComponent } from './features/console/admin-console.component';
 
-import { adminPaths, defaultAdminTab, pagePaths, resolvePage, shopDashboardPath, shopRegistrationPaths, View } from './page-paths';
+import { AdminFinanceView, adminAccountTab, adminFinancePaths, adminPaths, defaultAdminTab, pagePaths, resolvePage, shopDashboardPath, shopRegistrationPaths, View } from './page-paths';
 
 const authScreens: readonly View[] = ['choose', 'login', 'register', 'otp', 'googleOtp', 'googleDetails', 'reset', 'newPassword'];
-const protectedViews: readonly View[] = ['myAccount', 'account', 'verify', 'admin'];
+const shopOnlyViews: readonly View[] = ['shopDetails', 'verify', 'shopPayments', 'shopPayouts'];
+const protectedViews: readonly View[] = ['myAccount', 'account', 'customerDispute', 'admin', ...shopOnlyViews];
 const googleErrors: Record<string, string> = {
   expired: 'หมดเวลาหรือเซสชัน Google ไม่ตรงกัน กรุณาเริ่มใหม่',
   cancelled: 'ยกเลิกการเชื่อมต่อ Google แล้ว',
   signup_required: 'กรุณาเลือกประเภทบัญชีแล้วกดสมัครด้วย Google',
-  email_exists: 'อีเมลนี้มีบัญชี Pewfect แล้ว กรุณาเข้าสู่ระบบด้วยวิธีเดิม',
+  email_exists: 'อีเมลนี้มีบัญชี Pawfect แล้ว กรุณาเข้าสู่ระบบด้วยวิธีเดิม',
   blocked: 'บัญชีนี้ไม่สามารถเข้าสู่ระบบด้วย Google ได้',
   unverified_email: 'Google ยังยืนยันอีเมลของบัญชีนี้ไม่ได้',
   database_unavailable: 'ยืนยันกับ Google แล้ว แต่ Backend อ่านหรือบันทึกบัญชีไม่ได้ กรุณาตรวจสอบ MongoDB',
@@ -32,10 +40,12 @@ const googleErrors: Record<string, string> = {
   failed: 'เชื่อมต่อ Google ไม่สำเร็จ กรุณาลองอีกครั้ง'
 };
 
+/** โครงหน้าเว็บ: เมนู + เนื้อหาตาม URL (<router-outlet>) + ส่วนท้าย ดูตาราง URL ที่ app.routes.ts */
 @Component({
-  selector: 'app-root',
+  selector: 'app-account-portal',
   standalone: true,
-  imports: [CommonModule, FormsModule, AdminPagesComponent, AuthFlowComponent, HelpCenterComponent, CustomerDashboardComponent],
+  imports: [CommonModule, FormsModule, AdminPagesComponent, AuthFlowComponent, HelpCenterComponent,
+    CustomerDashboardComponent, CustomerDisputeComponent, SiteHeaderComponent, SiteFooterComponent, ShopPaymentTrackingComponent, ShopPayoutsComponent, ShopDetailsComponent, AdminConsoleComponent],
   templateUrl: './app.component.html',
   styleUrl: './app.component.css'
 })
@@ -58,6 +68,8 @@ export class AppComponent {
   changedPassword = '';
   accountBusy = false;
   adminTab = defaultAdminTab;
+  adminFinanceView: AdminFinanceView | null = null;
+  adminPayoutId = '';
   toast = '';
 
   constructor() {
@@ -106,18 +118,47 @@ export class AppComponent {
   get authView(): AuthScreen | null { return this.view && authScreens.includes(this.view) ? this.view as AuthScreen : null; }
   get signedIn() { return this.profile !== null; }
   get publicView() { return this.view === 'help' || (this.view === 'dashboard' && this.role === 'customer'); }
+  get customerFooterVisible(): boolean {
+    return this.role === 'customer' && (
+      this.view === 'dashboard' || this.view === 'myAccount' || this.view === 'account' ||
+      this.view === 'help' || this.view === 'customerDispute' ||
+      (this.authView !== null && this.signupRole === 'customer')
+    );
+  }
+  get shopFooterVisible(): boolean {
+    if (this.role === 'shop' && this.view !== null) {
+      return this.view === 'dashboard' || this.view === 'account' || this.view === 'help' ||
+        shopOnlyViews.includes(this.view);
+    }
+    return this.role === 'customer' && this.authView !== null && this.signupRole === 'shop';
+  }
+  get workspaceView(): boolean {
+    return this.view === 'admin' || this.view === 'account' ||
+      (this.role === 'shop' && (this.view === 'dashboard' || this.view === 'verify' || this.view === 'shopDetails'));
+  }
   get name() { return this.profile?.fullName ?? ''; }
   get email() { return this.profile?.email ?? ''; }
   get phone() { return this.profile?.phone ?? ''; }
 
   readonly adminIcons = adminIcons;
   readonly adminGroups = adminGroups;
+  readonly adminAccountTab = adminAccountTab;
+  readonly adminPermissions = [
+    { title: 'อนุมัติร้านค้าและจัดการบัญชีผู้ใช้', detail: 'ตรวจสอบเอกสาร อนุมัติ และระงับบัญชี' },
+    { title: 'ข้อพิพาทและรายงานเหตุสัตว์เลี้ยง', detail: 'พิจารณาข้อพิพาทและติดตามเหตุการณ์' },
+    { title: 'Audit Logs และตั้งค่าระบบ', detail: 'ดูประวัติการดำเนินการและตั้งค่านโยบาย' },
+    { title: 'ประกาศส่วนกลางและ FAQ', detail: 'เผยแพร่ประกาศและปรับปรุงคำถามที่พบบ่อย' }
+  ];
+  readonly adminCaseTabs = ['จัดการข้อพิพาท', 'รายงานเหตุการณ์สัตว์เลี้ยง'] as const;
   readonly customerHistory = customerHistory;
   readonly shopHistory = shopHistory;
   readonly verificationDocuments = verificationDocumentPreviews.map(document => ({ ...document }));
   verificationSubmitted = false;
 
-  get adminHeading(): string { return adminHeadings[this.adminTab] ?? this.adminTab; }
+  get activeAdminMenu(): string {
+    return this.adminTab === this.adminCaseTabs[1] ? this.adminCaseTabs[0] : this.adminTab;
+  }
+  get adminHeading(): string { return adminHeadings[this.activeAdminMenu] ?? this.activeAdminMenu; }
   get adminSubtitle(): string { return adminSubtitles[this.adminTab] ?? ''; }
 
   openAccountSection(id: string): void {
@@ -147,6 +188,10 @@ export class AppComponent {
     if (path) this.showPath(path);
   }
 
+  openAdminFinance(target: { view: AdminFinanceView; payoutId?: string }): void {
+    this.showPath(adminFinancePaths[target.view], false, target.payoutId);
+  }
+
   go(view: View): void {
     if (view === 'login') this.returnToHelp = this.view === 'help';
     if (view === 'dashboard') return this.showPath(this.dashboardPath);
@@ -167,41 +212,54 @@ export class AppComponent {
 
   private syncLocation(): void {
     const path = window.location.pathname.replace(/\/+$/, '') || '/';
-    this.showPath(path, true);
+    this.showPath(path, true, new URLSearchParams(window.location.search).get('payoutId') ?? undefined);
   }
 
-  private showPath(requestedPath: string, replace = false): void {
+  private showPath(requestedPath: string, replace = false, payoutId?: string): void {
     const destination = resolvePage(requestedPath);
     const requiresAccount = requestedPath === shopDashboardPath || (destination && protectedViews.includes(destination));
     let path = destination ? requestedPath : this.dashboardPath;
     if (requiresAccount && !this.profile) {
       if (this.sessionStatus !== 'ready') {
-        this.updateLocation(path, replace);
+        this.updateLocation(payoutId && (path === adminFinancePaths.record || path === adminFinancePaths.history)
+          ? path + '?' + new URLSearchParams({ payoutId })
+          : path, replace);
         this.view = null;
         return;
       }
       this.afterLoginPath = requestedPath;
       path = pagePaths.login;
     } else if (destination === 'dashboard' || (destination === 'admin' && this.role !== 'admin') ||
-        (destination === 'verify' && this.role !== 'shop')) {
+        (destination === 'customerDispute' && this.role !== 'customer') ||
+        (destination && shopOnlyViews.includes(destination) && this.role !== 'shop')) {
       path = this.dashboardPath;
+    } else if (this.role === 'admin' && (destination === 'account' || destination === 'myAccount')) {
+      path = adminPaths[adminAccountTab];
     } else if (destination === 'myAccount' && this.role !== 'customer') {
       path = pagePaths.account;
     }
 
     const view = resolvePage(path)!;
-    const changed = this.updateLocation(path, replace) || view !== this.view;
+    const financeView = (Object.keys(adminFinancePaths) as AdminFinanceView[]).find(key => adminFinancePaths[key] === path);
+    const selectedId = financeView === 'record' || financeView === 'history' ? payoutId ?? '' : '';
+    const url = selectedId ? path + '?' + new URLSearchParams({ payoutId: selectedId }) : path;
+    const changed = this.updateLocation(url, replace) || view !== this.view;
+    this.adminFinanceView = financeView ?? null;
+    this.adminPayoutId = selectedId;
     if (!authScreens.includes(view)) {
       this.afterLoginPath = undefined;
       this.returnToHelp = false;
     }
+    const wasAdminAccount = this.view === 'admin' && this.adminTab === adminAccountTab;
     if (view === 'admin') {
-      this.adminTab = Object.keys(adminPaths).find(tab => adminPaths[tab] === path) ?? defaultAdminTab;
+      const tabPath = financeView === 'record' || financeView === 'history' ? adminFinancePaths.prepare : path;
+      this.adminTab = Object.keys(adminPaths).find(tab => adminPaths[tab] === tabPath) ?? defaultAdminTab;
     }
     if (view === 'register' || view === 'otp') {
       this.signupRole = path === shopRegistrationPaths[view] ? 'shop' : 'customer';
     }
-    if (view === 'account' && this.profile && this.view !== 'account') {
+    if (this.profile && ((view === 'account' && this.view !== 'account') ||
+      (view === 'admin' && this.adminTab === adminAccountTab && !wasAdminAccount))) {
       this.applyProfile(this.profile);
       this.currentPassword = this.changedPassword = '';
     }
@@ -213,7 +271,7 @@ export class AppComponent {
   }
 
   private updateLocation(path: string, replace: boolean): boolean {
-    if (window.location.pathname === path && !window.location.search) return false;
+    if (window.location.pathname + window.location.search === path) return false;
     if (replace) this.location.replaceState(path);
     else this.location.go(path);
     return true;
@@ -237,8 +295,10 @@ export class AppComponent {
   completeLogin(profile: Profile, replace = false): void {
     this.applyProfile(profile);
     this.adminTab = defaultAdminTab;
-    const landing = this.afterLoginPath ?? (this.returnToHelp ? pagePaths.help :
-      profile.role === 'customer' ? pagePaths.myAccount : this.dashboardPath);
+    const landing = profile.role === 'admin'
+      ? pagePaths.admin
+      : this.afterLoginPath ?? (this.returnToHelp ? pagePaths.help :
+        profile.role === 'customer' ? pagePaths.myAccount : this.dashboardPath);
     this.afterLoginPath = undefined;
     this.returnToHelp = false;
     this.showPath(landing, replace);
@@ -260,8 +320,9 @@ export class AppComponent {
   }
 
   changePassword(): void {
-    if (!this.currentPassword || this.changedPassword.length < 8) {
-      return this.notice('กรุณากรอกรหัสผ่านปัจจุบันและรหัสผ่านใหม่อย่างน้อย 8 ตัวอักษร');
+    const minLength = this.role === 'admin' ? 10 : 8;
+    if (!this.currentPassword || this.changedPassword.length < minLength) {
+      return this.notice(`กรุณากรอกรหัสผ่านปัจจุบันและรหัสผ่านใหม่อย่างน้อย ${minLength} ตัวอักษร`);
     }
     this.performAccountAction(this.accounts.changePassword(this.currentPassword, this.changedPassword), () => {
       this.currentPassword = this.changedPassword = '';

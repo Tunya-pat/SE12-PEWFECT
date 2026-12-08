@@ -40,7 +40,7 @@
         <button type="button" class="subtle" [disabled]="loadingMessages" (click)="loadMessages()">โหลดข้อความล่าสุด</button>
         <form *ngIf="internal || ticket.status !== 'RESOLVED'" (ngSubmit)="send()">
           <label>{{ internal ? 'บันทึกภายใน' : 'ข้อความตอบกลับ' }}<textarea name="reply" [(ngModel)]="reply" rows="3" maxlength="4000" required></textarea></label>
-          <div class="button-row"><button class="action" [disabled]="saving || loadingMessages || !reply.trim()">{{ internal ? 'บันทึกข้อความ' : 'ส่งข้อความตอบกลับ' }}</button></div>
+        <div class="button-row"><button class="action" [disabled]="saving || loadingMessages">{{ internal ? 'บันทึกข้อความ' : 'ส่งข้อความตอบกลับ' }}</button></div>
         </form>
       </section>
     </div>

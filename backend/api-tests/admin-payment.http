@@ -1,0 +1,173 @@
+### ทดสอบ API ผู้ดูแลระบบ: ตรวจสอบการชำระเงิน (S5 ขั้นที่ 5)
+### ใช้กับ VS Code extension "REST Client" — ทำตามลำดับ
+### ⚠️ ถ้าเคยทดสอบ payment.http ไปแล้ว ให้ลบ collection payments, slip_references, fs.files, fs.chunks ใน Compass ก่อน
+###    (การจองที่มีสลิปรอตรวจอยู่แล้วจะส่งสลิปใหม่ไม่ได้)
+
+@baseUrl = http://localhost:8080/api
+
+############ เตรียมข้อมูล: ลูกค้าส่งสลิปที่ตรวจอัตโนมัติไม่ได้ ############
+
+### 0a) 0838 ส่งสลิปที่อ่านไม่ได้ → 201 PENDING_REVIEW
+# @name unreadable
+POST {{baseUrl}}/bookings/PWF-2569-0838/payments
+X-Mock-User: CUS-001
+Content-Type: multipart/form-data; boundary=----PawfectBoundary
+
+------PawfectBoundary
+Content-Disposition: form-data; name="paymentType"
+
+DEPOSIT
+------PawfectBoundary
+Content-Disposition: form-data; name="slip"; filename="slip-unreadable.png"
+Content-Type: image/png
+
+< ./slip-unreadable.png
+------PawfectBoundary--
+
+### 0b) 0835 ส่งตอนบริการตรวจสลิปล่ม → 201 PENDING_REVIEW
+# @name serviceDown
+POST {{baseUrl}}/bookings/PWF-2569-0835/payments
+X-Mock-User: CUS-001
+Content-Type: multipart/form-data; boundary=----PawfectBoundary
+
+------PawfectBoundary
+Content-Disposition: form-data; name="paymentType"
+
+FULL
+------PawfectBoundary
+Content-Disposition: form-data; name="slip"; filename="slip-error.png"
+Content-Type: image/png
+
+< ./slip-error.png
+------PawfectBoundary--
+
+### 0c) 0843 สลิปถูกต้อง → 201 CONFIRMED (ระบบยืนยันเอง)
+# @name autoOk
+POST {{baseUrl}}/bookings/PWF-2569-0843/payments
+X-Mock-User: CUS-002
+Content-Type: multipart/form-data; boundary=----PawfectBoundary
+
+------PawfectBoundary
+Content-Disposition: form-data; name="paymentType"
+
+DEPOSIT
+------PawfectBoundary
+Content-Disposition: form-data; name="slip"; filename="slip-ok-1.png"
+Content-Type: image/png
+
+< ./slip-ok-1.png
+------PawfectBoundary--
+
+
+############ ดูรายการ ############
+
+### 1) การ์ดสรุป (pendingReview, problems, reviewedToday, confirmedByAdminToday) → 200
+GET {{baseUrl}}/admin/payments/stats
+X-Mock-User: ADM-001
+
+### 2) รายการรอตรวจ → 200 (0835, 0838)
+GET {{baseUrl}}/admin/payments?status=PENDING_REVIEW
+X-Mock-User: ADM-001
+
+### 3) ค้นหาจากชื่อลูกค้า → 200 (0843)
+GET {{baseUrl}}/admin/payments?q=มานพ
+X-Mock-User: ADM-001
+
+### 4) กรองตามประเภท + แบ่งหน้า → 200
+GET {{baseUrl}}/admin/payments?type=DEPOSIT&page=0&size=10
+X-Mock-User: ADM-001
+
+### 5) รายละเอียด 0838 (มีผลตรวจสลิปครบ, canDecide = true) → 200
+GET {{baseUrl}}/admin/payments/{{unreadable.response.body.$.paymentId}}
+X-Mock-User: ADM-001
+
+### 6) เปิดรูปสลิป (admin ดูได้) → 200
+GET http://localhost:8080{{unreadable.response.body.$.proofs[0].slipUrl}}
+X-Mock-User: ADM-001
+
+
+############ ตัดสิน ############
+
+### 7) ยืนยันโดยไม่ใส่หลักฐาน → 400 (fieldErrors.evidence)
+POST {{baseUrl}}/admin/payments/{{unreadable.response.body.$.paymentId}}/confirm
+X-Mock-User: ADM-001
+Content-Type: application/json
+
+{
+  "evidence": ""
+}
+
+### 8) ยืนยัน 0838 → 200 CONFIRMED, confirmationSource ADMIN
+POST {{baseUrl}}/admin/payments/{{unreadable.response.body.$.paymentId}}/confirm
+X-Mock-User: ADM-001
+Content-Type: application/json
+
+{
+  "evidence": "Statement KBank 07/12/2569 10:15 ref 0012345",
+  "notes": "ตรวจยอดกับ statement แล้วตรงกัน"
+}
+
+### 9) ยืนยันซ้ำ → 409 NOT_AWAITING_REVIEW
+POST {{baseUrl}}/admin/payments/{{unreadable.response.body.$.paymentId}}/confirm
+X-Mock-User: ADM-001
+Content-Type: application/json
+
+{
+  "evidence": "ref"
+}
+
+### 10) ปฏิเสธโดยเหตุผลสั้นเกิน → 400 (fieldErrors.reason)
+POST {{baseUrl}}/admin/payments/{{serviceDown.response.body.$.paymentId}}/reject
+X-Mock-User: ADM-001
+Content-Type: application/json
+
+{
+  "reason": "no"
+}
+
+### 11) ปฏิเสธ 0835 → 200 REJECTED (ลูกค้าส่งสลิปใหม่ได้)
+POST {{baseUrl}}/admin/payments/{{serviceDown.response.body.$.paymentId}}/reject
+X-Mock-User: ADM-001
+Content-Type: application/json
+
+{
+  "reason": "ไม่พบยอดเงินเข้าใน statement ของวันที่ระบุ กรุณาส่งสลิปที่ถูกต้อง",
+  "notes": "เช็ก statement 07/12 ทั้งวันแล้ว"
+}
+
+### 12) ลูกค้าเห็นเหตุผลที่ถูกปฏิเสธ (proofs[0].rejectionReason) → 200
+GET {{baseUrl}}/bookings/PWF-2569-0835/payments
+X-Mock-User: CUS-001
+
+### 13) ยืนยันรายการที่ระบบยืนยันเองไปแล้ว → 409
+POST {{baseUrl}}/admin/payments/{{autoOk.response.body.$.paymentId}}/confirm
+X-Mock-User: ADM-001
+Content-Type: application/json
+
+{
+  "evidence": "ref"
+}
+
+
+############ สิทธิ์ ############
+
+### 14) Owner ดูรายการได้ → 200
+GET {{baseUrl}}/admin/payments
+X-Mock-User: OWN-001
+
+### 15) Owner ยืนยันไม่ได้ (เฉพาะ Admin) → 403
+POST {{baseUrl}}/admin/payments/{{serviceDown.response.body.$.paymentId}}/confirm
+X-Mock-User: OWN-001
+Content-Type: application/json
+
+{
+  "evidence": "ref"
+}
+
+### 16) ร้านค้าเข้าหน้า admin → 403
+GET {{baseUrl}}/admin/payments
+X-Mock-User: SHOPREP-01
+
+### 17) ลูกค้าเข้าหน้า admin → 403
+GET {{baseUrl}}/admin/payments
+X-Mock-User: CUS-001

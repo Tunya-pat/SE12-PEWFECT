@@ -1,0 +1,8 @@
+<div class="media-viewer" role="dialog" aria-modal="true" aria-label="ดูรูปภาพ" (click)="close.emit()">
+  <button class="media-viewer-close" type="button" (click)="close.emit()" aria-label="ปิด">×</button>
+  <figure (click)="$event.stopPropagation()">
+    <video *ngIf="isVideo(url); else photo" [src]="url" controls autoplay></video>
+    <ng-template #photo><img [src]="url" [alt]="caption || 'รูปภาพ'" /></ng-template>
+    <figcaption *ngIf="caption">{{ caption }}</figcaption>
+  </figure>
+</div>

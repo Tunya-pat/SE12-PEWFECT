@@ -1,0 +1,55 @@
+<header class="site-header">
+  <div class="topbar page-width">
+    <a class="brand" [href]="shopPage ? '/shop/dashboard' : '/'" aria-label="หน้าแรก Pawfect">
+      <img width="28" height="28" [src]="shopPage ? 'assets/auth/store.svg' : 'assets/auth/paw.svg'" alt=""> Pawfect
+    </a>
+    @if (shopPage) {
+      <nav class="primary-nav" aria-label="เมนูร้านค้า">
+        @for (item of shopServiceMenu; track item.label) {
+          @if (item.kind === 'route') {
+            <a [routerLink]="item.path" routerLinkActive="active" ariaCurrentWhenActive="page">{{ item.label }}</a>
+          } @else if (item.kind === 'destination') {
+            <button type="button" [class.active]="shopPage === item.destination" [attr.aria-current]="shopPage === item.destination ? 'page' : null" (click)="shopNavigate.emit(item.destination)">{{ item.label }}</button>
+          } @else {
+            <button type="button" (click)="notify.emit(item.message)">{{ item.label }}</button>
+          }
+        }
+        <button type="button" [class.active]="shopPage === shopHelpLink.destination" [attr.aria-current]="shopPage === shopHelpLink.destination ? 'page' : null" (click)="shopNavigate.emit(shopHelpLink.destination)">{{ shopHelpLink.label }}</button>
+      </nav>
+      <div class="shop-header-actions">
+        <button class="notification-button" type="button" aria-label="การแจ้งเตือน" (click)="notify.emit('ยังไม่มีการแจ้งเตือนใหม่')">
+          <img width="20" height="20" src="assets/figma-dashboard/imgContainer1.svg" alt="">
+        </button>
+        @if (shopPage === 'verify') {
+          <button class="login-link" type="button" aria-current="page" (click)="shopNavigate.emit('verify')">ยืนยันร้านค้า</button>
+        }
+        <button class="login-link" type="button" [attr.aria-current]="shopPage === shopAccountLink.destination ? 'page' : null" (click)="shopNavigate.emit(shopAccountLink.destination)">{{ shopAccountLink.label }}</button>
+      </div>
+    } @else {
+      <nav class="primary-nav" aria-label="เมนูหลักลูกค้า">
+        @for (item of customerServiceMenu; track item.label) {
+          @if (item.kind === 'unavailable') {
+            <button class="unavailable" type="button" disabled>{{ item.label }}</button>
+          } @else if (item.kind === 'route') {
+            <a [routerLink]="item.path" routerLinkActive="active" ariaCurrentWhenActive="page">{{ item.label }}</a>
+          } @else {
+            <a [href]="item.path" [class.active]="homeActive && item.path === '/'" [attr.aria-current]="homeActive && item.path === '/' ? 'page' : null">{{ item.label }}</a>
+          }
+        }
+        <a [href]="customerHelpLink.path" [class.active]="helpActive" [attr.aria-current]="helpActive ? 'page' : null">{{ customerHelpLink.label }}</a>
+      </nav>
+      <a class="login-link" [href]="customerAccountLink.path">{{ customerAccountLink.label }}</a>
+    }
+  </div>
+</header>
+@if (showDemoLinks) {
+  <div class="workspace-bar">
+    <nav class="page-width workspace-inner" aria-label="บทบาทในเดโม">
+      <strong>โหมดเดโม</strong>
+      <a routerLink="/demo/admin">ผู้ดูแลการเงิน</a>
+      <a routerLink="/demo/owner">เจ้าของแพลตฟอร์ม</a>
+      <a routerLink="/demo/shop">ร้านค้า</a>
+      <a routerLink="/shop/tracking">คิวสัตว์เลี้ยงสำหรับพนักงาน</a>
+    </nav>
+  </div>
+}

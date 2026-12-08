@@ -1,0 +1,700 @@
+{
+  "info": {
+    "name": "Pawfect S5 — Fee Policy & Payout Schedule",
+    "description": "ผู้ใช้จำลอง (header X-Mock-User): OWN-001 = Owner, ADM-001 = Admin, SHOPREP-01 = ร้านค้า, CUS-001 = ลูกค้า",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "นโยบายค่าธรรมเนียม",
+      "item": [
+        {
+          "name": "1) ดูประวัตินโยบายทั้งหมด (Owner)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Mock-User",
+                "value": "OWN-001"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/fee-policies",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "fee-policies"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2) นโยบายที่มีผลวันนี้ (ควรเป็น 8.50)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Mock-User",
+                "value": "ADM-001"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/fee-policies/current",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "fee-policies",
+                "current"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"feeRate = 8.5\", () => pm.expect(pm.response.json().feeRate).to.eql(8.5));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "3) นโยบาย ณ วันที่ในอดีต (ควรเป็น 10.00)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Mock-User",
+                "value": "ADM-001"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/fee-policies/current?date=2026-10-15",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "fee-policies",
+                "current"
+              ],
+              "query": [
+                {
+                  "key": "date",
+                  "value": "2026-10-15"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"feeRate = 10\", () => pm.expect(pm.response.json().feeRate).to.eql(10));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "4) สร้างนโยบายใหม่ (Owner) → SCHEDULED",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Mock-User",
+                "value": "OWN-001"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/fee-policies",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "fee-policies"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"feeRate\": 9.25,\n  \"effectiveDate\": \"2027-01-01\",\n  \"note\": \"ทดสอบนโยบายใหม่\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 201\", () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.collectionVariables.set(\"feePolicyId\", body.feePolicyId);",
+                  "pm.test(\"state = SCHEDULED\", () => pm.expect(body.state).to.eql(\"SCHEDULED\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "5) ยกเลิกนโยบายที่เพิ่งสร้าง (รันข้อ 4 ก่อน)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Mock-User",
+                "value": "OWN-001"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/fee-policies/{{feePolicyId}}/cancel",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "fee-policies",
+                "{{feePolicyId}}",
+                "cancel"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"state = CANCELLED\", () => pm.expect(pm.response.json().state).to.eql(\"CANCELLED\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "6) ยกเลิกซ้ำ → 409",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Mock-User",
+                "value": "OWN-001"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/fee-policies/{{feePolicyId}}/cancel",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "fee-policies",
+                "{{feePolicyId}}",
+                "cancel"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 409\", () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "กรณีที่ต้อง error",
+      "item": [
+        {
+          "name": "7) ไม่ได้ login → 401",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/fee-policies",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "fee-policies"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "8) ร้านค้าดูประวัตินโยบาย → 403",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Mock-User",
+                "value": "SHOPREP-01"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/fee-policies",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "fee-policies"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "9) Admin สร้างนโยบาย → 403",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Mock-User",
+                "value": "ADM-001"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/fee-policies",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "fee-policies"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"feeRate\": 9,\n  \"effectiveDate\": \"2027-01-01\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "10) วันที่มีผลย้อนหลัง → 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Mock-User",
+                "value": "OWN-001"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/fee-policies",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "fee-policies"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"feeRate\": 9,\n  \"effectiveDate\": \"2026-01-01\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "11) อัตราเกิน 30% → 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Mock-User",
+                "value": "OWN-001"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/fee-policies",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "fee-policies"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"feeRate\": 35,\n  \"effectiveDate\": \"2027-01-01\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "12) ไม่ส่งข้อมูลที่จำเป็น → 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Mock-User",
+                "value": "OWN-001"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/fee-policies",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "fee-policies"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "รอบการจ่ายเงิน",
+      "item": [
+        {
+          "name": "13) รอบที่ใช้อยู่ (ร้านค้าดูได้)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Mock-User",
+                "value": "SHOPREP-01"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/payout-schedules/active",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "payout-schedules",
+                "active"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "14) เปลี่ยนเป็นรายเดือน (Owner)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-Mock-User",
+                "value": "OWN-001"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/payout-schedules/active",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "payout-schedules",
+                "active"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"frequency\": \"MONTHLY\",\n  \"payoutDay\": -1,\n  \"payoutTime\": \"10:00\",\n  \"note\": \"ทดลองรอบสิ้นเดือน\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "15) เปลี่ยนกลับเป็นรายสัปดาห์",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-Mock-User",
+                "value": "OWN-001"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/payout-schedules/active",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "payout-schedules",
+                "active"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"frequency\": \"WEEKLY\",\n  \"payoutDay\": 5,\n  \"payoutTime\": \"14:00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "16) ประวัติรอบจ่ายเงิน",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Mock-User",
+                "value": "OWN-001"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/payout-schedules",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "payout-schedules"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"active มีแค่ 1 รอบ\", () => pm.expect(pm.response.json().filter(s => s.isActive).length).to.eql(1));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "17) ความถี่ที่ไม่มีในระบบ → 400",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-Mock-User",
+                "value": "OWN-001"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/payout-schedules/active",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "payout-schedules",
+                "active"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"frequency\": \"YEARLY\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080/api"
+    },
+    {
+      "key": "feePolicyId",
+      "value": ""
+    }
+  ]
+}

@@ -20,7 +20,7 @@
     <p *ngIf="account.reason">เหตุผลล่าสุด · {{ account.reason }}</p>
     <form *ngIf="canChangeStatus" (ngSubmit)="changeStatus()">
       <label>เหตุผลในการเปลี่ยนสถานะ<textarea name="reason" [(ngModel)]="reason" rows="3" maxlength="500" required></textarea></label>
-      <button class="action" [disabled]="busy || !reason.trim()">{{ account.status?.toUpperCase() === 'ACTIVE' ? 'ระงับบัญชี' : 'คืนสิทธิ์บัญชี' }}</button>
+        <button class="action" [disabled]="busy">{{ account.status?.toUpperCase() === 'ACTIVE' ? 'ระงับบัญชี' : 'คืนสิทธิ์บัญชี' }}</button>
     </form>
   </section>
 </div>

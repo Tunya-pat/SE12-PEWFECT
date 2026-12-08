@@ -1,24 +1,5 @@
 <div class="customer-home">
-  <header class="customer-header">
-    <div class="header-inner">
-      <div class="header-left">
-        <button class="logo" type="button" (click)="selectCategory('all')"><span class="logo-mark"><img src="assets/figma-dashboard/brand.svg" alt=""></span><strong>Pewfect</strong></button>
-        <nav class="primary-nav" aria-label="เมนูหลักลูกค้า">
-          <button class="current" type="button" (click)="selectCategory('all')">หน้าแรก</button>
-          <button type="button" (click)="search()">ค้นหาร้านค้า</button>
-          <button type="button" (click)="previewNotice()">จองคิว</button>
-          <button type="button" (click)="previewNotice()">ไดอารี &amp; แชท</button>
-          <button type="button" (click)="previewNotice()">สินค้า</button>
-          <button type="button" (click)="previewNotice()">โปรโมชั่น</button>
-          <button type="button" (click)="navigate.emit('help')">สอบถาม &amp; รายงาน</button>
-        </nav>
-      </div>
-      <div class="header-actions">
-        <button class="notification-button" type="button" aria-label="การแจ้งเตือน" (click)="notify.emit('ยังไม่มีการแจ้งเตือนใหม่')"><img src="assets/figma-dashboard/imgContainer1.svg" alt=""><span></span></button>
-        <button *ngIf="sessionReady" class="sign-in" type="button" (click)="navigate.emit(signedIn ? 'myAccount' : 'login')">{{ signedIn ? 'บัญชีของฉัน' : 'เข้าสู่ระบบ / สมัครสมาชิก' }}</button>
-      </div>
-    </div>
-  </header>
+  <app-site-header [homeActive]="true" />
 
   <main class="customer-main">
     <section class="hero">
@@ -31,12 +12,16 @@
           <label class="service-select"><img src="assets/figma-dashboard/imgContainer3.svg" alt=""><select name="service" [(ngModel)]="service" aria-label="ประเภทบริการ"><option value="all">บริการทั้งหมด</option><option value="grooming">อาบน้ำ-ตัดขน</option><option value="boarding">ฝากเลี้ยง / โรงแรม</option></select><img class="select-arrow" src="assets/figma-dashboard/imgImage.svg" alt=""></label>
           <button type="submit">ค้นหาร้านเลย</button>
         </form>
+        <div class="home-actions">
+          <a class="button-primary" routerLink="/booking">จองบริการ</a>
+          <a class="button-light" href="/register/shop">สมัครเป็นพาร์ทเนอร์ร้านค้า</a>
+        </div>
       </div>
       <div class="hero-images"><div class="hero-image first"><span>บริการสุนัขทุกสายพันธุ์</span></div><div class="hero-image second"><span>ห้องแมวแยกเป็นสัดส่วน</span></div></div>
     </section>
 
-    <section class="service-section" aria-labelledby="services-title">
-      <div class="section-heading"><h2 id="services-title">เลือกบริการที่เหมาะกับสัตว์เลี้ยงของคุณ</h2><button class="plain-link" type="button" (click)="selectCategory('all')">ดูบริการทั้งหมด →</button></div>
+    <section id="pet-services" class="service-section" aria-labelledby="services-title">
+      <div class="section-heading"><h2 id="services-title">เลือกบริการที่เหมาะกับสัตว์เลี้ยงของคุณ</h2><a class="plain-link" routerLink="/services">ดูบริการทั้งหมด →</a></div>
       <div class="service-grid">
         <button type="button" class="service-card" (click)="selectCategory('grooming')"><span class="service-icon orange"><img src="assets/figma-dashboard/imgContainer4.svg" alt=""></span><span><strong>อาบน้ำ-ตัดขน</strong><small>ค้นหาร้านอาบน้ำและตัดขน</small></span></button>
         <button type="button" class="service-card" (click)="selectCategory('boarding')"><span class="service-icon sand"><img src="assets/figma-dashboard/imgContainer5.svg" alt=""></span><span><strong>ฝากเลี้ยง / โรงแรม</strong><small>ค้นหาร้านรับฝากเลี้ยง</small></span></button>
@@ -70,5 +55,4 @@
     </section>
   </main>
 
-  <footer class="customer-footer"><span>© 2026 Pewfect — แพลตฟอร์มดูแลสัตว์เลี้ยงครบวงจร</span><div><button type="button" (click)="navigate.emit('help')">สอบถาม &amp; รายงานปัญหา</button><button type="button" (click)="previewNotice()">รีวิวจากลูกค้า</button><button *ngIf="sessionReady" type="button" (click)="navigate.emit(signedIn ? 'account' : 'login')">ตั้งค่าบัญชี &amp; PDPA</button></div></footer>
 </div>

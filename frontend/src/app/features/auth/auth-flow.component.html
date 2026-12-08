@@ -1,7 +1,7 @@
 <main class="auth-screen">
     <section class="choose-card" *ngIf="view === 'choose'">
       <header class="choose-head">
-        <button class="brand" type="button" (click)="homeRequested.emit()"><span class="brand-paw"><img src="assets/auth/paw.svg" alt=""></span><strong>Pewfect</strong></button>
+        <button class="brand" type="button" (click)="homeRequested.emit()"><span class="brand-paw"><img src="assets/auth/paw.svg" alt=""></span><strong>Pawfect</strong></button>
         <h1>เลือกประเภทบัญชีของคุณ</h1>
       </header>
       <div class="role-grid">
@@ -34,8 +34,8 @@
 
     <section class="auth-card" [class.register-card]="view === 'register' || view === 'googleDetails'" [class.otp-card]="otpView" [class.recovery-card]="view === 'reset' || view === 'newPassword'" *ngIf="view !== 'choose' && view !== 'login'">
       <aside class="auth-aside">
-        <button class="brand" (click)="go('choose')"><span class="brand-paw"><img src="assets/auth/paw.svg" alt=""></span><strong>Pewfect</strong></button>
-        <h1>{{ view === 'register' ? 'สร้างบัญชีใหม่กับ Pewfect' : otpView ? 'ยืนยันตัวตนด้วยรหัส OTP' : view === 'googleDetails' ? 'สร้างบัญชี Pewfect ของคุณ' : view === 'newPassword' ? 'ตั้งรหัสผ่านใหม่' : 'กู้คืนและตั้งรหัสผ่านใหม่' }}</h1>
+        <button class="brand" (click)="go('choose')"><span class="brand-paw"><img src="assets/auth/paw.svg" alt=""></span><strong>Pawfect</strong></button>
+        <h1>{{ view === 'register' ? 'สร้างบัญชีใหม่กับ Pawfect' : otpView ? 'ยืนยันตัวตนด้วยรหัส OTP' : view === 'googleDetails' ? 'สร้างบัญชี Pawfect ของคุณ' : view === 'newPassword' ? 'ตั้งรหัสผ่านใหม่' : 'กู้คืนและตั้งรหัสผ่านใหม่' }}</h1>
         <div class="aside-points" [ngSwitch]="view">
           <ol class="register-steps" *ngSwitchCase="'register'"><li>เลือกประเภทบัญชีและกรอกข้อมูล</li><li>ยืนยันตัวตนผ่านรหัส OTP 6 หลัก</li><li>เริ่มใช้งานหรือยื่นเอกสารเปิดร้านค้า</li></ol>
           <ng-container *ngSwitchCase="'reset'"><span><i><img src="assets/auth/lock.svg" alt=""></i>ส่งรหัสรีเซ็ตไปยังอีเมลของบัญชี</span><span><i><img src="assets/auth/lock.svg" alt=""></i>ยกเลิกโทเคนทันทีหลังตั้งรหัสผ่านใหม่สำเร็จ</span></ng-container>
@@ -50,13 +50,6 @@
             <div><button class="back-link" type="button" (click)="go('choose')"><img src="assets/auth/back.svg" alt=""> เปลี่ยนประเภทผู้ใช้งาน</button><h2>สมัครสมาชิก</h2></div>
             <button class="tiny-pill" type="button" (click)="go('login')">เข้าสู่ระบบ</button>
           </div>
-          <div class="consent">
-            <label><input [(ngModel)]="consent" type="checkbox"> ข้าพเจ้ายอมรับ <u>ข้อตกลงการใช้งานและนโยบาย PDPA (v2.4)</u> *</label>
-            <label><input [(ngModel)]="marketingConsent" type="checkbox"> ยินยอมรับข่าวสารโปรโมชั่นและสิทธิพิเศษ (ทางเลือก)</label>
-          </div>
-          <div class="social-row">
-            <button class="outline-pill" type="button" [disabled]="busy()" (click)="startGoogle(true)"><img src="assets/auth/google.svg" alt=""> สมัครด้วย Google</button>
-          </div>
           <h3>สมัครด้วยอีเมล</h3>
           <form (ngSubmit)="register()">
             <div class="form-row">
@@ -66,6 +59,15 @@
             <div class="form-row">
               <label>อีเมล *<input name="email" [(ngModel)]="email" type="email" placeholder="you@pewfect.th" required></label>
               <label>รหัสผ่าน (8+ ตัวอักษร) *<input name="password" [(ngModel)]="password" type="password" minlength="8" required></label>
+            </div>
+            <div>
+              <div class="consent">
+                <label><input name="consent" [(ngModel)]="consent" type="checkbox" required> ข้าพเจ้ายอมรับ <u>ข้อตกลงการใช้งานและนโยบาย PDPA (v2.4)</u> *</label>
+                <label><input name="marketingConsent" [(ngModel)]="marketingConsent" type="checkbox"> ยินยอมรับข่าวสารโปรโมชั่นและสิทธิพิเศษ (ทางเลือก)</label>
+              </div>
+              <div class="social-row">
+                <button class="outline-pill" type="button" [disabled]="busy()" (click)="startGoogle(true)"><img src="assets/auth/google.svg" alt=""> สมัครด้วย Google</button>
+              </div>
             </div>
             <button class="pill primary full" [disabled]="busy()">สมัครสมาชิกและส่งรหัส OTP <img src="assets/auth/next.svg" alt=""></button>
           </form>
@@ -98,7 +100,7 @@
               <label>ตั้งรหัสผ่าน *<input type="password" name="password" [(ngModel)]="password" autocomplete="new-password" minlength="8" maxlength="128" required></label>
               <label>ยืนยันรหัสผ่าน *<input type="password" name="confirmPassword" [(ngModel)]="confirmPassword" autocomplete="new-password" minlength="8" maxlength="128" required></label>
             </div>
-            <button class="pill primary full" [disabled]="busy()">สร้างบัญชี Pewfect</button>
+            <button class="pill primary full" [disabled]="busy()">สร้างบัญชี Pawfect</button>
           </form>
         </ng-container>
         <ng-container *ngIf="otpView && (view !== 'googleOtp' || googleSignup())">
@@ -111,7 +113,7 @@
           </div>
           <form class="otp-entry" (ngSubmit)="verifyOtp()">
             <div class="otp-boxes">
-              <input type="text" name="otp" aria-label="รหัส OTP 6 หลัก" [(ngModel)]="otp" autocomplete="one-time-code" maxlength="6" inputmode="numeric" pattern="[0-9]{6}">
+              <input type="text" name="otp" aria-label="รหัส OTP 6 หลัก" [(ngModel)]="otp" autocomplete="one-time-code" maxlength="6" inputmode="numeric" pattern="[0-9]{6}" required>
               <span *ngFor="let index of otpPositions" [class.current]="index === otp.length" aria-hidden="true">{{ otp[index] || '–' }}</span>
             </div>
             <div class="form-row slim otp-actions">
@@ -130,8 +132,8 @@
         </ng-container>
         <ng-container *ngIf="view === 'reset'">
           <div class="form-title"><h2>ยืนยันตัวตนเพื่อรีเซ็ตรหัสผ่าน</h2></div>
-          <form (ngSubmit)="confirmRecovery()"><label>อีเมล *<span class="inline-field"><input name="contact" type="email" placeholder="pluem@pewfect.th" [(ngModel)]="email" (ngModelChange)="recoverySent = false" required><button type="button" class="tiny-pill" [disabled]="!email.trim() || busy()" (click)="sendRecovery()">ส่งรหัสรีเซ็ต</button></span></label>
-          <label>รหัสยืนยัน 6 หลัก *<input name="recoveryCode" [(ngModel)]="otp" maxlength="6" inputmode="numeric" placeholder="เช่น 583920"></label>
+          <form (ngSubmit)="confirmRecovery()"><label>อีเมล *<span class="inline-field"><input #recoveryEmail name="contact" type="email" placeholder="pluem@pewfect.th" [(ngModel)]="email" (ngModelChange)="recoverySent = false" required><button type="button" class="tiny-pill" [disabled]="busy()" (click)="sendRecovery(recoveryEmail)">ส่งรหัสรีเซ็ต</button></span></label>
+          <label>รหัสยืนยัน 6 หลัก *<input name="recoveryCode" [(ngModel)]="otp" maxlength="6" inputmode="numeric" pattern="[0-9]{6}" required placeholder="เช่น 583920"></label>
           <button class="pill primary" [disabled]="busy()">ยืนยันรหัสเพื่อตั้งรหัสผ่านใหม่ <img src="assets/auth/next.svg" alt=""></button></form>
         </ng-container>
         <ng-container *ngIf="view === 'newPassword'">

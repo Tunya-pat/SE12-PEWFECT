@@ -162,7 +162,7 @@ public class AccountService {
             return;
         }
         Instant now = Instant.now();
-        users.insert(new User(null, normalized, "", passwords.encode(password), "Pewfect Admin", "",
+        users.insert(new User(null, normalized, "", passwords.encode(password), "Pawfect Admin", "",
                 List.of("admin"), "ACTIVE", "LOCAL", null, null, null, now, now));
     }
 

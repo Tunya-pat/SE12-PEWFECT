@@ -5,10 +5,11 @@ export const adminIcons: Record<string, string> = {
   'สิทธิ์เจ้าหน้าที่': 'shield',
   'Support Tickets': 'ticket',
   'จัดการข้อพิพาท': 'gavel',
-  'รายงานเหตุการณ์สัตว์เลี้ยง': 'alert',
   'จัดการ FAQ': 'faq',
   'รีวิวที่ถูกรายงาน': 'review',
   'การจองและธุรกรรม': 'receipt',
+  'ตรวจสอบการชำระเงิน': 'review',
+  'จัดการการจ่ายเงิน': 'receipt',
   'Audit Logs': 'history',
   'ประกาศส่วนกลาง': 'announcement',
   'ตั้งค่าระบบ (Platform)': 'settings'
@@ -16,8 +17,9 @@ export const adminIcons: Record<string, string> = {
 export const adminGroups = [
   { title: 'ภาพรวม (OVERVIEW)', items: ['แดชบอร์ด (Analytics)'] },
   { title: 'จัดการผู้ใช้และพาร์ทเนอร์', items: ['อนุมัติร้านค้า (Shops)', 'จัดการผู้ใช้งาน (Users)', 'สิทธิ์เจ้าหน้าที่'] },
-  { title: 'บริการและช่วยเหลือ', items: ['Support Tickets', 'จัดการข้อพิพาท', 'รายงานเหตุการณ์สัตว์เลี้ยง', 'จัดการ FAQ'] },
+  { title: 'บริการและช่วยเหลือ', items: ['Support Tickets', 'จัดการข้อพิพาท', 'จัดการ FAQ'] },
   { title: 'คุณภาพและธุรกรรม', items: ['รีวิวที่ถูกรายงาน', 'การจองและธุรกรรม', 'Audit Logs'] },
+  { title: 'การเงินและการชำระเงิน', items: ['ตรวจสอบการชำระเงิน', 'จัดการการจ่ายเงิน'] },
   { title: 'ระบบและการสื่อสาร', items: ['ประกาศส่วนกลาง', 'ตั้งค่าระบบ (Platform)'] }
 ];
 

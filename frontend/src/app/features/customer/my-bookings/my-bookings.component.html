@@ -1,0 +1,103 @@
+<section class="content-page page-width bookings-page" aria-labelledby="bookings-title">
+  <header class="bk-head">
+    <div>
+      <span class="kicker">บัญชีของฉัน: {{ store.customerName }}</span>
+      <h1 id="bookings-title">{{ titles[view] }}</h1>
+      <p class="page-subtitle">{{ subtitles[view] }}</p>
+    </div>
+    <nav class="sub-nav" aria-label="เมนูรายการจองของฉัน">
+      <button type="button" *ngFor="let t of tabs" [class.active]="view === t.key"
+        [attr.aria-current]="view === t.key ? 'page' : null" (click)="go(t.key)">{{ t.label }}</button>
+    </nav>
+  </header>
+
+  <button type="button" class="back-link" *ngIf="view !== 'list'" (click)="go('list')">‹ กลับไปรายการจองของฉัน</button>
+
+  <!-- หน้ารายการจองของฉัน (แสดงเมื่อกดเมนูที่ header) -->
+  <ng-container *ngIf="view === 'list'">
+    <div class="filter-bar">
+      <label class="search-box">
+        <span aria-hidden="true">⌕</span>
+        <input type="search" [(ngModel)]="search" placeholder="ค้นหาด้วยหมายเลขการจอง ชื่อบริการ หรือสาขา..." aria-label="ค้นหารายการจอง" />
+      </label>
+      <label class="inline-field">
+        <span>สถานะ:</span>
+        <select [(ngModel)]="statusFilter">
+          <option value="all">ทั้งหมด</option>
+          <option value="WAIT_PAY">{{ statusLabel.WAIT_PAY }}</option>
+          <option value="PENDING">{{ statusLabel.PENDING }}</option>
+          <option value="CONFIRMED">{{ statusLabel.CONFIRMED }}</option>
+          <option value="REJECTED">{{ statusLabel.REJECTED }}</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="alert danger bookings-load-error" *ngIf="store.error() && !store.loading()">
+      <strong role="alert">{{ store.error() }}</strong>
+      <button type="button" class="button-light small" (click)="store.load()">ลองใหม่</button>
+    </div>
+
+    <div class="empty-state" *ngIf="!store.loaded() && store.loading()" role="status">
+      <span class="empty-icon" aria-hidden="true">⏳</span>
+      <h2>กำลังโหลดรายการจอง...</h2>
+    </div>
+
+    <div class="split" *ngIf="selected as sel; else (store.loaded() ? emptyState : null)">
+      <div class="card-list">
+        <button type="button" class="booking-card" *ngFor="let b of filtered" [class.active]="b.id === sel.id" (click)="selectedId = b.id">
+          <span class="row"><span class="mono">#{{ b.id }}</span><span class="badge" [ngClass]="b.cancelled ? 'neutral' : b.paymentStatus">{{ b.cancelled ? 'ยกเลิกแล้ว' : statusLabel[b.paymentStatus] }}</span></span>
+          <span class="row"><strong>{{ b.shop }} • {{ b.service }}</strong><strong class="price">฿{{ store.net(b) | number }}</strong></span>
+          <span class="row muted"><span>{{ b.petName }} ({{ b.petBreed }})</span><span>{{ b.date + 'T' + b.time | thDate:true }}</span></span>
+        </button>
+      </div>
+
+      <aside class="panel">
+        <div class="panel-head">
+          <span class="mono">#{{ sel.id }}</span>
+          <h2>{{ sel.shop }}</h2>
+        </div>
+        <dl class="kv">
+          <div><dt>บริการ</dt><dd>{{ sel.service }}</dd></div>
+          <div><dt>สัตว์เลี้ยง</dt><dd>{{ sel.petName }} ({{ sel.petBreed }})</dd></div>
+          <div><dt>วันเวลานัดหมาย</dt><dd>{{ sel.date + 'T' + sel.time | thDate:true }}</dd></div>
+          <div><dt>สถานะการจอง</dt><dd><span class="badge neutral">{{ sel.bookingStatus }}</span></dd></div>
+          <div><dt>สถานะการชำระเงิน</dt><dd><span class="badge" [ngClass]="sel.paymentStatus">{{ statusLabel[sel.paymentStatus] }}</span></dd></div>
+        </dl>
+
+        <div class="amount-box">
+          <div>
+            <small>{{ store.isPayable(sel) ? dueLabel(sel) : 'ยอดรวมสุทธิ' }}</small>
+            <small *ngIf="store.isPayable(sel)">ยอดรวมสุทธิ ฿{{ store.net(sel) | number }}</small>
+          </div>
+          <strong>฿{{ (store.isPayable(sel) ? dueNow(sel) : store.net(sel)) | number }}</strong>
+        </div>
+
+        <div class="alert danger" *ngIf="sel.paymentStatus === 'REJECTED'">
+          <strong>สลิปไม่ผ่านการตรวจสอบ:</strong> {{ store.latestPayment(sel)?.rejectReason }}
+        </div>
+
+        <button class="button-primary full" type="button" *ngIf="store.isPayable(sel)" (click)="go('pay', sel.id)">
+          {{ sel.paymentStatus === 'REJECTED' ? 'ส่งสลิปใหม่' : 'ดูรายละเอียดและชำระเงิน' }}<span>›</span>
+        </button>
+        <p class="note" *ngIf="!store.isPayable(sel) && sel.server?.cannotSubmitReason">{{ sel.server?.cannotSubmitReason }}</p>
+        <button class="button-light full" type="button" *ngIf="!store.isPayable(sel)" (click)="go('status', sel.id)">ติดตามสถานะการชำระเงิน</button>
+      </aside>
+    </div>
+
+    <ng-template #emptyState>
+      <div class="empty-state">
+        <span class="empty-icon" aria-hidden="true">🐾</span>
+        <h2>{{ store.bookings.length ? 'ยังไม่มีรายการจองที่ตรงกับตัวกรอง' : 'ยังไม่มีรายการจอง' }}</h2>
+        <p>ลองล้างตัวกรองการค้นหา หรือเริ่มต้นจองบริการอาบน้ำตัดขนและฝากเลี้ยงให้น้องเลย</p>
+        <button class="button-light" type="button" (click)="clearFilters()">แสดงรายการทั้งหมด</button>
+      </div>
+    </ng-template>
+  </ng-container>
+
+  <app-pay-slip *ngIf="view === 'pay'" [bookingId]="selectedId"
+    (bookingChange)="selectedId = $event" (navigate)="go($event)" (notify)="ui.notify($event)" />
+
+  <app-payment-status *ngIf="view === 'status'" [highlightId]="selectedId" (pay)="go('pay', $event)" />
+
+  <app-payment-history *ngIf="view === 'history'" (openBooking)="go('list', $event)" />
+</section>

@@ -1,0 +1,286 @@
+### ทดสอบ API การชำระเงิน + ส่งสลิป + ตรวจสลิปอัตโนมัติ (S5 ขั้นที่ 3–4)
+### ใช้กับ VS Code extension "REST Client" → กด "Send Request" เหนือแต่ละข้อ (ทำตามลำดับ)
+###
+### ตัวตรวจสลิปตอนนี้เป็น MOCK — ผลขึ้นกับ "ชื่อไฟล์" ที่อัปโหลด (ไฟล์อยู่ในโฟลเดอร์นี้):
+###   slip-ok-*.png       → ยอดตรง โอนเข้าบัญชี Pawfect → CONFIRMED ทันที
+###   slip-mismatch.png   → ยอดในสลิปขาด ฿10       → REJECTED
+###   slip-wrongacct.png  → โอนเข้าบัญชีอื่น          → REJECTED
+###   slip-unreadable.png → อ่านสลิปไม่ได้            → PENDING_REVIEW (รอ admin)
+###   slip-error.png      → บริการตรวจสลิปล่ม         → PENDING_REVIEW (รอ admin)
+###   ไฟล์เดิมที่เคยยืนยันแล้ว → สลิปซ้ำ             → REJECTED
+###
+### การจองจำลอง: CUS-001 → 0842 (สุทธิ 801), 0838 (590), 0835 (1300), 0850 (ยกเลิก) | CUS-002 → 0843 (590)
+### ⚠️ ทดสอบซ้ำตั้งแต่ต้น: ลบ collection payments, slip_references, fs.files, fs.chunks ใน MongoDB Compass ก่อน
+
+@baseUrl = http://localhost:8080/api
+
+############ A. เส้นทางปกติ: มัดจำ → ยอดคงเหลือ (การจอง 0842) ############
+
+### 1) ภาพรวมก่อนชำระ (net 801, deposit 401, allowedTypes DEPOSIT/FULL) → 200
+GET {{baseUrl}}/bookings/PWF-2569-0842/payments
+X-Mock-User: CUS-001
+
+### 2) ส่งสลิปมัดจำ → 201 CONFIRMED ฿401 (verificationStatus VERIFIED, confirmationSource API)
+# @name deposit
+POST {{baseUrl}}/bookings/PWF-2569-0842/payments
+X-Mock-User: CUS-001
+Content-Type: multipart/form-data; boundary=----PawfectBoundary
+
+------PawfectBoundary
+Content-Disposition: form-data; name="paymentType"
+
+DEPOSIT
+------PawfectBoundary
+Content-Disposition: form-data; name="transferredAt"
+
+2026-12-07T10:15
+------PawfectBoundary
+Content-Disposition: form-data; name="note"
+
+โอนจากบัญชีคุณพิมพ์ชนก
+------PawfectBoundary
+Content-Disposition: form-data; name="slip"; filename="slip-ok-1.png"
+Content-Type: image/png
+
+< ./slip-ok-1.png
+------PawfectBoundary--
+
+### 3) ภาพรวมหลังมัดจำ (paid 401, stage AWAITING_BALANCE, allowedTypes BALANCE) → 200
+GET {{baseUrl}}/bookings/PWF-2569-0842/payments
+X-Mock-User: CUS-001
+
+### 4) ส่งสลิปยอดคงเหลือ → 201 CONFIRMED ฿400 (stage กลายเป็น FULLY_PAID)
+POST {{baseUrl}}/bookings/PWF-2569-0842/payments
+X-Mock-User: CUS-001
+Content-Type: multipart/form-data; boundary=----PawfectBoundary
+
+------PawfectBoundary
+Content-Disposition: form-data; name="paymentType"
+
+BALANCE
+------PawfectBoundary
+Content-Disposition: form-data; name="slip"; filename="slip-ok-2.png"
+Content-Type: image/png
+
+< ./slip-ok-2.png
+------PawfectBoundary--
+
+### 5) ส่งอีกครั้งหลังชำระครบ → 409 CANNOT_SUBMIT (ชำระครบแล้ว)
+POST {{baseUrl}}/bookings/PWF-2569-0842/payments
+X-Mock-User: CUS-001
+Content-Type: multipart/form-data; boundary=----PawfectBoundary
+
+------PawfectBoundary
+Content-Disposition: form-data; name="paymentType"
+
+BALANCE
+------PawfectBoundary
+Content-Disposition: form-data; name="slip"; filename="slip-ok-3.png"
+Content-Type: image/png
+
+< ./slip-ok-3.png
+------PawfectBoundary--
+
+### 6) เปิดรูปสลิปมัดจำ (เจ้าของ) → 200 รูปภาพ
+GET http://localhost:8080{{deposit.response.body.$.proofs[0].slipUrl}}
+X-Mock-User: CUS-001
+
+### 7) ร้านค้าเปิดรูปสลิป (ร้านเห็นแค่ผลตรวจ) → 403
+GET http://localhost:8080{{deposit.response.body.$.proofs[0].slipUrl}}
+X-Mock-User: SHOPREP-01
+
+### 8) ร้าน SHP-01 ดูรายการชำระของร้านตัวเอง → 200
+GET {{baseUrl}}/payments/{{deposit.response.body.$.paymentId}}
+X-Mock-User: SHOPREP-01
+
+### 9) ประวัติการชำระของฉัน → 200
+GET {{baseUrl}}/payments/mine
+X-Mock-User: CUS-001
+
+
+############ B. สลิปไม่ผ่าน → ส่งใหม่ (การจอง 0838) ############
+
+### 10) ยอดในสลิปไม่ตรง → 201 REJECTED (rejectionReason: ยอดโอนไม่ตรง ฿285 จาก ฿295)
+POST {{baseUrl}}/bookings/PWF-2569-0838/payments
+X-Mock-User: CUS-001
+Content-Type: multipart/form-data; boundary=----PawfectBoundary
+
+------PawfectBoundary
+Content-Disposition: form-data; name="paymentType"
+
+DEPOSIT
+------PawfectBoundary
+Content-Disposition: form-data; name="slip"; filename="slip-mismatch.png"
+Content-Type: image/png
+
+< ./slip-mismatch.png
+------PawfectBoundary--
+
+### 11) ส่งใหม่ด้วยสลิปเก่าที่เคยใช้แล้ว → 201 REJECTED attempt 2 (สลิปซ้ำ — ใช้ไปแล้วในข้อ 2)
+POST {{baseUrl}}/bookings/PWF-2569-0838/payments
+X-Mock-User: CUS-001
+Content-Type: multipart/form-data; boundary=----PawfectBoundary
+
+------PawfectBoundary
+Content-Disposition: form-data; name="paymentType"
+
+DEPOSIT
+------PawfectBoundary
+Content-Disposition: form-data; name="slip"; filename="slip-ok-1.png"
+Content-Type: image/png
+
+< ./slip-ok-1.png
+------PawfectBoundary--
+
+### 12) ส่งใหม่แต่อ่านสลิปไม่ได้ → 201 PENDING_REVIEW attempt 3 (reviewStatus PENDING รอ admin)
+POST {{baseUrl}}/bookings/PWF-2569-0838/payments
+X-Mock-User: CUS-001
+Content-Type: multipart/form-data; boundary=----PawfectBoundary
+
+------PawfectBoundary
+Content-Disposition: form-data; name="paymentType"
+
+DEPOSIT
+------PawfectBoundary
+Content-Disposition: form-data; name="slip"; filename="slip-unreadable.png"
+Content-Type: image/png
+
+< ./slip-unreadable.png
+------PawfectBoundary--
+
+### 13) ส่งอีกระหว่างรอ admin → 409 CANNOT_SUBMIT (รอ admin ตรวจอยู่)
+POST {{baseUrl}}/bookings/PWF-2569-0838/payments
+X-Mock-User: CUS-001
+Content-Type: multipart/form-data; boundary=----PawfectBoundary
+
+------PawfectBoundary
+Content-Disposition: form-data; name="paymentType"
+
+DEPOSIT
+------PawfectBoundary
+Content-Disposition: form-data; name="slip"; filename="slip-ok-3.png"
+Content-Type: image/png
+
+< ./slip-ok-3.png
+------PawfectBoundary--
+
+
+############ C. กรณีอื่นของตัวตรวจสลิป ############
+
+### 14) บริการตรวจสลิปล่ม → 201 PENDING_REVIEW (verificationStatus ERROR)
+POST {{baseUrl}}/bookings/PWF-2569-0835/payments
+X-Mock-User: CUS-001
+Content-Type: multipart/form-data; boundary=----PawfectBoundary
+
+------PawfectBoundary
+Content-Disposition: form-data; name="paymentType"
+
+FULL
+------PawfectBoundary
+Content-Disposition: form-data; name="slip"; filename="slip-error.png"
+Content-Type: image/png
+
+< ./slip-error.png
+------PawfectBoundary--
+
+### 15) โอนผิดบัญชี → 201 REJECTED (โอนเข้าบัญชีอื่น destinationVerified false)
+POST {{baseUrl}}/bookings/PWF-2569-0843/payments
+X-Mock-User: CUS-002
+Content-Type: multipart/form-data; boundary=----PawfectBoundary
+
+------PawfectBoundary
+Content-Disposition: form-data; name="paymentType"
+
+DEPOSIT
+------PawfectBoundary
+Content-Disposition: form-data; name="slip"; filename="slip-wrongacct.png"
+Content-Type: image/png
+
+< ./slip-wrongacct.png
+------PawfectBoundary--
+
+### 16) ส่งใหม่ถูกต้อง → 201 CONFIRMED attempt 2
+POST {{baseUrl}}/bookings/PWF-2569-0843/payments
+X-Mock-User: CUS-002
+Content-Type: multipart/form-data; boundary=----PawfectBoundary
+
+------PawfectBoundary
+Content-Disposition: form-data; name="paymentType"
+
+DEPOSIT
+------PawfectBoundary
+Content-Disposition: form-data; name="slip"; filename="slip-ok-4.png"
+Content-Type: image/png
+
+< ./slip-ok-4.png
+------PawfectBoundary--
+
+
+############ D. กรณีที่ต้อง error ############
+
+### 17) การจองที่ยกเลิกแล้ว → 409 CANNOT_SUBMIT
+POST {{baseUrl}}/bookings/PWF-2569-0850/payments
+X-Mock-User: CUS-001
+Content-Type: multipart/form-data; boundary=----PawfectBoundary
+
+------PawfectBoundary
+Content-Disposition: form-data; name="paymentType"
+
+DEPOSIT
+------PawfectBoundary
+Content-Disposition: form-data; name="slip"; filename="slip-ok-4.png"
+Content-Type: image/png
+
+< ./slip-ok-4.png
+------PawfectBoundary--
+
+### 18) ดูการจองของคนอื่น → 404
+GET {{baseUrl}}/bookings/PWF-2569-0843/payments
+X-Mock-User: CUS-001
+
+### 19) Admin ส่งสลิปแทนลูกค้า → 403
+POST {{baseUrl}}/bookings/PWF-2569-0835/payments
+X-Mock-User: ADM-001
+Content-Type: multipart/form-data; boundary=----PawfectBoundary
+
+------PawfectBoundary
+Content-Disposition: form-data; name="paymentType"
+
+FULL
+------PawfectBoundary
+Content-Disposition: form-data; name="slip"; filename="slip-ok-4.png"
+Content-Type: image/png
+
+< ./slip-ok-4.png
+------PawfectBoundary--
+
+### 20) ไม่แนบไฟล์ → 400 (fieldErrors.slip)
+POST {{baseUrl}}/bookings/PWF-2569-0835/payments
+X-Mock-User: CUS-001
+Content-Type: multipart/form-data; boundary=----PawfectBoundary
+
+------PawfectBoundary
+Content-Disposition: form-data; name="paymentType"
+
+FULL
+------PawfectBoundary--
+
+### 21) ไฟล์ไม่ใช่รูป (แอบเปลี่ยนนามสกุล) → 400 SLIP_INVALID_TYPE
+POST {{baseUrl}}/bookings/PWF-2569-0835/payments
+X-Mock-User: CUS-001
+Content-Type: multipart/form-data; boundary=----PawfectBoundary
+
+------PawfectBoundary
+Content-Disposition: form-data; name="paymentType"
+
+FULL
+------PawfectBoundary
+Content-Disposition: form-data; name="slip"; filename="fake.png"
+Content-Type: image/png
+
+%PDF-1.7 this is not an image
+------PawfectBoundary--
+
+### การจองของฉัน + ภาพรวมการชำระเงินของแต่ละการจอง (ลูกค้า) → 200
+GET {{baseUrl}}/bookings/mine/payments
+X-Mock-User: CUS-001

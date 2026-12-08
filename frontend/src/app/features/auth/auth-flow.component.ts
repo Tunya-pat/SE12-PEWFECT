@@ -117,7 +117,7 @@ export class AuthFlowComponent {
         const authorization = new URL((await firstValueFrom(this.api.startGoogle(options))).url);
         const callback = authorization.searchParams.get('redirect_uri');
         if (callback && new URL(callback).origin !== window.location.origin) {
-          return this.notice(`กรุณาเปิด Pewfect ที่ ${new URL(callback).origin} แล้วลองเชื่อมต่อ Google อีกครั้ง`);
+          return this.notice(`กรุณาเปิด Pawfect ที่ ${new URL(callback).origin} แล้วลองเชื่อมต่อ Google อีกครั้ง`);
         }
         window.location.assign(authorization);
       } catch (error) {
@@ -185,7 +185,11 @@ export class AuthFlowComponent {
     this.go('reset');
   }
 
-  sendRecovery(): void {
+  sendRecovery(emailInput: HTMLInputElement): void {
+    if (!emailInput.validity.valid) {
+      emailInput.focus();
+      return this.notice(this.email.trim() ? 'กรุณากรอกอีเมลให้ถูกต้อง' : 'กรุณากรอกอีเมลเพื่อรับรหัสรีเซ็ต');
+    }
     void this.run(async () => {
       await firstValueFrom(this.api.recover(this.email.trim()));
       this.otp = '';
@@ -195,7 +199,8 @@ export class AuthFlowComponent {
   }
 
   confirmRecovery(): void {
-    if (!this.recoverySent || !/^[0-9]{6}$/.test(this.otp)) return this.notice('กรุณากรอกรหัสรีเซ็ต 6 หลัก');
+    if (!this.recoverySent) return this.notice('กรุณากดส่งรหัสรีเซ็ตเพื่อรับรหัสทางอีเมลก่อน');
+    if (!/^[0-9]{6}$/.test(this.otp)) return this.notice('กรุณากรอกรหัสรีเซ็ต 6 หลัก');
     void this.run(async () => {
       await firstValueFrom(this.api.verifyRecovery(this.otp));
       this.otp = '';

@@ -35,6 +35,7 @@ public class ApiConfiguration implements WebMvcConfigurer {
                 }
                 return true;
             }
-        }).addPathPatterns("/api/account/**", "/api/help/**", "/api/admin/**");
+        }).addPathPatterns("/api/account/**", "/api/help/**", "/api/admin/**")
+          .excludePathPatterns("/api/admin/payments", "/api/admin/payments/**");
     }
 }

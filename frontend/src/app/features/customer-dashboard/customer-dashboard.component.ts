@@ -1,26 +1,24 @@
 import { CommonModule } from '@angular/common';
-import { Component, DestroyRef, EventEmitter, inject, Input, Output } from '@angular/core';
+import { Component, DestroyRef, EventEmitter, inject, Output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { apiError } from '../../core/api/api-http';
 import { Shop, ShopApi } from '../../core/api/shop-api.service';
-
-type Destination = 'myAccount' | 'choose' | 'login' | 'register' | 'help' | 'account';
+import { SiteHeaderComponent } from '../../shared/site-header/site-header.component';
 
 @Component({
   selector: 'app-customer-dashboard',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, RouterLink, SiteHeaderComponent],
   templateUrl: './customer-dashboard.component.html',
   styleUrl: './customer-dashboard.component.css'
 })
 export class CustomerDashboardComponent {
   private readonly api = inject(ShopApi);
   private readonly destroyRef = inject(DestroyRef);
-  @Input() signedIn = false;
-  @Input() sessionReady = true;
-  @Output() navigate = new EventEmitter<Destination>();
+  @Output() navigate = new EventEmitter<'help'>();
   @Output() notify = new EventEmitter<string>();
 
   searchTerm = '';

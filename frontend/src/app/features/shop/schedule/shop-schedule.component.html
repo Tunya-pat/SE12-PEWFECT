@@ -1,0 +1,42 @@
+<section class="content-page page-width" aria-labelledby="shop-schedule-title">
+  <h1 id="shop-schedule-title">ตารางคิว</h1>
+  <p class="page-subtitle">รายการนัดหมายของร้านในโหมดเดโม</p>
+
+  @if (loading()) {
+    <p class="tracking-empty" role="status">กำลังโหลดตารางคิว…</p>
+  } @else if (error()) {
+    <div class="tracking-empty" role="alert">
+      {{ error() }}
+      <button class="button-light" type="button" (click)="loadBookings()">ลองใหม่</button>
+    </div>
+  } @else if (!bookings().length) {
+    <p class="tracking-empty">ยังไม่มีรายการนัดหมาย</p>
+  } @else {
+    <div class="schedule-table" tabindex="0" role="region" aria-label="รายการนัดหมาย">
+      <table aria-labelledby="shop-schedule-title">
+        <thead>
+          <tr>
+            <th scope="col">วันและเวลานัด</th>
+            <th scope="col">สัตว์เลี้ยง</th>
+            <th scope="col">ลูกค้า</th>
+            <th scope="col">บริการ</th>
+            <th scope="col">สถานะ</th>
+            <th scope="col">รายละเอียด</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (booking of bookings(); track booking.bookingId) {
+            <tr>
+              <td>{{ booking.bookedFor ? (booking.bookedFor | date:'dd/MM/yyyy HH:mm':'+0700') : 'ยังไม่ระบุ' }}</td>
+              <td>{{ booking.petName }}</td>
+              <td>{{ booking.customerName }}</td>
+              <td>{{ serviceLabel[booking.serviceType ?? ''] || 'ยังไม่ระบุ' }}</td>
+              <td>{{ booking.currentStatusLabel || 'ยังไม่ระบุ' }}</td>
+              <td><a class="card-link" [routerLink]="[trackingPath, 'bookings', booking.bookingId]" [attr.aria-label]="'ดูคิว ' + booking.petName">ดูคิว</a></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>

@@ -1,0 +1,67 @@
+<div class="console" [class.embedded]="embedded">
+  @if (!embedded) {
+  <header class="console-topbar">
+    <div class="console-brand"><span class="brand-dot">🐾</span><div><strong>Pawfect</strong><small>{{ text.side }}</small></div></div>
+    <button type="button" class="icon-btn" (click)="menuOpen = !menuOpen" [attr.aria-expanded]="menuOpen" aria-label="เปิดเมนูนำทาง">☰</button>
+  </header>
+
+  <aside class="console-side" [class.open]="menuOpen">
+    <div class="side-top">
+      <div class="console-brand"><span class="brand-dot">🐾</span><div><strong>Pawfect</strong><small>{{ text.side }}</small></div></div>
+      <nav [attr.aria-label]="'เมนู' + text.th">
+        <ng-container *ngFor="let n of nav; let idx = index">
+        <span class="nav-group" *ngIf="n.group && n.group !== nav[idx - 1]?.group">{{ n.group }}</span>
+        <button type="button" [class.active]="isActive(n)"
+          [attr.aria-current]="isActive(n) ? 'page' : null" (click)="open(n)">
+          <span class="nav-icon" aria-hidden="true">{{ n.icon }}</span>{{ n.label }}
+        </button>
+        </ng-container>
+      </nav>
+    </div>
+    <div class="side-bottom">
+      <div class="profile">
+        <span class="avatar" aria-hidden="true">{{ userName.slice(3, 4) }}</span>
+        <div><strong>{{ userName }}</strong><small>{{ userTitle }}</small></div>
+      </div>
+      <ng-container *ngFor="let r of roles">
+        <a class="side-link" *ngIf="r !== role" [routerLink]="['/demo', r]">⇄ สลับเป็น{{ roleText(r).th }}</a>
+      </ng-container>
+      <a class="side-link" routerLink="/demo">‹ กลับหน้าเว็บไซต์</a>
+    </div>
+  </aside>
+  <div class="side-backdrop" *ngIf="menuOpen" (click)="menuOpen = false"></div>
+  }
+
+  <div class="console-main" [attr.role]="embedded ? null : 'main'">
+    <nav class="crumbs" aria-label="Breadcrumb" *ngIf="!embedded">
+      <span>{{ text.th }}</span>
+      <span *ngIf="current.group">› {{ current.group }}</span>
+      <strong>› {{ current.label }}</strong>
+    </nav>
+
+    <div class="console-toast" role="status" *ngIf="toast">{{ toast }}<button type="button" (click)="toast = ''" aria-label="ปิดข้อความ">×</button></div>
+
+    <ng-container *ngIf="isPayoutView">
+      <header class="page-head">
+        <h1>จัดการการจ่ายเงินร้านค้า</h1>
+        <span class="badge sand pill-lg num">↻ {{ payoutPill }}</span>
+      </header>
+      <div class="tabs" role="tablist" aria-label="ขั้นตอนการจัดการจ่ายเงิน">
+        <button type="button" role="tab" *ngFor="let t of payoutTabs" [class.active]="view === t.view"
+          [attr.aria-selected]="view === t.view" (click)="go(t.view)">
+          <span aria-hidden="true">{{ t.icon }}</span>{{ t.label }}
+        </button>
+      </div>
+    </ng-container>
+
+    <app-shops-overview *ngIf="view === 'overview'" />
+    <app-payment-review *ngIf="view === 'review'" (notify)="notify($event)" />
+    <app-payout-prepare *ngIf="view === 'prepare'" (notify)="notify($event)" (record)="go('record', $event)" />
+    <app-payout-record *ngIf="view === 'record'" [payoutId]="selectedPayoutId" (payoutChange)="selectedPayoutId = $event"
+      (notify)="notify($event)" (openHistory)="go('history', $event)" />
+    <app-payout-history *ngIf="view === 'history'" [payoutId]="selectedPayoutId" (record)="go('record', $event)" />
+    <app-owner-policy *ngIf="isPolicyView" [tab]="policyTab" (tabChange)="openPolicy($event)" (notify)="notify($event)" />
+    <app-shop-payment-tracking *ngIf="view === 'shop-payments'" />
+    <app-shop-payouts *ngIf="view === 'shop-payouts'" />
+  </div>
+</div>

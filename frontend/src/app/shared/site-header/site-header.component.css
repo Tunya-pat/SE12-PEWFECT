@@ -1,0 +1,142 @@
+:host {
+  display: block;
+  position: sticky;
+  top: 0;
+  z-index: 5;
+}
+
+.site-header {
+  box-shadow: none;
+  background: #fff;
+}
+
+.topbar {
+  width: auto;
+  min-height: 88px;
+  margin: 0;
+  gap: clamp(8px, 1vw, 20px);
+  padding-inline: clamp(12px, 2vw, 36px);
+}
+
+.brand,
+.login-link {
+  flex: none;
+  white-space: nowrap;
+}
+
+.brand {
+  gap: 14px;
+  font-family:var(--font-sans);
+  font-size: 24px;
+}
+
+.primary-nav {
+  min-width: 0;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px clamp(2px, .55vw, 10px);
+}
+
+.primary-nav a,
+.primary-nav button {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  padding: 10px clamp(8px, .75vw, 14px);
+  border-radius: var(--radius-button);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.primary-nav button {
+  border: 0;
+  background: transparent;
+  color: var(--color-text);
+  transition: background .15s, color .15s;
+}
+
+.primary-nav button:hover:not(:disabled) {
+  background: var(--color-bg);
+  color: var(--color-primary-strong);
+}
+
+.primary-nav button.active {
+  background: var(--color-primary-soft);
+  color: var(--color-primary-strong);
+}
+
+.primary-nav button.unavailable {
+  border: 0;
+  color: var(--color-text-muted);
+  background: transparent;
+  opacity: .65;
+}
+
+.login-link {
+  display: inline-block;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.shop-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: none;
+}
+
+.notification-button {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--color-border);
+  border-radius: 50%;
+  background: var(--color-bg);
+}
+
+@media (max-width: 1100px) {
+  .topbar {
+    flex-wrap: wrap;
+    gap: 6px;
+    padding-block: 12px;
+    min-height: auto;
+  }
+
+  .primary-nav {
+    order: 3;
+    width: 100%;
+    justify-content: center;
+  }
+
+  .topbar > .login-link,
+  .shop-header-actions {
+    margin-inline-start: auto;
+  }
+
+  .shop-header-actions {
+    flex: 0 1 auto;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 4px 8px;
+  }
+
+  .primary-nav a,
+  .primary-nav button {
+    padding-block: 9px;
+  }
+}
+
+@media (max-width: 480px) {
+  .brand {
+    gap: 8px;
+    font-size: 20px;
+  }
+
+  .primary-nav a,
+  .primary-nav button {
+    min-height: 36px;
+    padding: 8px;
+    font-size: 13px;
+  }
+}

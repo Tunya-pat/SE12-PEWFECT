@@ -1,0 +1,125 @@
+<section class="content-page page-width" aria-labelledby="shop-disputes-title">
+  <header class="page-heading">
+    <div>
+      <h1 id="shop-disputes-title">ข้อพิพาท คำร้องเรียน และรายงานเหตุสัตว์เลี้ยง</h1>
+      <p class="page-subtitle">ข้อมูลเดโมสำหรับร้านค้า</p>
+    </div>
+    <div class="actions">
+      <span class="status-pill big active">รอร้านค้าชี้แจง {{ pendingCount() }} เคส</span>
+      <button type="button" class="button-primary" [attr.aria-expanded]="showReport"
+        aria-controls="incident-report" (click)="showReport = !showReport">
+        {{ showReport ? 'ซ่อนแบบฟอร์มรายงานเหตุ' : 'รายงานเหตุสัตว์เลี้ยง' }}
+      </button>
+    </div>
+  </header>
+
+  <div class="filters" role="group" aria-label="กรองตามประเภทเคส">
+    @for (option of filters; track option.id) {
+      <button type="button" class="button-light" [class.active]="filter() === option.id"
+        [attr.aria-pressed]="filter() === option.id" (click)="chooseFilter(option.id)">
+        {{ option.label }} ({{ count(option.id) }})
+      </button>
+    }
+  </div>
+
+  @if (showReport) {
+    <form id="incident-report" class="card fields" (ngSubmit)="reportIncident()">
+      <h2>รายงานเหตุสัตว์เลี้ยง</h2>
+      <div class="field-grid">
+        <label>หัวข้อเหตุการณ์<input name="reportTitle" [(ngModel)]="reportTitle" maxlength="160" required></label>
+        <label>รหัสรายการจอง<input name="reportBooking" [(ngModel)]="reportBooking" maxlength="80" placeholder="เช่น BK-261198" required></label>
+      </div>
+      <label>รายละเอียดเหตุการณ์
+        <textarea name="reportDetail" [(ngModel)]="reportDetail" rows="3" maxlength="4000" required></textarea>
+      </label>
+      <div class="actions"><button type="submit" class="button-primary">บันทึกรายงานตัวอย่าง</button></div>
+    </form>
+  }
+
+  <form class="card fields" (ngSubmit)="search()">
+    <label for="case-search">ค้นหาข้อพิพาทหรือหลักฐานการจอง</label>
+    <div class="search-row">
+      <input id="case-search" type="search" name="query" [(ngModel)]="query" placeholder="ค้นหารหัส DSP, INC, BK, PAY หรือชื่อลูกค้า">
+      <button class="button-primary" type="submit">ค้นหาเคส</button>
+    </div>
+  </form>
+
+  @if (message) {
+    <p class="feedback" role="status">{{ message }}</p>
+  }
+
+  <div class="case-layout">
+    <section class="card case-list" aria-labelledby="case-list-title">
+      <h2 id="case-list-title">เคสที่เกี่ยวข้องกับร้านค้า</h2>
+      @for (item of visibleCases(); track item.id) {
+        <button class="case-row" type="button" [class.selected]="selected()?.id === item.id"
+          [attr.aria-pressed]="selected()?.id === item.id" (click)="select(item.id)">
+          <span class="case-row-top">
+            <span class="case-id">#{{ item.id }}</span>
+            <span class="status-pill" [class.active]="item.status === 'รอร้านค้าชี้แจง'">{{ item.status }}</span>
+          </span>
+          <strong>{{ item.title }}</strong>
+          <small>{{ item.customer }} · #{{ item.booking }}</small>
+        </button>
+      } @empty {
+        <p class="empty">ไม่พบเคสที่ตรงกับการค้นหา</p>
+      }
+    </section>
+
+    @let detail = selected();
+    @for (item of detail ? [detail] : []; track item.id) {
+      <section class="card fields" aria-labelledby="case-detail-title">
+        <header class="case-row-top">
+          <div>
+            <span class="case-id">#{{ item.id }}</span>
+            <h2 id="case-detail-title">{{ item.title }} (#{{ item.booking }})</h2>
+          </div>
+          <span class="status-pill" [class.active]="item.status === 'รอร้านค้าชี้แจง'">{{ item.status }}</span>
+        </header>
+        <div class="field-grid">
+          <div class="case-info"><small>ผู้แจ้ง / ลูกค้า</small><strong>{{ item.customer }}</strong></div>
+          <div class="case-info"><small>หลักฐานการจองและชำระเงิน</small>
+            <strong>#{{ item.booking }}{{ item.payment ? ' · #' + item.payment : '' }}</strong>
+          </div>
+        </div>
+        <div class="case-info"><strong>{{ item.type === 'incident' ? 'รายละเอียดเหตุการณ์' : 'คำร้องและหลักฐานจากลูกค้า' }}</strong>
+          <p>{{ item.detail }}</p>
+        </div>
+        @if (item.response; as response) {
+          <div class="case-info"><strong>คำชี้แจงที่บันทึกไว้</strong>
+            <p>{{ response.note }}</p>
+            @if (response.filename) {
+              <small>{{ response.evidenceType }} · {{ response.filename }}</small>
+            }
+          </div>
+        }
+        <form class="fields response-form" (ngSubmit)="saveResponse(item, evidenceFile)">
+          <h2>หลักฐานร้านค้าและคำชี้แจง</h2>
+          <div class="field-grid">
+            <label>ประเภทหลักฐาน<select name="evidenceType" [(ngModel)]="evidenceType">
+              @for (type of evidenceTypes; track type) { <option [value]="type">{{ type }}</option> }
+            </select></label>
+            <label>เลือกไฟล์หลักฐาน (ทางเลือก)
+              <span class="attachment-field">
+                <input #evidenceFile class="attachment-input" type="file" accept="image/*,.pdf"
+                  (change)="evidenceFilename.set(evidenceFile.files?.item(0)?.name ?? '')">
+                <span class="attachment-control">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                    stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="m21.4 11.6-8.9 8.9a5 5 0 0 1-7.1-7.1l9.6-9.6a3.5 3.5 0 0 1 5 5l-9.6 9.6a2 2 0 0 1-2.8-2.8l8.9-8.9" />
+                  </svg>
+                  <span class="attachment-name" aria-live="polite">{{ evidenceFilename() }}</span>
+                </span>
+              </span>
+            </label>
+          </div>
+          <label>คำชี้แจง
+            <textarea name="note" [(ngModel)]="note" rows="3" maxlength="4000" required
+              placeholder="ระบุข้อเท็จจริงของร้านเกี่ยวกับเคสนี้"></textarea>
+          </label>
+            <div class="actions"><button class="button-primary" type="submit">บันทึกคำชี้แจงตัวอย่าง</button></div>
+        </form>
+      </section>
+    }
+  </div>
+</section>

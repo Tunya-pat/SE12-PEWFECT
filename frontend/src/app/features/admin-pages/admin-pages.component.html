@@ -1,7 +1,7 @@
 <div class="admin-pages" [ngSwitch]="tab">
   <!-- Staff tasks: 61:7292 -->
   <div class="two-column" *ngSwitchCase="'รายละเอียดและตั้งค่าบัญชีผู้ดูแลระบบ'">
-<div><form class="card" (ngSubmit)="save('บันทึกข้อมูลบัญชีตัวอย่างแล้ว')"><button type="button" class="subtle" (click)="navigate.emit('จัดการผู้ใช้งาน (Users)')">← กลับหน้าจัดการผู้ใช้งาน</button><h2>ข้อมูลผู้ดูแลระบบและช่องทางติดต่อ</h2><div class="field-grid"><label>ชื่อ-นามสกุล *<input required value="คุณภานุพงศ์ วงศ์สุวรรณ"></label><label>ตำแหน่ง / บทบาท<input readonly value="Super Admin • ส่วนกลาง"></label><label>อีเมลองค์กร *<input type="email" required value="phanupong.admin@pewfect.th"></label><label>เบอร์โทรศัพท์ *<input type="tel" value="081-550-2400"></label></div><label>ฝ่าย / หน่วยงานที่รับผิดชอบ<input value="ฝ่ายปฏิบัติการกลางและกำกับดูแลคุณภาพแพลตฟอร์ม"></label><button class="action">บันทึกข้อมูลบัญชี</button></form>
+<div><form class="card" (ngSubmit)="save('บันทึกข้อมูลบัญชีตัวอย่างแล้ว')"><button type="button" class="subtle" (click)="navigate.emit('จัดการผู้ใช้งาน (Users)')">← กลับหน้าจัดการผู้ใช้งาน</button><h2>ข้อมูลผู้ดูแลระบบและช่องทางติดต่อ</h2><div class="field-grid"><label>ชื่อ-นามสกุล *<input required value="คุณภานุพงศ์ วงศ์สุวรรณ"></label><label>ตำแหน่ง / บทบาท<input readonly value="Super Admin • ส่วนกลาง"></label><label>อีเมลองค์กร *<input type="email" required value="phanupong.admin@pewfect.th"></label><label>เบอร์โทรศัพท์ *<input type="tel" required value="081-550-2400"></label></div><label>ฝ่าย / หน่วยงานที่รับผิดชอบ<input value="ฝ่ายปฏิบัติการกลางและกำกับดูแลคุณภาพแพลตฟอร์ม"></label><button class="action">บันทึกข้อมูลบัญชี</button></form>
 <section class="card"><h2>ขอบเขตสิทธิ์การเข้าถึง (Permissions)</h2><div class="record" *ngFor="let area of ['อนุมัติร้านค้า & บัญชีผู้ใช้','ข้อพิพาทและรายงานเหตุสัตว์เลี้ยง','Audit Logs & ตั้งค่าระบบ','ประกาศส่วนกลาง & FAQ']">{{ area }}</div><button class="subtle" (click)="navigate.emit('สิทธิ์เจ้าหน้าที่')">จัดการสิทธิ์ทั้งหมด</button></section>
 <form class="card" (ngSubmit)="save('บันทึกคำขอเปลี่ยนรหัสผ่านตัวอย่างแล้ว')"><h2>ความปลอดภัย รหัสผ่าน &amp; 2FA</h2><p>ยืนยันตัวตน 2 ชั้น (Authenticator App)</p><div class="field-grid"><label>รหัสผ่านปัจจุบัน<input type="password" required></label><label>รหัสผ่านใหม่ (10+ ตัวอักษร)<input type="password" required minlength="10"></label></div><button class="action">เปลี่ยนรหัสผ่าน</button></form></div>
 <div><section class="card"><h2>คุณภานุพงศ์ วงศ์สุวรรณ</h2><p>ผู้ดูแลระบบ (Admin • ส่วนกลาง)</p><small>รหัสบัญชี ADM-001 · สถานะใช้งานปกติ</small><div class="record">วันที่สร้างบัญชี <strong>12 ม.ค. 2567</strong></div><div class="record">เข้าสู่ระบบล่าสุด <strong>วันนี้ 09:12 น. • กรุงเทพมหานคร</strong></div></section><section class="card"><div class="card-heading"><h2>อุปกรณ์ที่เข้าสู่ระบบ</h2><button *ngIf="adminOtherSessions" class="subtle" (click)="adminOtherSessions = false">ออกจากอุปกรณ์อื่น</button></div><div class="record"><strong>MacBook Pro • Chrome 131</strong><small>กรุงเทพฯ · ใช้งานอยู่</small></div><div class="record" *ngIf="adminOtherSessions"><strong>iPad Pro • Safari</strong><small>เมื่อวาน 18:40 น. • กรุงเทพฯ</small></div></section><section class="card"><h2>ประวัติการดำเนินการล่าสุด</h2><div class="record" *ngFor="let log of logs | slice:0:3"><strong>{{ log.title }}</strong><small>{{ log.id }}</small></div><button class="subtle" (click)="navigate.emit('Audit Logs')">ดูทั้งหมด</button></section></div></div>
@@ -59,7 +59,7 @@
 <div class="page-stack" *ngSwitchCase="'จัดการข้อพิพาท'">
     <form class="card" (ngSubmit)="searchedBooking = true">
       <h2>ค้นหาประวัติการจองและธุรกรรม</h2>
-      <div class="search-row"><input name="bookingLookup" [(ngModel)]="bookingLookup" (ngModelChange)="searchedBooking = false" placeholder="ค้นหา #BK หรือ #PAY เพื่อตรวจสอบข้อเท็จจริง" required><button class="action">ค้นหาประวัติ</button></div>
+      <div class="search-row"><input name="bookingLookup" aria-label="รหัสการจองหรือรหัสชำระเงิน" [(ngModel)]="bookingLookup" (ngModelChange)="searchedBooking = false" placeholder="ค้นหา #BK หรือ #PAY เพื่อตรวจสอบข้อเท็จจริง" required><button class="action">ค้นหาประวัติ</button></div>
       <ng-container *ngIf="searchedBooking"><p *ngIf="!matchingTransactions.length">ไม่พบรายการที่ตรงกับรหัส</p><div class="record" *ngFor="let item of matchingTransactions"><strong>{{ item.id }} · {{ item.payment }} · {{ item.title }}</strong><small>{{ item.amount }} · {{ item.status }}</small></div></ng-container>
     </form>
     <div class="two-column dispute-layout">
@@ -125,13 +125,13 @@
   <!-- Platform settings: 61:10166 -->
   <form class="settings-grid" *ngSwitchCase="'ตั้งค่าระบบ (Platform)'" (ngSubmit)="save('บันทึกการตั้งค่าแพลตฟอร์มตัวอย่างแล้ว')">
     <section class="card"><h2>การเงินและค่าธรรมเนียม</h2>
-      <label>ค่าธรรมเนียมแพลตฟอร์ม (%)<input name="commission" type="number" [(ngModel)]="commission" min="0" max="100" required></label>
+      <label>ค่าธรรมเนียมแพลตฟอร์ม (%)<input name="commission" type="number" step="any" [(ngModel)]="commission" min="0" max="100" required></label>
       <label>รอบโอนเงินให้ร้านค้า<select name="payout" [(ngModel)]="payout"><option>รายสัปดาห์ (ทุกวันจันทร์ 10:00 น.)</option><option>รายเดือน</option></select></label>
-      <label>ยอดขั้นต่ำในการโอนออก (บาท)<input name="minPayout" type="number" [(ngModel)]="minPayout" min="0" required></label>
+      <label>ยอดขั้นต่ำในการโอนออก (บาท)<input name="minPayout" type="number" step="any" [(ngModel)]="minPayout" min="0" required></label>
     </section>
     <section class="card"><h2>นโยบายการจองและคืนเงิน</h2>
-      <label>ยกเลิกล่วงหน้าเพื่อคืนมัดจำ 100% (ชม.)<input name="cancelHours" type="number" [(ngModel)]="cancelHours" min="0" required></label>
-      <label>สัดส่วนเงินมัดจำเริ่มต้น (%)<input name="deposit" type="number" [(ngModel)]="deposit" min="0" max="100" required></label>
+      <label>ยกเลิกล่วงหน้าเพื่อคืนมัดจำ 100% (ชม.)<input name="cancelHours" type="number" step="any" [(ngModel)]="cancelHours" min="0" required></label>
+      <label>สัดส่วนเงินมัดจำเริ่มต้น (%)<input name="deposit" type="number" step="any" [(ngModel)]="deposit" min="0" max="100" required></label>
       <label>วันที่มีผลบังคับใช้นโยบาย<input name="policyStart" type="date" [(ngModel)]="policyStart" required></label>
     </section>
     <section class="card settings-save"><h2>ความปลอดภัยและสถานะระบบ</h2><div class="field-grid">

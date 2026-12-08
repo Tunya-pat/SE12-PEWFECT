@@ -1,0 +1,5 @@
+<section class="content-page"><span class="kicker">สำรวจบริการ</span><h1>บริการสำหรับเพื่อนตัวโปรด</h1><p class="page-subtitle">เลือกบริการเพื่อดูรายละเอียดและขั้นตอนการใช้งาน</p>
+      <div class="service-grid"><article class="service-card" *ngFor="let service of services"><span class="service-icon" [ngClass]="service.tone">{{ service.icon }}</span><h3>{{ service.title }}</h3><p>{{ service.summary }}</p><a class="card-link" [routerLink]="['/services', service.slug]" fragment="service-detail" [class.active]="service === selectedService">ดูรายละเอียด <span>→</span></a></article></div>
+      <p class="tracking-empty" *ngIf="slug && !selectedService">ไม่พบบริการ “{{ slug }}” — เลือกบริการจากรายการด้านบน</p>
+      <div class="detail-panel" id="service-detail" *ngIf="selectedService"><a class="panel-close" routerLink="/services" aria-label="ปิดรายละเอียด">×</a><span class="kicker">รายละเอียดบริการ</span><h2>{{ selectedService.title }}</h2><p>{{ selectedService.detail }}</p><button class="button-primary" type="button" routerLink="/booking">จองบริการ →</button></div>
+    </section>

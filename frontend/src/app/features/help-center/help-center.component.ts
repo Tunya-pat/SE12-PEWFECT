@@ -18,10 +18,12 @@ export class HelpCenterComponent implements OnChanges {
   private submittedDraft?: TicketInput;
   @Input() signedIn = false;
   @Input() sessionReady = true;
+  @Input() customerReportsVisible = false;
+  readonly openCustomerReport = output<void>();
   readonly notify = output<string>();
   readonly signInRequested = output<void>();
   readonly labels = ticketStatusLabels;
-  readonly issueTypes = ['สอบถามทั่วไป / ปัญหาการใช้งาน', 'การจองและคิว', 'ชำระเงิน & คืนเงิน', 'แจ้งเหตุสัตว์เลี้ยง', 'ร้องเรียนร้านค้า'];
+  readonly issueTypes = ['สอบถามทั่วไป / ปัญหาการใช้งาน', 'การจองและคิว', 'ชำระเงิน & คืนเงิน'];
   tickets: Ticket[] = [];
   faqs: Faq[] = [];
   current?: Ticket;

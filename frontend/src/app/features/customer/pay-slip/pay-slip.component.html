@@ -1,0 +1,237 @@
+<ng-container *ngIf="booking as b; else noBooking">
+  <div class="booking-picker" *ngIf="store.payable.length">
+   <!--<label for="pay-booking">รายการที่ต้องการชำระ</label>
+    <select id="pay-booking" [ngModel]="b.id" (ngModelChange)="chooseBooking($event)">
+      <option *ngIf="!store.isPayable(b)" [value]="b.id">#{{ b.id }} · {{ b.service }} ({{ statusLabel[b.paymentStatus] }})</option>
+      <option *ngFor="let p of store.payable" [value]="p.id">#{{ p.id }} · {{ p.service }} (฿{{ store.net(p) | number }})</option>
+    </select>-->
+  </div>
+
+  <div class="pay-layout">
+    <!-- ซ้าย: สรุปข้อมูล -->
+    <div class="stack">
+      <section class="panel">
+        <header class="section-head">
+          <h2><span class="icon-dot" aria-hidden="true">🐾</span>สรุปข้อมูลการจอง</h2>
+          <span class="badge" [ngClass]="b.paymentStatus">{{ statusLabel[b.paymentStatus] }}</span>
+        </header>
+        <dl class="kv">
+          <div><dt>หมายเลขการจอง</dt><dd class="mono">#{{ b.id }}</dd></div>
+          <div><dt>ร้านค้าที่จอง</dt><dd><strong>{{ b.shop }}</strong></dd></div>
+          <div><dt>บริการ</dt><dd>{{ b.service }}</dd></div>
+          <div><dt>ชื่อสัตว์เลี้ยง</dt><dd>{{ b.petName }} ({{ b.petBreed }})</dd></div>
+          <div><dt>วันเวลานัดหมาย</dt><dd>{{ b.date + 'T' + b.time | thDate:true }}</dd></div>
+        </dl>
+      </section>
+
+      <section class="panel">
+        <header class="section-head">
+          <h2><span class="icon-dot green" aria-hidden="true">%</span>{{ editable ? 'เลือกโปรโมชั่นที่ใช้' : 'โปรโมชั่นที่ใช้' }}</h2>
+          <span class="badge" [ngClass]="selectedPromo ? 'CONFIRMED' : 'neutral'">{{ selectedPromo ? 'ใช้โปรโมชั่นแล้ว' : 'ไม่ได้ใช้โปรโมชั่น' }}</span>
+        </header>
+        <label class="field" *ngIf="editable">
+          <span>โปรโมชั่นที่ใช้ได้สำหรับการจองรอบนี้</span>
+          <select [ngModel]="promoCode" (ngModelChange)="changePromo($event)" aria-label="เลือกโปรโมชั่นที่ใช้สำหรับการจองรอบนี้">
+            <option *ngFor="let r of store.promotions" [value]="r.code" [disabled]="!!store.promoBlockReason(r, b)">{{ promoLabel(r, b) }}</option>
+            <option value="NONE">ไม่ใช้โปรโมชั่น (฿0)</option>
+          </select>
+        </label>
+        <div class="promo-box" *ngIf="selectedPromo as promo; else noPromo">
+          <div>
+            <strong>{{ promo.code }} — {{ promo.title }}</strong>
+            <p>{{ promo.description }}</p>
+          </div>
+          <strong class="discount">-฿{{ promo.discount | number }}</strong>
+        </div>
+        <ng-template #noPromo>
+          <div class="promo-box">
+            <div><strong>ไม่ใช้โปรโมชั่น</strong><p>คำนวณราคาบริการเต็มจำนวนก่อนหักส่วนลดจากแต้มสะสม</p></div>
+            <strong>฿0</strong>
+          </div>
+        </ng-template>
+      </section>
+
+      <section class="panel" *ngIf="editable || b.pointsUsed">
+        <header class="section-head">
+          <h2><span class="icon-dot" aria-hidden="true">✦</span>ใช้แต้มสะสมลดราคา</h2>
+          <span class="badge neutral">คงเหลือ {{ (editable ? pointsAvailable : store.pointsBalance) | number }} แต้ม</span>
+        </header>
+        <ng-container *ngIf="editable; else pointsLocked">
+          <p class="muted small">แลกแต้มเป็นส่วนลดได้ทันที (<strong>{{ pointsPerBaht }} แต้ม = ฿1</strong> • สูงสุด {{ maxPerBooking | number }} แต้มต่อการจอง • ใช้ได้ทีละ {{ pointsStep }} แต้ม)</p>
+          <form class="points-form" (ngSubmit)="applyPoints()">
+            <input type="number" name="points" [(ngModel)]="pointsInput" min="0" [max]="maxPoints" [step]="pointsStep"
+              placeholder="ระบุจำนวนแต้ม เช่น 500" aria-label="จำนวนแต้มสะสมที่ต้องการใช้ลดราคา" aria-describedby="points-msg" />
+            <button class="button-primary small" type="submit">ใช้แต้ม</button>
+          </form>
+          <div class="chips">
+            <button type="button" *ngFor="let p of quickPoints" [disabled]="p > maxPoints" [class.active]="pointsApplied === p" (click)="quickPointsUse(p)">
+              {{ p | number }} แต้ม (-฿{{ p / pointsPerBaht | number }})
+            </button>
+            <button type="button" [class.active]="!pointsApplied" (click)="quickPointsUse(0)">ไม่ใช้แต้ม</button>
+          </div>
+          <p id="points-msg" class="note" role="status" [ngClass]="pointsMsg.tone" *ngIf="pointsMsg">{{ pointsMsg.text }}</p>
+        </ng-container>
+        <ng-template #pointsLocked>
+          <div class="points-box"><div><strong>ใช้แต้มกับการจองนี้แล้ว</strong><small>หักไว้ตอนส่งสลิป</small></div><em>{{ b.pointsUsed | number }} แต้ม</em></div>
+        </ng-template>
+      </section>
+
+      <section class="panel" *ngIf="q as q">
+        <header class="section-head">
+          <h2><span class="icon-dot" aria-hidden="true">฿</span>สรุปยอดชำระเงิน</h2>
+        </header>
+        <table class="price-table">
+          <tr><td>ราคาบริการปกติ</td><td>฿{{ q.base | number }}</td></tr>
+          <tr><td>ส่วนลดโปรโมชั่น ({{ selectedPromo?.code ?? 'ไม่ใช้โปร' }})</td><td class="discount">-฿{{ q.promoDiscount | number }}</td></tr>
+          <tr><td>ส่วนลดจากแต้มสะสม ({{ q.pointsUsed | number }} แต้ม)</td><td class="discount">-฿{{ q.pointsDiscount | number }}</td></tr>
+          <tr class="grand"><td>ยอดสุทธิหลังหักส่วนลด</td><td>฿{{ q.net | number }}</td></tr>
+        </table>
+        <p class="note warn" *ngIf="quoteDiffers">
+          ยอดที่ต้องโอนจริงคำนวณจากระบบ: ยอดสุทธิ <strong>฿{{ b.server?.net | number }}</strong>
+          (มัดจำ ฿{{ b.server?.deposit | number }}) — ส่วนลดจากโปรโมชั่นหรือแต้มที่เลือกในหน้านี้จะมีผลเมื่อระบบโปรโมชั่นและแต้มสะสมเชื่อมต่อแล้ว
+        </p>
+
+        <div class="pay-options" role="radiogroup" aria-label="เลือกประเภทการชำระ" *ngIf="store.isPayable(b)">
+          <label class="stage" [class.active]="payType === 'BALANCE'" *ngIf="allowedTypes.includes('BALANCE')">
+            <input type="radio" name="payType" value="BALANCE" [(ngModel)]="payType" />
+            <span>
+              <small class="tag">BALANCE • ชำระส่วนที่เหลือ</small>
+              <strong>ยอดคงเหลือ</strong>
+              <small>ยืนยันมัดจำแล้ว ฿{{ b.server?.paid | number }}</small>
+            </span>
+            <em>฿{{ store.amountDue(b, 'BALANCE') | number }}</em>
+          </label>
+          <label class="stage" [class.active]="payType === 'DEPOSIT'" *ngIf="allowedTypes.includes('DEPOSIT')">
+            <input type="radio" name="payType" value="DEPOSIT" [(ngModel)]="payType" />
+            <span>
+              <small class="tag">DEPOSIT • ชำระตอนนี้</small>
+              <strong>ยอดมัดจำ (50%)</strong>
+              <small>ส่วนที่เหลือ ฿{{ store.balance(b) | number }} ชำระวันรับบริการ</small>
+            </span>
+            <em>฿{{ store.amountDue(b, 'DEPOSIT') | number }}</em>
+          </label>
+          <label class="stage" [class.active]="payType === 'FULL'" *ngIf="allowedTypes.includes('FULL')">
+            <input type="radio" name="payType" value="FULL" [(ngModel)]="payType" />
+            <span>
+              <small class="tag">FULL • ชำระครั้งเดียว</small>
+              <strong>ชำระเต็มจำนวน</strong>
+              <small>ไม่ต้องชำระเพิ่มที่ร้าน</small>
+            </span>
+            <em>฿{{ store.amountDue(b, 'FULL') | number }}</em>
+          </label>
+        </div>
+      </section>
+
+      <section class="panel">
+        <header class="section-head">
+          <h2><span class="icon-dot sand" aria-hidden="true">★</span>แต้มที่คาดว่าจะได้รับ</h2>
+          <span class="badge neutral">ยังไม่สะสมเข้าบัญชี</span>
+        </header>
+        <div class="points-box">
+          <div>
+            <strong>แต้มที่คาดว่าจะได้รับ</strong>
+            <small>คำนวณจากยอดสุทธิ ฿{{ q?.net | number }} (ทุก ฿10 = 1 แต้ม)</small>
+          </div>
+          <em>+{{ q?.earnPoints | number }} แต้ม</em>
+        </div>
+        <p class="note warn">แต้มจะได้รับเมื่อชำระเงินครบและได้รับการยืนยันแล้วเท่านั้น (การชำระมัดจำยังไม่นับเป็นแต้มสะสมทันที)</p>
+      </section>
+    </div>
+
+    <!-- ขวา: ข้อมูลโอนเงิน + อัปโหลดสลิป -->
+    <div class="stack">
+      <section class="panel">
+        <header class="section-head"><h2><span class="icon-dot sand" aria-hidden="true">⌂</span>ข้อมูลบัญชีสำหรับโอนเงิน (Pawfect)</h2></header>
+        <p class="note warn"><strong>โปรดทราบ:</strong> กรุณาโอนเงินเข้า<strong>บัญชีกลางของแพลตฟอร์ม Pawfect เท่านั้น</strong> (ไม่ใช่บัญชีร้านค้าโดยตรง) ระบบจะเก็บรักษาเงินอย่างปลอดภัยจนกว่าน้องจะรับบริการเสร็จสิ้น</p>
+        <div class="bank-grid">
+          <div class="bank-box">
+            <strong>{{ store.bank.name }}</strong>
+            <small>ชื่อบัญชี: {{ store.bank.owner }}</small>
+            <div class="bank-row">
+              <span class="account-no">{{ store.bank.account }}</span>
+              <button class="button-light small" type="button" (click)="copyAccount()">{{ copied ? 'คัดลอกแล้ว!' : 'คัดลอกเลขบัญชี' }}</button>
+            </div>
+          </div>
+          <ol class="steps">
+            <li>โอนยอด{{ payType === 'FULL' ? 'เต็มจำนวน' : payType === 'BALANCE' ? 'คงเหลือ' : 'มัดจำ' }} <strong>฿{{ amountDue | number }}</strong> ผ่านแอปธนาคาร</li>
+            <li>อัปโหลดสลิปในส่วนด้านล่าง</li>
+            <li>ทีมงานตรวจสอบภายใน 5 นาที</li>
+          </ol>
+        </div>
+      </section>
+
+      <!-- เพิ่งส่งสลิปเสร็จ -->
+      <div class="feedback" role="status" *ngIf="submittedId === b.id">
+        <div>
+          <strong>ส่งหลักฐานแล้ว / รอตรวจสอบ</strong>
+          <small>ทีมงาน Pawfect กำลังตรวจสอบสลิปของคุณ (ใช้เวลาประมาณ 5 นาที)</small>
+        </div>
+        <button class="button-light small" type="button" (click)="navigate.emit('status')">ดูสถานะการชำระเงิน</button>
+      </div>
+
+      <!-- ไม่ต้องชำระแล้ว -->
+      <div class="panel center" *ngIf="!store.isPayable(b) && submittedId !== b.id">
+        <p>รายการ <strong>#{{ b.id }}</strong> อยู่ในสถานะ “{{ statusLabel[b.paymentStatus] }}” {{ b.server?.cannotSubmitReason || 'ไม่ต้องส่งสลิปเพิ่ม' }}</p>
+        <button class="button-light" type="button" (click)="navigate.emit('status')">ดูสถานะการชำระเงิน</button>
+      </div>
+
+      <form class="panel" *ngIf="store.isPayable(b)" (ngSubmit)="submit()">
+        <header class="section-head">
+          <div>
+            <h2><span class="icon-dot" aria-hidden="true">⇪</span>อัปโหลดหลักฐานการชำระเงิน (สลิป)</h2>
+            <small class="muted">รองรับไฟล์ภาพ JPG, JPEG และ PNG</small>
+          </div>
+        </header>
+
+        <div class="alert danger" *ngIf="b.paymentStatus === 'REJECTED'">
+          <strong>สลิปก่อนหน้าไม่ผ่านการตรวจสอบ:</strong> {{ store.latestPayment(b)?.rejectReason }} — กรุณาส่งสลิปใหม่
+        </div>
+
+        <div class="dropzone" [class.drag]="dragOver" [class.has-file]="slipFile"
+          (dragover)="$event.preventDefault(); dragOver = true" (dragleave)="dragOver = false" (drop)="onDrop($event)">
+          <ng-container *ngIf="!slipPreview; else previewTpl">
+            <span class="drop-icon" aria-hidden="true">☁</span>
+            <p>คลิกหรือลากสลิปมาวางที่นี่</p>
+            <label class="button-light small file-button" for="slip-file">เลือกไฟล์สลิป</label>
+            <small>รองรับ JPG, JPEG, PNG (ไม่เกิน 5 MB)</small>
+          </ng-container>
+          <ng-template #previewTpl>
+            <img [src]="slipPreview" alt="ตัวอย่างสลิปที่เลือก" />
+            <div class="file-row">
+              <span class="ok">✓ ไฟล์ถูกต้อง: {{ slipFile?.name }} ({{ (slipFile?.size ?? 0) / 1024 | number:'1.0-0' }} KB)</span>
+              <span>
+                <label class="link-button" for="slip-file">เปลี่ยนรูป</label>
+                <button type="button" class="link-button danger" (click)="setFile(null)">ลบสลิป</button>
+              </span>
+            </div>
+          </ng-template>
+          <input id="slip-file" type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png"
+            [attr.data-pawfect-error]="slipFile ? null : 'กรุณาแนบไฟล์สลิปการชำระเงิน'" (change)="onFileInput($event)" hidden />
+        </div>
+        <p class="field-error" *ngIf="slipError">{{ slipError }}</p>
+
+        <div class="form-row">
+          <label>วันที่โอนเงิน (ไม่บังคับ)<input type="date" name="paidDate" [(ngModel)]="paidDate" /></label>
+          <label>เวลาที่โอนเงิน (ไม่บังคับ)<input type="time" name="paidTime" [(ngModel)]="paidTime" /></label>
+        </div>
+        <label>หมายเหตุเพิ่มเติม (ไม่บังคับ)
+          <textarea name="note" rows="2" [(ngModel)]="note" placeholder="เช่น โอนจากบัญชีชื่อ คุณพิมพ์ชนก / น้องไข่ต้มกลัวเสียงไดร์เป่าขน"></textarea>
+        </label>
+
+        <p class="field-error" role="alert" *ngIf="submitError">{{ submitError }}</p>
+        <div class="form-actions">
+          <button class="button-light" type="button" (click)="navigate.emit('list')">‹ กลับไปรายการจอง</button>
+          <button class="button-primary" type="submit" [disabled]="submitting">{{ submitting ? 'กำลังส่งสลิป...' : 'ยืนยันส่งหลักฐานการชำระเงิน (฿' + (amountDue | number) + ')' }}</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</ng-container>
+
+<ng-template #noBooking>
+  <div class="empty-state">
+    <span class="empty-icon" aria-hidden="true">🎉</span>
+    <h2>ไม่มีรายการที่ต้องชำระในขณะนี้</h2>
+    <button class="button-light" type="button" (click)="navigate.emit('list')">กลับไปรายการจองของฉัน</button>
+  </div>
+</ng-template>

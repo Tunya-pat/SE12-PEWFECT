@@ -1,0 +1,88 @@
+<main class="content-page page-width report-page" aria-labelledby="report-title">
+  <header class="report-heading">
+    <div>
+      <button class="back-link" type="button" (click)="back.emit()">← กลับไปขอความช่วยเหลือ</button>
+      <h1 id="report-title">แจ้งข้อพิพาท / รายงานเหตุสัตว์เลี้ยง</h1>
+    </div>
+    <span class="status-pill big">แบบฟอร์มเดโม</span>
+  </header>
+
+  <form #reportForm="ngForm" class="report-form" (ngSubmit)="submit(reportForm.valid === true)">
+    <section class="report-card" aria-labelledby="report-type">
+      <h2 id="report-type">1. เลือกประเภทเรื่องที่ต้องการแจ้ง</h2>
+      <div class="report-types" role="group" aria-labelledby="report-type">
+        @for (item of categories; track item.id) {
+          <button class="report-type" type="button" [class.selected]="categoryId === item.id"
+            [attr.aria-pressed]="categoryId === item.id" (click)="categoryId = item.id; submitted.set(false)">
+            <svg width="22" height="22" aria-hidden="true"><use [attr.href]="'assets/auth/ui-icons.svg#' + item.icon"></use></svg>
+            <strong>{{ item.label }}</strong>
+            <small>{{ item.description }}</small>
+          </button>
+        }
+      </div>
+    </section>
+
+    <section class="report-card fields" aria-labelledby="report-detail">
+      <h2 id="report-detail">2. ข้อมูลการจองและรายละเอียดเหตุการณ์</h2>
+      <div class="field-row">
+        <label>เลือกรายการจองที่เกี่ยวข้อง *
+          <select name="booking" [(ngModel)]="bookingId" required>
+            <option value="">เลือกรายการจองตัวอย่าง</option>
+            @for (item of bookings; track item.id) {
+              <option [value]="item.id">#{{ item.id }} · {{ item.shop }} · ฿{{ item.amount | number:'1.2-2' }}</option>
+            }
+          </select>
+        </label>
+        <label>วันที่เกิดเหตุการณ์ *<input type="date" name="eventDate" [(ngModel)]="eventDate" required></label>
+      </div>
+      @if (booking; as selected) {
+        <dl class="booking-summary">
+          <div><dt>ร้านค้า</dt><dd>{{ selected.shop }}</dd></div>
+          <div><dt>สัตว์เลี้ยง</dt><dd>{{ selected.pet }}</dd></div>
+          <div><dt>รหัสชำระเงิน</dt><dd>#{{ selected.payment }} · ฿{{ selected.amount | number:'1.2-2' }}</dd></div>
+        </dl>
+      }
+      <label>หัวข้อเรื่อง *<input name="subject" [(ngModel)]="subject" maxlength="160" required placeholder="เช่น ขอคืนเงินมัดจำจากการยกเลิกคิว"></label>
+      <label>รายละเอียดเหตุการณ์และสิ่งที่ต้องการให้ดำเนินการ *
+        <textarea name="detail" [(ngModel)]="detail" rows="4" maxlength="4000" required placeholder="อธิบายลำดับเหตุการณ์ ผลกระทบ และสิ่งที่ต้องการให้ตรวจสอบ"></textarea>
+      </label>
+      <div class="field-row">
+        <label>ความต้องการเบื้องต้น
+          <select name="outcome" [(ngModel)]="outcome">
+            <option value="">เลือกความต้องการเบื้องต้น</option>
+            @for (item of outcomes; track item) { <option [value]="item">{{ item }}</option> }
+          </select>
+        </label>
+        <label>ยอดเงินที่ขอตรวจสอบ (บาท)<input type="number" name="amount" [(ngModel)]="amount" min="0" step="0.01"></label>
+      </div>
+    </section>
+
+    <section class="report-card fields" aria-labelledby="report-evidence">
+      <h2 id="report-evidence">3. แนบหลักฐานประกอบ</h2>
+      <label class="evidence-picker">
+        <input #evidence type="file" multiple accept=".jpg,.jpeg,.png,.pdf" (change)="pickFiles(evidence)">
+        <span class="evidence-control">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m21.4 11.6-8.9 8.9a5 5 0 0 1-7.1-7.1l9.6-9.6a3.5 3.5 0 0 1 5 5l-9.6 9.6a2 2 0 0 1-2.8-2.8l8.9-8.9" />
+          </svg>
+          <strong>คลิกเพื่อเลือกไฟล์หลักฐาน</strong>
+          <small>รองรับ JPG, PNG และ PDF สูงสุด 5 ไฟล์</small>
+        </span>
+      </label>
+      @if (fileError()) { <p class="file-error" role="alert">{{ fileError() }}</p> }
+      @if (files().length) {
+        <ul class="file-list" aria-label="ไฟล์ที่เลือก">
+          @for (file of files(); track $index; let index = $index) {
+            <li><span>{{ file.name }}</span><button type="button" class="button-light" (click)="removeFile(index)" [attr.aria-label]="'เอาไฟล์ ' + file.name + ' ออก'">เอาออก</button></li>
+          }
+        </ul>
+      }
+      @if (submitted()) { <p role="status" class="result">ตรวจแบบฟอร์มตัวอย่างสำเร็จ ข้อมูลและไฟล์ยังอยู่ในหน้านี้เท่านั้น</p> }
+      <div class="report-actions">
+        <button type="button" class="button-light" (click)="back.emit()">ยกเลิก</button>
+      <button type="submit" class="button-primary">ทดสอบส่งคำร้อง</button>
+      </div>
+    </section>
+  </form>
+</main>

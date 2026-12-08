@@ -1,0 +1,239 @@
+<header class="page-head">
+  <h1>จัดการนโยบายการเงินแพลตฟอร์ม</h1>
+  <div class="head-actions">
+    <span class="badge ok pill-lg num">✓ ค่าธรรมเนียม: {{ store.activePolicy.feeRate }}%</span>
+    <span class="badge sand pill-lg">↻ รอบโอนกลาง: {{ freqText[store.activeSchedule.frequency] }}</span>
+  </div>
+</header>
+
+<div class="tabs" role="tablist" aria-label="หมวดนโยบายการเงิน">
+  <button type="button" role="tab" [class.active]="tab === 'fee'" [attr.aria-selected]="tab === 'fee'" (click)="select('fee')">
+    <span aria-hidden="true">%</span>นโยบายค่าธรรมเนียม
+  </button>
+  <button type="button" role="tab" [class.active]="tab === 'schedule'" [attr.aria-selected]="tab === 'schedule'" (click)="select('schedule')">
+    <span aria-hidden="true">↻</span>กำหนดรอบจ่ายเงิน
+  </button>
+  <button type="button" role="tab" [class.active]="tab === 'history'" [attr.aria-selected]="tab === 'history'" (click)="select('history')">
+    <span aria-hidden="true">↺</span>ประวัตินโยบาย
+  </button>
+</div>
+
+<!-- ===== แท็บ 1: นโยบายค่าธรรมเนียม ===== -->
+<div class="grid-7-5" *ngIf="tab === 'fee'">
+  <form class="card form" (ngSubmit)="requestFee()" novalidate>
+    <div class="card-head" style="margin-bottom:0">
+      <div><h2>% กำหนดอัตราค่าธรรมเนียมแพลตฟอร์ม</h2><p>กำหนดสัดส่วนค่าบริการที่หักจากยอดจองของร้านค้าพาร์ทเนอร์</p></div>
+    </div>
+    <div class="form-grid">
+      <label>อัตราค่าธรรมเนียมแพลตฟอร์ม (%)
+        <span class="rate-input"><input type="number" name="feeRate" step="any" min="0" max="30" required [(ngModel)]="feeRate" (ngModelChange)="feeSaved = false" /><span>%</span></span>
+        <span class="hint text-err" *ngIf="!rateValid">กรุณาระบุค่าระหว่าง 0% ถึง 30%</span>
+        <span class="hint" [class.text-warn]="outOfStandard" *ngIf="rateValid">{{ outOfStandard ? 'นอกช่วงมาตรฐาน 5% – 12% โปรดตรวจสอบอีกครั้ง' : 'ค่าธรรมเนียมมาตรฐาน 5% – 12%' }}</span>
+      </label>
+      <label>วันที่มีผลบังคับใช้
+        <input type="date" name="effectiveDate" [min]="today" required [(ngModel)]="effectiveDate" />
+        <span class="hint">มีผลกับรอบจ่ายเงินที่เตรียมรายการตั้งแต่วันที่กำหนด</span>
+      </label>
+    </div>
+    <div class="box row-between">
+      <span>ตัวอย่างคำนวณจากยอดบริการ ฿1,000:</span>
+      <span><strong class="text-brand num" style="font-size:13px">แพลตฟอร์ม ฿{{ preview.fee | number:'1.0-2' }}</strong> • <strong class="text-ok num" style="font-size:13px">ร้านค้าได้รับ ฿{{ preview.shop | number:'1.0-2' }}</strong></span>
+    </div>
+    <label>หมายเหตุการปรับปรุงนโยบาย
+      <input name="feeNote" maxlength="200" [(ngModel)]="feeNote" placeholder="เช่น ปรับลดค่าธรรมเนียมช่วงเทศกาลปีใหม่สำหรับร้านพาร์ทเนอร์" />
+    </label>
+    <div class="form-error" role="alert" *ngIf="feeError">{{ feeError }}</div>
+    <div class="form-actions">
+      <button type="button" class="button-light" (click)="resetFee()">คืนค่าเดิม</button>
+      <button type="submit" class="button-primary">💾 บันทึกนโยบายค่าธรรมเนียม</button>
+    </div>
+    <div class="alert ok row-between" role="status" *ngIf="feeSaved">
+      <span>บันทึกนโยบายค่าธรรมเนียมใหม่เรียบร้อยแล้ว!</span>
+      <button type="button" class="link-btn" (click)="select('history')">ดูประวัตินโยบาย</button>
+    </div>
+  </form>
+
+  <aside class="stack">
+    <section class="card">
+      <div class="card-head">
+        <h2>🐾 สรุปค่าธรรมเนียมปัจจุบัน</h2>
+        <span class="badge ok">มีผลใช้งาน</span>
+      </div>
+      <div class="box row-between" style="margin-bottom:14px">
+        <span class="muted" style="font-size:14px">อัตราค่าธรรมเนียมแพลตฟอร์ม</span>
+        <strong class="text-brand" style="font-size:28px">{{ store.activePolicy.feeRate }}%</strong>
+      </div>
+      <dl class="kv">
+        <dt>วันที่มีผลบังคับใช้</dt><dd>{{ store.activePolicy.effectiveDate | thDate }}</dd>
+        <dt>จำนวนร้านค้าพาร์ทเนอร์</dt><dd>{{ store.shops.length }} ร้าน</dd>
+        <dt>ผู้แก้ไขล่าสุด</dt><dd>{{ store.userName(store.activePolicy.updatedBy) }}</dd>
+      </dl>
+      <div class="alert warn" style="margin-top:14px" *ngIf="scheduledFee as s">
+        <span aria-hidden="true">⏳</span>
+        <span>มีนโยบายใหม่ <strong>{{ s.feeRate }}%</strong> รอมีผลวันที่ {{ s.effectiveDate | thDate }}</span>
+      </div>
+      <div class="row-between card-foot">
+        <button type="button" class="link-btn" (click)="select('schedule')">ไปยังหน้ากำหนดรอบจ่ายเงิน →</button>
+        <button type="button" class="link-btn muted-link" (click)="select('history')">ดูประวัตินโยบาย</button>
+      </div>
+    </section>
+    <div class="box row-between" style="flex-wrap:nowrap;justify-content:flex-start;gap:14px">
+      <span class="pet-thumb" aria-hidden="true">🐶🐱</span>
+      <div>
+        <strong style="font-size:15px">แจ้งเตือนร้านค้าอัตโนมัติ</strong>
+        <p class="muted" style="margin:4px 0 0;line-height:1.6">เมื่อบันทึกการเปลี่ยนแปลง ระบบจะส่งอีเมลแจ้งล่วงหน้าให้ร้านค้าพาร์ทเนอร์ทุกแห่งทราบทันที</p>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<!-- ===== แท็บ 2: กำหนดรอบจ่ายเงิน ===== -->
+<div class="grid-7-5" *ngIf="tab === 'schedule'">
+  <form class="card form" (ngSubmit)="requestSchedule()" novalidate>
+    <div class="card-head" style="margin-bottom:0">
+      <div><h2>↻ เลือกรูปแบบรอบการโอนเงิน</h2><p>ใช้กับร้านค้าทั้งหมดบนแพลตฟอร์มพร้อมกัน เลือกความถี่หลักและกำหนดวันที่โอนได้เอง</p></div>
+    </div>
+    <div class="cycle-options" role="radiogroup" aria-label="รูปแบบรอบการโอนเงิน">
+      <label class="cycle" *ngFor="let f of frequencies" [class.active]="frequency === f">
+        <span class="top">{{ freqText[f] }}<input type="radio" name="frequency" [value]="f" [(ngModel)]="frequency" (ngModelChange)="scheduleSaved = false" /></span>
+        <small>{{ freqHint[f] }}</small>
+      </label>
+    </div>
+
+    <div class="box form" style="gap:14px">
+      <strong style="font-size:15px">กำหนดวันและเวลาโอนเงิน</strong>
+      <div class="form-grid">
+        <label *ngIf="frequency === 'WEEKLY'">วันในสัปดาห์ที่โอนเงิน
+          <select class="field-select square" name="weekday" [(ngModel)]="weekday">
+            <option *ngFor="let d of weekdays" [ngValue]="d.value">{{ d.text }}</option>
+          </select>
+        </label>
+        <label *ngIf="frequency === 'MONTHLY'">วันที่ของเดือนที่โอนเงิน
+          <select class="field-select square" name="monthDay" [(ngModel)]="monthDay">
+            <option *ngFor="let d of monthDays" [ngValue]="d.value">{{ d.text }}</option>
+          </select>
+        </label>
+        <label *ngIf="frequency === 'DAILY'">รอบตัดยอดรายวัน
+          <input value="สรุปยอดทุกวัน" readonly />
+        </label>
+        <label>เวลาที่ทำการโอนเงิน
+          <input type="time" name="payoutTime" required [(ngModel)]="payoutTime" />
+        </label>
+      </div>
+      <label>หมายเหตุการเปลี่ยนแปลง
+        <input name="scheduleNote" maxlength="200" [(ngModel)]="scheduleNote" placeholder="เช่น เพิ่มความถี่การโอนเป็นรายสัปดาห์" />
+      </label>
+    </div>
+
+    <div class="strip" style="border-radius:14px;padding:14px 16px">
+      <span>⏱ กำหนดการโอนเงินรอบถัดไป<br /><strong>{{ draftText }}</strong>
+        <span class="muted" *ngIf="draftNext"> • ครั้งถัดไป {{ draftNext | thDate:true }}</span></span>
+      <span class="badge">อัตโนมัติ</span>
+    </div>
+    <div class="form-error" role="alert" *ngIf="scheduleError">{{ scheduleError }}</div>
+    <div class="form-actions">
+      <button type="button" class="button-light" (click)="resetSchedule()">คืนค่าเดิม</button>
+      <button type="submit" class="button-primary">💾 บันทึกรอบจ่ายเงิน</button>
+    </div>
+    <div class="alert ok row-between" role="status" *ngIf="scheduleSaved">
+      <span>บันทึกการกำหนดรอบจ่ายเงินเรียบร้อยแล้ว!</span>
+      <button type="button" class="link-btn" (click)="select('history')">ดูประวัตินโยบาย</button>
+    </div>
+  </form>
+
+  <aside class="stack">
+    <section class="card">
+      <div class="card-head">
+        <h2>🐾 สรุปรอบจ่ายเงินปัจจุบัน</h2>
+        <span class="badge ok">มีผลใช้งาน</span>
+      </div>
+      <div class="box row-between" style="margin-bottom:14px">
+        <span class="muted" style="font-size:14px">รูปแบบรอบโอนเงิน</span>
+        <strong class="text-brand" style="font-size:18px">{{ freqText[store.activeSchedule.frequency] }}</strong>
+      </div>
+      <dl class="kv">
+        <dt>วันที่ / เวลาโอน</dt><dd>{{ activeScheduleText }}</dd>
+        <dt>กำหนดโอนครั้งถัดไป</dt><dd>{{ store.activeSchedule.nextPayoutDate | thDate:true }}</dd>
+        <dt>จำนวนร้านค้าที่รองรับ</dt><dd>{{ store.shops.length }} ร้าน</dd>
+        <dt>ผู้แก้ไขล่าสุด</dt><dd>{{ store.userName(store.activeSchedule.updatedBy) }}</dd>
+      </dl>
+      <div class="row-between card-foot">
+        <button type="button" class="link-btn" (click)="select('fee')">← กลับไปนโยบายค่าธรรมเนียม</button>
+        <button type="button" class="link-btn muted-link" (click)="select('history')">ดูประวัตินโยบาย</button>
+      </div>
+    </section>
+    <div class="box">
+      <strong style="font-size:15px">การเปลี่ยนรอบไม่กระทบรายการที่เตรียมไว้แล้ว</strong>
+      <p class="muted" style="margin:4px 0 0;line-height:1.6">ShopPayout ที่เตรียมแล้วยังคงผูกกับรอบเดิม รอบใหม่จะใช้ตั้งแต่การเตรียมรายการครั้งถัดไป</p>
+    </div>
+  </aside>
+</div>
+
+<!-- ===== แท็บ 3: ประวัตินโยบาย ===== -->
+<ng-container *ngIf="tab === 'history'">
+  <section class="stats stats-3" aria-label="สรุปนโยบายปัจจุบัน">
+    <article class="stat-card">
+      <div class="label"><span>ค่าธรรมเนียมที่ใช้งานอยู่</span><span aria-hidden="true">%</span></div>
+      <strong class="text-brand">{{ store.activePolicy.feeRate }}%</strong>
+      <small>มีผลตั้งแต่ {{ store.activePolicy.effectiveDate | thDate }}</small>
+    </article>
+    <article class="stat-card">
+      <div class="label"><span>รอบการโอนเงินปัจจุบัน</span><span aria-hidden="true">↻</span></div>
+      <strong style="font-size:20px">{{ freqText[store.activeSchedule.frequency] }}</strong>
+      <small>{{ activeScheduleText }}</small>
+    </article>
+    <article class="stat-card">
+      <div class="label"><span>จำนวนการปรับปรุงทั้งหมด</span><span aria-hidden="true">↺</span></div>
+      <strong>{{ allHistory.length }} ครั้ง</strong>
+      <small>บันทึกโดย Platform Owner</small>
+    </article>
+  </section>
+
+  <div class="card toolbar" style="padding:16px">
+    <div class="head-actions">
+      <select class="field-select" style="width:auto" aria-label="กรองตามประเภทนโยบาย" [(ngModel)]="typeFilter">
+        <option value="ALL">ประเภทนโยบายทั้งหมด</option>
+        <option value="FEE">นโยบายค่าธรรมเนียม</option>
+        <option value="SCHEDULE">กำหนดรอบจ่ายเงิน</option>
+      </select>
+      <select class="field-select" style="width:auto" aria-label="กรองตามสถานะ" [(ngModel)]="statusFilter">
+        <option value="ALL">สถานะทั้งหมด</option>
+        <option value="ACTIVE">ใช้งานอยู่</option>
+        <option value="ENDED">สิ้นสุดแล้ว</option>
+      </select>
+    </div>
+    <span class="badge sand">🔒 อ่านอย่างเดียว</span>
+  </div>
+
+  <div class="table-card">
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>วันที่มีผล</th><th>ประเภท</th><th>รายละเอียดการเปลี่ยนแปลง</th><th>หมายเหตุ</th><th>ผู้บันทึก</th><th>สถานะ</th></tr></thead>
+        <tbody>
+          <tr *ngFor="let r of history">
+            <td class="num">{{ r.effective | thDate }}</td>
+            <td><span class="badge" [ngClass]="r.type === 'FEE' ? 'brand' : 'sand'">{{ r.type === 'FEE' ? 'ค่าธรรมเนียม' : 'รอบจ่ายเงิน' }}</span></td>
+            <td [class.text-brand]="r.state === 'ACTIVE'"><span [class.mono]="r.mono">{{ r.detail }}</span><span *ngIf="r.extra"> {{ r.extra }}</span></td>
+            <td class="muted">{{ r.note || '–' }}</td>
+            <td class="muted">{{ r.by }}</td>
+            <td><span class="badge" [ngClass]="stateText[r.state].tone">{{ stateText[r.state].text }}</span></td>
+          </tr>
+          <tr *ngIf="!history.length">
+            <td colspan="6" class="empty">ไม่พบประวัติที่ตรงกับตัวกรอง <button type="button" class="link-btn" (click)="resetFilters()">ล้างตัวกรอง</button></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</ng-container>
+
+<div class="modal-backdrop" *ngIf="pending as p" (click)="cancel()">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="policy-modal-title" (click)="$event.stopPropagation()">
+    <h2 id="policy-modal-title">{{ p.title }}</h2>
+    <p>{{ p.message }}</p>
+    <div class="form-actions">
+      <button type="button" class="button-light" [disabled]="saving" (click)="cancel()">ยกเลิก</button>
+      <button type="button" class="button-primary" [disabled]="saving" (click)="confirm()">{{ saving ? 'กำลังบันทึก...' : 'ยืนยันการบันทึก' }}</button>
+    </div>
+  </div>
+</div>

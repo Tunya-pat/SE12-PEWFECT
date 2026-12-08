@@ -53,7 +53,7 @@ class OtpDelivery {
                 var message = new SimpleMailMessage();
                 message.setFrom(senderEmail);
                 message.setTo(email);
-                message.setSubject("รหัสยืนยัน OTP จาก PEWFECT");
+                message.setSubject("รหัสยืนยัน OTP จาก Pawfect");
                 message.setText("รหัส OTP ของคุณคือ " + code + "\n\n"
                         + "รหัสใช้ได้ภายใน 5 นาที หากคุณไม่ได้ขอรหัสนี้ สามารถละเว้นอีเมลนี้ได้");
                 mailSender.send(message);

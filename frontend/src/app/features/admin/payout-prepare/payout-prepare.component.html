@@ -1,0 +1,98 @@
+<div class="toolbar">
+  <select class="field-select" style="width:auto" [(ngModel)]="periodStart" (ngModelChange)="changePeriod()" aria-label="เลือกรอบการโอนเงิน">
+    <option *ngFor="let p of periods; let i = index" [value]="p.start">รอบ {{ label(p) }}{{ i === 0 ? ' (รอบปัจจุบัน)' : '' }}</option>
+  </select>
+  <button type="button" class="button-primary" [disabled]="!pendingCount || preparing || loading" (click)="prepareAll()">{{ preparing ? 'กำลังเตรียมรายการ...' : '☑ เตรียมรายการจ่ายเงิน' }}</button>
+</div>
+
+<div class="strip">
+  <span><strong>สรุปรอบโอนเงิน:</strong> {{ freqText[store.activeSchedule.frequency] }} ({{ scheduleDetail(store.activeSchedule) }}) •
+    อัตราค่าธรรมเนียมแพลตฟอร์ม <strong>{{ store.activePolicy.feeRate }}%</strong></span>
+  <strong class="text-brand" *ngIf="isCurrent">กำหนดโอน: {{ store.activeSchedule.nextPayoutDate | thDate }}</strong>
+  <strong class="text-brand" *ngIf="!isCurrent">รอบที่ผ่านมาแล้ว</strong>
+</div>
+
+<div class="alert err" role="alert" *ngIf="error">
+  <span aria-hidden="true">!</span>
+  <div class="row-between" style="flex:1">{{ error }} <button type="button" class="btn-sm" (click)="load()">ลองใหม่</button></div>
+</div>
+
+<section class="stats" [class.is-loading]="loading">
+  <article class="stat-card">
+    <div class="label"><span>จำนวนร้านค้าที่ต้องโอน</span><span aria-hidden="true">⌂</span></div>
+    <strong>{{ totals.shops }} ร้าน</strong><small>รวมเฉพาะรายการที่ยืนยันสลิปแล้ว</small>
+  </article>
+  <article class="stat-card">
+    <div class="label"><span>ยอดขายรวม (Gross)</span><span aria-hidden="true">฿</span></div>
+    <strong>฿{{ totals.gross | number:'1.0-2' }}</strong><small>จาก {{ totals.bookings }} รายการชำระเงิน</small>
+  </article>
+  <article class="stat-card">
+    <div class="label"><span>ค่าธรรมเนียมรวม</span><span aria-hidden="true">%</span></div>
+    <strong class="text-brand">฿{{ totals.fee | number:'1.0-2' }}</strong><small>รายได้แพลตฟอร์มรอบนี้</small>
+  </article>
+  <article class="stat-card accent">
+    <div class="label"><span>ยอดโอนสุทธิ (Net Payout)</span><span aria-hidden="true">🐾</span></div>
+    <strong>฿{{ totals.net | number:'1.0-2' }}</strong><small>{{ pendingCount ? 'รอเตรียมรายการ ' + pendingCount + ' ร้าน' : 'เตรียมรายการครบแล้ว' }}</small>
+  </article>
+</section>
+
+<section class="stack">
+  <div class="row-between">
+    <h2 class="section-title">รายการโอนเงินแยกตามร้านค้า</h2>
+    <span class="muted">คลิกที่แถวเพื่อดูรายการชำระเงินย่อยภายในรอบ</span>
+  </div>
+  <div class="table-card" [class.is-loading]="loading">
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr><th>ชื่อร้านค้า</th><th>ยอดรวม (Gross)</th><th>ค่าธรรมเนียม</th><th>ยอดโอนสุทธิ (Net)</th><th>จำนวนรายการ</th><th>สถานะการจ่าย</th><th></th></tr>
+        </thead>
+        <tbody>
+          <ng-container *ngFor="let r of rows">
+            <tr class="selectable" [class.active]="expanded.has(key(r))" tabindex="0"
+              [attr.aria-expanded]="expanded.has(key(r))" (click)="toggle(r)" (keydown.enter)="toggle(r)">
+              <td class="shop-cell">
+                <span class="text-brand" aria-hidden="true">{{ expanded.has(key(r)) ? '▾' : '▸' }}</span>
+                <strong style="display:inline">{{ r.name }}</strong><br />
+                <span class="muted" *ngIf="r.bankAccountReady; else noBank">{{ r.bank }}</span>
+                <ng-template #noBank><span class="text-err muted">ยังไม่มีบัญชีรับเงิน — เตรียมรายการไม่ได้</span></ng-template>
+              </td>
+              <td class="num">฿{{ r.gross | number:'1.2-2' }}</td>
+              <td class="num muted">฿{{ r.fee | number:'1.2-2' }} <small>({{ r.rate }}%)</small></td>
+              <td class="num text-brand"><strong>฿{{ r.net | number:'1.2-2' }}</strong></td>
+              <td>{{ r.count }} รายการ</td>
+              <td><span class="badge" [ngClass]="tone(r.status)">{{ statusText[r.status] }}</span></td>
+              <td>
+                <button type="button" class="btn-sm primary" *ngIf="r.payout && (r.status === 'PREPARED' || r.status === 'FAILED')"
+                  (click)="$event.stopPropagation(); record.emit(r.payout.payoutId)">บันทึกการโอน</button>
+              </td>
+            </tr>
+            <tr class="detail-row" *ngIf="expanded.has(key(r))">
+              <td colspan="7">
+                <div class="stack" style="gap:8px">
+                  <div class="row-between">
+                    <strong style="font-size:12px">รายการชำระเงินที่รวมในรอบนี้ — {{ r.name }} ({{ r.count }} รายการ)</strong>
+                    <span class="muted text-brand">ยืนยันสลิปแล้วทั้งหมด</span>
+                  </div>
+                  <p class="muted" *ngIf="!r.lines">กำลังโหลดรายการย่อย...</p>
+                  <div class="mini-list" *ngIf="r.lines">
+                    <div class="mini-item" *ngFor="let l of r.lines">
+                      <div>
+                        <span class="mono text-brand">#{{ l.bookingId }} · {{ l.paymentType }}</span>
+                      </div>
+                      <div>
+                        <strong class="num">฿{{ l.amount | number:'1.2-2' }}</strong>
+                        <span class="muted text-ok num">สุทธิร้านค้า ฿{{ l.net | number:'1.2-2' }} (หัก ฿{{ l.fee | number:'1.2-2' }})</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </td>
+            </tr>
+          </ng-container>
+          <tr *ngIf="!rows.length"><td colspan="7" class="empty">{{ loading ? 'กำลังโหลด...' : 'ไม่มีรายการชำระเงินที่ยืนยันแล้วในรอบนี้' }}</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>

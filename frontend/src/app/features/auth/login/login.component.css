@@ -28,7 +28,7 @@ button:focus-visible, input:focus-visible {
   border-right: 1px solid var(--line);
 }
 
-h1, h2 { font-family: 'Kanit', 'Leelawadee UI', sans-serif; }
+h1, h2 { font-family: var(--font-sans); }
 .login-aside h1 { margin: 20px 0 10px; font-size: 28px; line-height: 1.35; }
 
 .brand {

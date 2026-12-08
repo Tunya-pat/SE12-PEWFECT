@@ -1,0 +1,66 @@
+package com.example.project.owner;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import org.junit.jupiter.api.Test;
+import com.example.project.common.ApiException;
+import com.example.project.domain.policy.PayoutFrequency;
+
+class PayoutScheduleServiceTest {
+    private static final LocalTime T14 = LocalTime.of(14, 0);
+
+    private static LocalDateTime next(PayoutFrequency f, Integer day, String now) {
+        return PayoutScheduleService.nextPayoutDate(f, day, T14, LocalDateTime.parse(now));
+    }
+
+    @Test
+    void weeklyUsesChosenWeekday() {
+        // 2026-12-07 เป็นวันจันทร์
+        assertThat(next(PayoutFrequency.WEEKLY, 5, "2026-12-07T10:00")).isEqualTo("2026-12-11T14:00");
+        // วันศุกร์ก่อน 14:00 → วันนี้, หลัง 14:00 → ศุกร์หน้า
+        assertThat(next(PayoutFrequency.WEEKLY, 5, "2026-12-11T13:59")).isEqualTo("2026-12-11T14:00");
+        assertThat(next(PayoutFrequency.WEEKLY, 5, "2026-12-11T14:00")).isEqualTo("2026-12-18T14:00");
+        // 0 = อาทิตย์
+        assertThat(next(PayoutFrequency.WEEKLY, 0, "2026-12-07T10:00")).isEqualTo("2026-12-13T14:00");
+    }
+
+    @Test
+    void dailyRollsOverAfterCutoff() {
+        assertThat(next(PayoutFrequency.DAILY, null, "2026-12-07T09:00")).isEqualTo("2026-12-07T14:00");
+        assertThat(next(PayoutFrequency.DAILY, null, "2026-12-07T15:00")).isEqualTo("2026-12-08T14:00");
+    }
+
+    @Test
+    void monthlyUsesChosenDayIncludingYearEnd() {
+        assertThat(next(PayoutFrequency.MONTHLY, 1, "2026-11-15T10:00")).isEqualTo("2026-12-01T14:00");
+        assertThat(next(PayoutFrequency.MONTHLY, 1, "2026-12-07T10:00")).isEqualTo("2027-01-01T14:00");
+        assertThat(next(PayoutFrequency.MONTHLY, 15, "2026-12-07T10:00")).isEqualTo("2026-12-15T14:00");
+        assertThat(next(PayoutFrequency.MONTHLY, 15, "2026-12-15T14:30")).isEqualTo("2027-01-15T14:00");
+    }
+
+    @Test
+    void endOfMonthFollowsMonthLength() {
+        assertThat(next(PayoutFrequency.MONTHLY, -1, "2027-02-10T10:00")).isEqualTo("2027-02-28T14:00");
+        assertThat(next(PayoutFrequency.MONTHLY, -1, "2026-12-31T15:00")).isEqualTo("2027-01-31T14:00");
+    }
+
+    @Test
+    void customTimeIsRespected() {
+        var at9 = LocalTime.of(9, 30);
+        assertThat(PayoutScheduleService.nextPayoutDate(PayoutFrequency.DAILY, null, at9, LocalDateTime.parse("2026-12-07T10:00")))
+            .isEqualTo("2026-12-08T09:30");
+    }
+
+    @Test
+    void invalidDaysAreRejectedAndDefaultsApplied() {
+        assertThat(PayoutScheduleService.normalizeDay(PayoutFrequency.WEEKLY, null)).isEqualTo(5);
+        assertThat(PayoutScheduleService.normalizeDay(PayoutFrequency.MONTHLY, null)).isEqualTo(1);
+        assertThat(PayoutScheduleService.normalizeDay(PayoutFrequency.DAILY, 3)).isNull();
+        assertThatThrownBy(() -> PayoutScheduleService.normalizeDay(PayoutFrequency.WEEKLY, 7)).isInstanceOf(ApiException.class);
+        assertThatThrownBy(() -> PayoutScheduleService.normalizeDay(PayoutFrequency.MONTHLY, 29)).isInstanceOf(ApiException.class);
+        assertThatThrownBy(() -> PayoutScheduleService.normalizeDay(PayoutFrequency.MONTHLY, 0)).isInstanceOf(ApiException.class);
+    }
+}

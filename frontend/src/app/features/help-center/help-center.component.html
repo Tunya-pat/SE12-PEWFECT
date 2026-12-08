@@ -8,6 +8,13 @@
     </div>
   </section>
 
+  @if (customerReportsVisible) {
+    <section class="help-card chat-heading">
+      <h2>ข้อพิพาทและเหตุการณ์เกี่ยวกับสัตว์เลี้ยง</h2>
+      <button class="submit" type="button" (click)="openCustomerReport.emit()">แจ้งข้อพิพาท / รายงานเหตุสัตว์เลี้ยง</button>
+    </section>
+  }
+
   <div class="help-columns">
     <div>
       <section class="help-card">
@@ -38,7 +45,7 @@
     </div>
 
     <form class="help-card" id="new-support-ticket" (ngSubmit)="submit()">
-      <h2>เปิด Ticket ใหม่ / แจ้งเหตุสัตว์เลี้ยง</h2>
+      <h2>เปิด Ticket ใหม่</h2>
       <label>ประเภทเรื่อง *<select [(ngModel)]="issueType" name="issueType"><option *ngFor="let type of issueTypes">{{ type }}</option></select></label>
       <label>หัวข้อเรื่อง *<input [(ngModel)]="subject" name="subject" maxlength="160" required placeholder="ระบุหัวข้อสั้น ๆ"></label>
       <label>รหัสรายการจองที่เกี่ยวข้อง<input [(ngModel)]="booking" name="booking" maxlength="80" placeholder="เช่น #BK-261204"></label>
@@ -80,8 +87,8 @@
       </div>
       <form *ngIf="ticket.status !== 'RESOLVED'" (ngSubmit)="sendMessage()">
         <div class="chat-compose">
-          <input aria-label="ข้อความ" name="draft" [(ngModel)]="draft" maxlength="4000" placeholder="พิมพ์ข้อความถึงเจ้าหน้าที่">
-          <button class="submit" [disabled]="sending || loadingMessages || !draft.trim()">ส่งข้อความ ▷</button>
+          <input aria-label="ข้อความ" name="draft" [(ngModel)]="draft" maxlength="4000" required placeholder="พิมพ์ข้อความถึงเจ้าหน้าที่">
+          <button class="submit" [disabled]="sending || loadingMessages">ส่งข้อความ ▷</button>
         </div>
       </form>
     </section>
