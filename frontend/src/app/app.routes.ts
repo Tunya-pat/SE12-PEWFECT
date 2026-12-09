@@ -87,7 +87,7 @@ export const routes: Routes = [
       { path: 'tracking', title: 'Pawfect | ติดตามสัตว์เลี้ยงของฉัน', children: trackingRoutes },
       { path: 'booking', loadComponent: () => import('./features/booking/booking-page.component').then(module => module.BookingPageComponent), title: 'Pawfect | จองคิว' },
       { path: 'my-bookings', loadComponent: () => import('./features/booking/my-bookings.component').then(module => module.MyBookingsComponent), title: 'Pawfect | การจองของฉัน' },
-      { path: 'my-payments', loadComponent: () => import('./features/customer/my-bookings/my-bookings.component').then(module => module.MyBookingsComponent), title: 'Pawfect | การชำระเงิน' }
+      { path: 'my-payments', loadComponent: () => import('./features/customer/my-bookings/my-bookings.component').then(module => module.MyBookingsComponent), title: 'Pawfect | การชำระเงิน' },
       { path: 'shops', loadChildren: () => import('./features/shop-directory/shop-directory.routes').then(m => m.SHOP_DIRECTORY_ROUTES) },
       { path: 'store', loadChildren: () => import('./features/store/store.routes').then(m => m.STORE_ROUTES) },
       { path: 'shop-admin', loadChildren: () => import('./features/shop-admin/shop-admin.routes').then(m => m.SHOP_ADMIN_ROUTES) }
