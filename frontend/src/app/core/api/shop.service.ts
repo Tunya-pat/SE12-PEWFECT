@@ -10,18 +10,18 @@ export class ShopApiService {
   shops(q = '') {
     let params = new HttpParams();
     if (q.trim()) params = params.set('q', q.trim());
-    return this.http.get<Shop[]>('/api/shops', { params });
+    return this.http.get<Shop[]>('/api/s9/shops', { params });
   }
   /** รายการร้านสำหรับลูกค้า (รวมสรุปบริการ ห้อง สินค้า มาให้ในคำขอเดียว) */
   directory(q = '') {
     let params = new HttpParams();
     if (q.trim()) params = params.set('q', q.trim());
-    return this.http.get<ShopSummary[]>('/api/shops/directory', { params });
+    return this.http.get<ShopSummary[]>('/api/s9/shops/directory', { params });
   }
-  shop(id: string) { return this.http.get<Shop>(`/api/shops/${id}`); }
-  createShop(body: Shop) { return this.http.post<Shop>('/api/shops', body); }
-  updateShop(id: string, body: Shop) { return this.http.put<Shop>(`/api/shops/${id}`, body); }
-  deleteShop(id: string) { return this.http.delete<void>(`/api/shops/${id}`); }
+  shop(id: string) { return this.http.get<Shop>(`/api/s9/shops/${id}`); }
+  createShop(body: Shop) { return this.http.post<Shop>('/api/s9/shops', body); }
+  updateShop(id: string, body: Shop) { return this.http.put<Shop>(`/api/s9/shops/${id}`, body); }
+  deleteShop(id: string) { return this.http.delete<void>(`/api/s9/shops/${id}`); }
 
   services(shopId: string, activeOnly = false) {
     return this.http.get<ServiceOffering[]>(`/api/shops/${shopId}/services`, { params: { activeOnly } });
