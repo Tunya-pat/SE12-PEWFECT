@@ -1,0 +1,84 @@
+/* สไตล์หน้าร้านค้าสำหรับลูกค้า ใช้ตัวแปรสีของธีมกลาง Pumpkin & Oat */
+:host { display: block; min-width: 0; }
+
+/* ---------- แถบค้นหา/กรอง ---------- */
+.sd-tools { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; margin: 4px 0 14px; }
+.sd-search { flex: 1 1 280px; position: relative; }
+.sd-search input { width: 100%; border: 1px solid var(--color-border-strong); border-radius: var(--radius-button); padding: 12px 18px; background: var(--color-card); color: var(--color-text); font-size: 14px; }
+.sd-search input:focus { outline: 2px solid var(--color-primary); outline-offset: 1px; }
+.sd-check { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; }
+.sd-check input { width: 16px; height: 16px; accent-color: var(--color-primary); }
+.sd-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 6px; }
+.sd-chip { border: 1px solid var(--color-border); background: var(--color-card); color: var(--color-text); border-radius: var(--radius-button); padding: 8px 18px; font-weight: 600; font-size: 13px; }
+.sd-chip:hover { border-color: var(--color-primary); }
+.sd-chip.on { background: var(--color-primary-soft); border-color: var(--color-primary); color: var(--color-primary-strong); }
+.sd-count { color: var(--color-text-muted); font-size: 13px; margin: 8px 2px 18px; }
+.sd-empty { color: var(--color-text-muted); text-align: center; padding: 50px 10px; margin: 0; }
+.sd-notice { padding: 10px 14px; border-radius: 12px; margin-bottom: 14px; font-size: 13px; background: #fdecea; color: #b3261e; }
+
+/* ---------- การ์ดร้านค้า ---------- */
+.sd-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 22px; }
+.sd-card { position: relative; display: flex; flex-direction: column; background: var(--color-card); border: 1px solid var(--color-border); border-radius: var(--radius-card); box-shadow: var(--shadow-card); overflow: hidden; transition: transform .18s ease, box-shadow .18s ease; }
+.sd-card:hover { transform: translateY(-4px); box-shadow: 0 14px 28px #453a3022; }
+.sd-cover { position: relative; height: 150px; display: grid; place-items: center; overflow: hidden; background: linear-gradient(135deg, #FBEFE2, #F1E8D8); }
+.sd-cover[data-tone='1'] { background: linear-gradient(135deg, #F7E6D6, #D9C6A6); }
+.sd-cover[data-tone='2'] { background: linear-gradient(135deg, #F1E8D8, #EBC9A4); }
+.sd-cover[data-tone='3'] { background: linear-gradient(135deg, #FAF0DE, #E7D2B0); }
+.sd-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.sd-emoji { font-size: 58px; line-height: 1; }
+.sd-status { position: absolute; top: 12px; left: 12px; border-radius: 20px; padding: 4px 12px; font-size: 11px; font-weight: 700; background: #dff0d8; color: #3d6b2f; }
+.sd-status.closed { background: #fdecea; color: #b3261e; }
+.sd-body { display: grid; gap: 10px; padding: 16px 18px 18px; flex: 1; align-content: start; }
+.sd-body h3 { font-size: 17px; margin: 0; }
+.sd-link { color: inherit; text-decoration: none; }
+.sd-link::after { content: ''; position: absolute; inset: 0; } /* ทั้งการ์ดกดได้ ลิงก์จริงมีอันเดียวที่ชื่อร้าน */
+.sd-link:focus-visible { outline: none; }
+.sd-link:focus-visible::after { outline: 3px solid var(--color-primary); outline-offset: -3px; border-radius: var(--radius-card); }
+.sd-meta { color: var(--color-text-muted); font-size: 12px; margin: 0; display: flex; gap: 6px; align-items: flex-start; }
+.sd-meta.clamp span:last-child { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.sd-offers { display: flex; flex-wrap: wrap; gap: 6px; }
+.sd-offer { background: var(--color-secondary-soft); border-radius: 20px; padding: 4px 11px; font-size: 11px; font-weight: 700; }
+.sd-go { margin-top: 4px; color: var(--color-primary-strong); font-weight: 700; font-size: 13px; }
+
+/* ---------- รายละเอียดร้าน ---------- */
+.sd-back { display: inline-block; margin: 0 0 14px; color: var(--color-primary-strong); font-weight: 700; font-size: 13px; text-decoration: none; }
+.sd-back:hover { text-decoration: underline; }
+.sd-detail { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 24px; align-items: start; }
+.sd-hero { position: relative; border-radius: var(--radius-card); overflow: hidden; height: 240px; display: grid; place-items: center; background: linear-gradient(135deg, #FBEFE2, #F1E8D8); border: 1px solid var(--color-border); }
+.sd-hero[data-tone='1'] { background: linear-gradient(135deg, #F7E6D6, #D9C6A6); }
+.sd-hero[data-tone='2'] { background: linear-gradient(135deg, #F1E8D8, #EBC9A4); }
+.sd-hero[data-tone='3'] { background: linear-gradient(135deg, #FAF0DE, #E7D2B0); }
+.sd-hero img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.sd-hero .sd-emoji { font-size: 84px; }
+.sd-title { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 18px 0 6px; }
+.sd-title h1 { margin: 0; font-size: 28px; }
+.sd-about { color: var(--color-text-muted); white-space: pre-line; margin: 0; }
+.sd-section { margin-top: 28px; }
+.sd-section h2 { font-size: 20px; margin: 0 0 14px; }
+.sd-offer-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
+.sd-offer-card { background: var(--color-card); border: 1px solid var(--color-border); border-radius: var(--radius-card); padding: 16px 18px; display: grid; gap: 6px; box-shadow: var(--shadow-card); align-content: start; }
+.sd-offer-card h3 { font-size: 15px; margin: 0; }
+.sd-price { font-family: var(--font-heading); font-weight: 600; font-size: 20px; }
+.sd-price small { font-family: var(--font-body); font-weight: 400; font-size: 12px; color: var(--color-text-muted); }
+.sd-muted { color: var(--color-text-muted); font-size: 12px; margin: 0; }
+.sd-products { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; }
+.sd-mini { position: relative; background: var(--color-card); border: 1px solid var(--color-border); border-radius: var(--radius-card); overflow: hidden; box-shadow: var(--shadow-card); display: flex; flex-direction: column; transition: transform .18s ease; }
+.sd-mini:hover { transform: translateY(-3px); }
+.sd-mini .thumb { aspect-ratio: 4 / 3; background: var(--color-secondary-soft); display: grid; place-items: center; font-size: 40px; }
+.sd-mini .thumb img { width: 100%; height: 100%; object-fit: cover; }
+.sd-mini .info { padding: 10px 14px 14px; display: grid; gap: 4px; }
+.sd-mini h3 { font-size: 13px; margin: 0; }
+.sd-info { position: sticky; top: 16px; background: var(--color-card); border: 1px solid var(--color-border); border-radius: var(--radius-card); box-shadow: var(--shadow-card); padding: 20px 22px; display: grid; gap: 14px; }
+.sd-info h2 { font-size: 17px; margin: 0; }
+.sd-info dl { margin: 0; display: grid; gap: 12px; }
+.sd-info dt { font-size: 11px; font-weight: 700; color: var(--color-text-muted); }
+.sd-info dd { margin: 2px 0 0; font-size: 14px; }
+.sd-info a { color: var(--color-primary-strong); font-weight: 600; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sd-card, .sd-mini { transition: none; }
+  .sd-card:hover, .sd-mini:hover { transform: none; }
+}
+@media (max-width: 900px) { .sd-detail { grid-template-columns: 1fr; } .sd-info { position: static; } }
+.sd-status-inline { border-radius: 20px; padding: 4px 12px; font-size: 11px; font-weight: 700; background: #dff0d8; color: #3d6b2f; }
+.sd-status-inline.closed { background: #fdecea; color: #b3261e; }

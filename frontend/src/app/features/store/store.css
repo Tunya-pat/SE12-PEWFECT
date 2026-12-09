@@ -1,0 +1,68 @@
+/* สไตล์หน้าร้านสินค้า (S9) ใช้ตัวแปรสีของธีมกลาง Pumpkin & Oat */
+:host { display: block; min-width: 0; }
+.st-layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 22px; align-items: start; }
+.st-card { background: var(--color-card); border: 1px solid var(--color-border); border-radius: var(--radius-card); box-shadow: var(--shadow-card); padding: 18px 20px; }
+.st-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; align-items: end; margin-bottom: 14px; }
+.st-field { display: grid; gap: 6px; font-size: 12px; font-weight: 600; min-width: 0; }
+.st-field input, .st-field select { width: 100%; border: 1px solid var(--color-border-strong); border-radius: 12px; padding: 10px 12px; background: var(--color-bg); color: var(--color-text); font-size: 13px; }
+.st-field input:focus, .st-field select:focus { outline: 2px solid var(--color-primary); outline-offset: 1px; }
+.st-cats { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 16px; }
+.st-cat { border: 1px solid var(--color-border); background: var(--color-card); color: var(--color-text); border-radius: var(--radius-button); padding: 8px 16px; font-weight: 600; font-size: 13px; }
+.st-cat:hover { border-color: var(--color-primary); }
+.st-cat.on { background: var(--color-primary-soft); border-color: var(--color-primary); color: var(--color-primary-strong); }
+.st-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; }
+.st-product { background: var(--color-card); border: 1px solid var(--color-border); border-radius: var(--radius-card); box-shadow: var(--shadow-card); overflow: hidden; display: flex; flex-direction: column; }
+.st-thumb { aspect-ratio: 4 / 3; background: var(--color-secondary-soft); display: grid; place-items: center; font-size: 52px; }
+.st-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.st-body { display: grid; gap: 6px; padding: 14px 16px 16px; align-content: start; flex: 1; }
+.st-body h3 { font-size: 15px; margin: 0; }
+.st-muted { color: var(--color-text-muted); font-size: 12px; margin: 0; }
+.st-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.st-pill { display: inline-block; border-radius: 20px; padding: 2px 10px; font-size: 11px; font-weight: 700; background: var(--color-secondary-soft); color: var(--color-text-muted); }
+.st-pill.warn { background: var(--color-primary-soft); color: var(--color-primary-strong); }
+.st-pill.bad { background: #fdecea; color: #b3261e; }
+.st-buy { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+.st-price { font-family: var(--font-heading); font-weight: 600; font-size: 20px; margin-right: auto; }
+.st-empty { color: var(--color-text-muted); text-align: center; padding: 30px 10px; margin: 0; }
+.st-notice { padding: 10px 14px; border-radius: 12px; margin-bottom: 14px; font-size: 13px; background: #fdecea; color: #b3261e; }
+
+.st-cart { position: sticky; top: 16px; display: grid; gap: 12px; }
+.st-cart h2 { font-size: 18px; margin: 0; }
+.st-lines { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.st-line { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; font-size: 13px; }
+.st-qty { display: inline-flex; align-items: center; gap: 6px; }
+.st-qty button { width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--color-border-strong); background: var(--color-card); color: var(--color-text); }
+.st-qty button:disabled { opacity: .4; }
+.st-total { display: flex; justify-content: space-between; align-items: baseline; font-size: 14px; }
+.st-total strong { font-family: var(--font-heading); font-size: 22px; }
+.st-sm { padding: 8px 18px; font-size: 12px; }
+
+@media (max-width: 980px) { .st-layout { grid-template-columns: 1fr; } .st-cart { position: static; } }
+
+/* ---------- ลิงก์ในการ์ดสินค้า และหน้ารายละเอียดสินค้า ---------- */
+.st-thumb { text-decoration: none; color: inherit; }
+.st-title-link { color: inherit; text-decoration: none; font-weight: 700; }
+.st-title-link:hover { color: var(--color-primary-strong); text-decoration: underline; }
+.st-clamp { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.st-pill.ok { background: #dff0d8; color: #3d6b2f; }
+.st-line-name { color: inherit; font-weight: 700; text-decoration: none; }
+.st-line-name:hover { color: var(--color-primary-strong); text-decoration: underline; }
+.st-back { display: inline-block; margin: 0 0 14px; color: var(--color-primary-strong); font-weight: 700; font-size: 13px; text-decoration: none; }
+.st-back:hover { text-decoration: underline; }
+.st-detail { display: grid; grid-template-columns: minmax(0, 380px) minmax(0, 1fr); gap: 26px; align-items: start; }
+.st-hero-img { aspect-ratio: 1 / 1; background: var(--color-secondary-soft); border: 1px solid var(--color-border); border-radius: var(--radius-card); display: grid; place-items: center; font-size: 110px; overflow: hidden; }
+.st-hero-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.st-detail-info { display: grid; gap: 10px; align-content: start; min-width: 0; }
+.st-detail-info h1 { font-size: 26px; margin: 0; }
+.st-big-price { font-family: var(--font-heading); font-weight: 600; font-size: 32px; margin: 0; }
+.st-stock { margin: 0; }
+.st-add { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; margin: 4px 0 8px; }
+.st-add .st-qty button { width: 34px; height: 34px; }
+.st-h2 { font-size: 17px; margin: 14px 0 0; }
+.st-desc { margin: 0; white-space: pre-line; color: var(--color-text-muted); }
+.st-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 10px 0 0; padding: 14px 16px; background: var(--color-secondary-soft); border-radius: 14px; }
+.st-facts dt { font-size: 11px; font-weight: 700; color: var(--color-text-muted); }
+.st-facts dd { margin: 2px 0 0; font-size: 14px; }
+.st-related-title { margin: 28px 0 14px; font-size: 20px; }
+
+@media (max-width: 760px) { .st-detail { grid-template-columns: 1fr; } }
