@@ -14,6 +14,7 @@
             <button type="button" (click)="notify.emit(item.message)">{{ item.label }}</button>
           }
         }
+        <a routerLink="/shop-admin" routerLinkActive="active" ariaCurrentWhenActive="page">จัดการร้านค้า</a>
         <button type="button" [class.active]="shopPage === shopHelpLink.destination" [attr.aria-current]="shopPage === shopHelpLink.destination ? 'page' : null" (click)="shopNavigate.emit(shopHelpLink.destination)">{{ shopHelpLink.label }}</button>
       </nav>
       <div class="shop-header-actions">
@@ -36,6 +37,9 @@
             <a [href]="item.path" [class.active]="homeActive && item.path === '/'" [attr.aria-current]="homeActive && item.path === '/' ? 'page' : null">{{ item.label }}</a>
           }
         }
+        <a routerLink="/shops" routerLinkActive="active" ariaCurrentWhenActive="page">ร้านค้า</a>
+        <a routerLink="/store" routerLinkActive="active" ariaCurrentWhenActive="page">สินค้า</a>
+        <a routerLink="/shop-admin" routerLinkActive="active" ariaCurrentWhenActive="page">จัดการร้านค้า</a>
         <a [href]="customerHelpLink.path" [class.active]="helpActive" [attr.aria-current]="helpActive ? 'page' : null">{{ customerHelpLink.label }}</a>
       </nav>
       <a class="login-link" [href]="customerAccountLink.path">{{ customerAccountLink.label }}</a>

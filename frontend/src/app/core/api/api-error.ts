@@ -29,3 +29,7 @@ export function localIso(value: string | null | undefined): string | undefined {
   const d = new Date(value);
   return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 19);
 }
+
+export function apiError(e: unknown, fallback: string): string {
+  return apiErrorMessage(e, fallback);
+}
