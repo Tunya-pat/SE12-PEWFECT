@@ -11,7 +11,7 @@ import org.springframework.data.mongodb.core.mapping.Document;
  * ทีมอื่นอ้างด้วย shopId (Booking, Chat, ServiceStatus) และอ่านชื่อร้านด้วย getId()/getName()
  * ห้ามเปลี่ยนชื่อสองเมธอดนี้ และห้ามเปลี่ยนชื่อ collection "shops"
  */
-@Document(collection = "shops")
+@Document(collection = "s9_shops")
 public class Shop {
     @Id
     private String id;
