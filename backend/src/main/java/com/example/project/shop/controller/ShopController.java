@@ -8,8 +8,8 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-@RestController
-@RequestMapping("/api/shops")
+@RestController("s9ShopController")
+@RequestMapping("/api/s9/shops")
 public class ShopController {
     private final ShopRepository shops;
 
