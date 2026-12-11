@@ -26,6 +26,9 @@
       </a>
     </aside>
 
+    <div class="tracking-main tracking-missing" *ngIf="!selected && !notFoundId && bookings.length">
+      <p class="tracking-empty">เลือก{{ isStaff ? 'คิวสัตว์เลี้ยง' : 'รายการจอง' }}ทางซ้ายเพื่อดูสถานะ ไดอารี่ และแชท</p>
+    </div>
     <div class="tracking-main tracking-missing" *ngIf="notFoundId">
       <p class="tracking-empty">ไม่พบรายการจอง “{{ notFoundId }}” กรุณาเลือกจากรายการในหน้านี้</p>
     </div>
@@ -44,6 +47,12 @@
       <div class="tracking-columns">
         <app-diary-timeline [booking]="b" [isStaff]="isStaff" (notify)="ui.notify($event)" />
         <app-chat-box *ngIf="user" [bookingId]="b.bookingId" [statusKey]="b.currentStatus ?? ''" [user]="user" />
+      </div>
+
+      <!-- ระบบรีวิวและประเมินผล: ผลประเมินสัตว์เลี้ยง (พนักงานเขียน) + รีวิวร้าน (ลูกค้าเขียน / พนักงานตอบกลับ) -->
+      <div class="tracking-columns">
+        <app-pet-evaluation [booking]="b" [isStaff]="isStaff" [user]="user" (notify)="ui.notify($event)" />
+        <app-review-panel [booking]="b" [isStaff]="isStaff" [user]="user" (notify)="ui.notify($event)" />
       </div>
     </div>
   </div>

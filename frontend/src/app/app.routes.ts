@@ -14,6 +14,12 @@ const trackingRoutes: Routes = [
   { path: 'bookings/:bookingId', loadComponent: loadTracking }
 ];
 
+const loadPetProfile = () => import('./features/pets/pet-profile.component').then(module => module.PetProfileComponent);
+const petRoutes: Routes = [
+  { path: '', pathMatch: 'full', loadComponent: loadPetProfile },
+  { path: ':petId', loadComponent: loadPetProfile }
+];
+
 const loadFinanceConsole = () => import('./features/console/admin-console.component').then(module => module.AdminConsoleComponent);
 
 export const routes: Routes = [
@@ -75,6 +81,24 @@ export const routes: Routes = [
         title: 'Pawfect | คิวสัตว์เลี้ยงสำหรับพนักงาน',
         component: DemoLayoutComponent,
         children: trackingRoutes
+      },
+      {
+        path: 'pets',
+        title: 'Pawfect | โปรไฟล์สัตว์เลี้ยง',
+        component: DemoLayoutComponent,
+        children: petRoutes
+      },
+      {
+        path: 'reviews',
+        title: 'Pawfect | รีวิวร้าน',
+        component: DemoLayoutComponent,
+        children: [
+          {
+            path: '',
+            pathMatch: 'full',
+            loadComponent: () => import('./features/review/shop-reviews.component').then(module => module.ShopReviewsComponent)
+          }
+        ]
       }
     ]
   },
@@ -85,6 +109,7 @@ export const routes: Routes = [
       { path: 'services', component: ServicesComponent, title: 'Pawfect | บริการ' },
       { path: 'services/:slug', component: ServicesComponent, title: 'Pawfect | รายละเอียดบริการ' },
       { path: 'tracking', title: 'Pawfect | ติดตามสัตว์เลี้ยงของฉัน', children: trackingRoutes },
+      { path: 'pets', title: 'Pawfect | สัตว์เลี้ยงของฉัน', children: petRoutes },
       { path: 'booking', loadComponent: () => import('./features/booking/booking-page.component').then(module => module.BookingPageComponent), title: 'Pawfect | จองคิว' },
       { path: 'my-bookings', loadComponent: () => import('./features/booking/my-bookings.component').then(module => module.MyBookingsComponent), title: 'Pawfect | การจองของฉัน' },
       { path: 'my-payments', loadComponent: () => import('./features/customer/my-bookings/my-bookings.component').then(module => module.MyBookingsComponent), title: 'Pawfect | การชำระเงิน' },

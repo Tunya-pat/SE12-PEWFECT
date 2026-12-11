@@ -3,11 +3,13 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ChatService } from '../../core/api/chat.service';
+import { ChatLiveService } from '../../core/api/chat-live.service';
 import { CurrentUserService } from '../../core/current-user.service';
 import { ChatBoxComponent } from '../../features/tracking/chat-box/chat-box.component';
 import { ChatInboxItem, apiErrorMessage } from '../../models/tracking.model';
 
-const INBOX_POLL_MS = 6000;
+/** สำรองไว้เผื่อการเชื่อมต่อเรียลไทม์หลุด (ปกติรายการอัปเดตทันทีผ่าน ChatLiveService) */
+const INBOX_POLL_MS = 15000;
 
 /**
  * กล่องแชทรวมมุมขวาล่าง (แบบ Messenger) แสดงทุกหน้า
@@ -22,6 +24,8 @@ const INBOX_POLL_MS = 6000;
 export class ChatDockComponent implements OnInit, OnDestroy {
   readonly current = inject(CurrentUserService);
   private readonly api = inject(ChatService);
+  private readonly live = inject(ChatLiveService);
+  private readonly liveSub = this.live.events.subscribe(() => this.refresh());
   private timer: ReturnType<typeof setInterval> | null = null;
   private lastUserId = '';
 
@@ -44,7 +48,10 @@ export class ChatDockComponent implements OnInit, OnDestroy {
     this.timer = setInterval(() => this.refresh(), INBOX_POLL_MS);
   }
 
-  ngOnDestroy(): void { if (this.timer) clearInterval(this.timer); }
+  ngOnDestroy(): void {
+    if (this.timer) clearInterval(this.timer);
+    this.liveSub.unsubscribe();
+  }
 
   refresh(): void {
     const user = this.current.user();
@@ -54,6 +61,7 @@ export class ChatDockComponent implements OnInit, OnDestroy {
       this.lastUserId = user.id;
       this.active = null;
       this.inbox = [];
+      this.live.connect(user.id); // ต่อช่องทางเรียลไทม์ในนามผู้ใช้นี้
     }
     this.api.inbox(user.id).subscribe({
       next: list => {

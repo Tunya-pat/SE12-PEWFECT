@@ -233,3 +233,79 @@ h1,h2,h3,h4,label,strong,.kicker,.brand,.footer-brand,.primary-nav a,.primary-na
 [data-pawfect-invalid] { outline: 2px solid #b74436; outline-offset: 2px; scroll-margin-block: 7rem 1rem; }
 /* แถบเลือกหน้าสำหรับทดสอบ (site-header) */
 .workspace-bar{background:#fff;border-bottom:1px solid #eee5dd}.workspace-inner{min-height:60px;display:flex;align-items:center;justify-content:flex-end;gap:14px}.view-side{display:flex;align-items:center;gap:11px;font-size:11px;font-weight:600;color:#71371b}.view-side label{white-space:nowrap}.view-side select{background:#fcf8f6;border:0;border-radius:14px;padding:12px 28px 12px 13px;min-width:235px;color:#3b261b}.view-side select:focus{outline:2px solid #b76c31;outline-offset:2px}
+/* ===== รีวิวและประเมินผล (features/review, features/pets, tracking/review-panel, tracking/pet-evaluation) ===== */
+.stars{display:inline-flex;align-items:center;gap:1px;font-size:15px;line-height:1;white-space:nowrap}
+.stars-on{color:var(--color-primary)}
+.stars-off{color:var(--color-border-strong)}
+.stars b{margin-left:6px;font-size:13px;color:var(--color-text)}
+.score-picker{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.score-picker button{border:0;background:none;padding:0 2px;font-size:26px;line-height:1;color:var(--color-border-strong);transition:color .12s,transform .12s}
+.score-picker button.on{color:var(--color-primary)}
+.score-picker button:not(:disabled):hover{transform:scale(1.12)}
+.score-picker-text{margin-left:8px;font-size:12px;color:var(--color-text-muted)}
+.review-rating-label{color:var(--color-primary-strong);font-weight:600;font-size:12px;margin-left:6px}
+.shop-rating{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--color-text-muted)}
+.review-item{background:var(--color-bg);border:1px solid var(--color-border);border-radius:12px;padding:14px 16px}
+.review-list{display:flex;flex-direction:column;gap:12px}
+.review-item-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.review-item-head small,.review-item-head time{color:var(--color-text-muted);font-size:11px}
+.review-item-head>div>div{margin-top:4px}
+.review-comment{margin:10px 0 0;line-height:1.7;white-space:pre-line}
+.review-reply{margin-top:12px;background:var(--color-card);border-left:4px solid var(--color-secondary);border-radius:8px;padding:10px 12px;font-size:13px}
+.review-reply small{color:var(--color-text-muted);font-size:11px}
+.review-reply p{margin:6px 0 0;line-height:1.6;white-space:pre-line}
+.review-reply-form{margin:12px 0 0}
+.evaluation-result{display:flex;flex-direction:column;gap:8px}
+.evaluation-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:6px 0;border-bottom:1px dashed var(--color-border)}
+.evaluation-row>span:first-child{display:flex;flex-direction:column;font-size:13px}
+.evaluation-row>span:first-child small{font-size:11px;color:var(--color-text-muted)}
+.evaluation-row.total{border-bottom:0;font-weight:600}
+.evaluation-note{margin:4px 0 0;background:var(--color-secondary-soft);border-radius:10px;padding:10px 12px;line-height:1.6;white-space:pre-line}
+.evaluation-timeline{max-height:none}
+.tracking-layout.single{grid-template-columns:minmax(0,1fr)}
+.report-link{border:0;background:none;padding:0;margin-top:10px;font-size:12px;font-weight:600;color:var(--color-text-muted);text-decoration:underline;text-underline-offset:3px}
+.report-link:hover{color:#b3261e}
+.report-form{margin:12px 0 0}
+.report-form select{width:100%;border:1px solid var(--color-border-strong);border-radius:8px;padding:9px 10px;background:var(--color-card);color:var(--color-text)}
+.report-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
+.report-actions button{margin-top:0;padding:9px 18px}
+.report-pending{margin:10px 0 0;font-size:12px;font-weight:600;color:#7b380c;background:#fff0c4;border-radius:8px;padding:7px 10px}
+.moderation-note{margin:10px 0 0;font-size:12px;font-weight:600;color:#a5090d;background:#ffd8d4;border-radius:8px;padding:8px 10px}
+.moderation-note-label{display:block;font-size:12px;font-weight:600;margin-top:4px}
+.moderation-filter{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-bottom:16px}
+.filter-chip{display:inline-flex;align-items:center;gap:8px;margin:0;padding:7px 14px;border:1px solid var(--color-border-strong);border-radius:var(--radius-button);background:var(--color-card);color:var(--color-text-muted);font-size:13px;font-weight:600;box-shadow:none;cursor:pointer;transition:background .15s,color .15s,border-color .15s}
+.filter-chip:hover{border-color:var(--color-primary);color:var(--color-primary-strong)}
+.filter-chip.active{background:var(--color-primary-soft);border-color:var(--color-primary);color:var(--color-primary-strong)}
+.filter-chip:focus-visible{outline:2px solid var(--color-primary);outline-offset:2px}
+.filter-count{min-width:22px;padding:1px 7px;border-radius:var(--radius-button);background:var(--color-secondary-soft);color:var(--color-text);font-size:11px;text-align:center}
+.filter-chip.active .filter-count{background:var(--color-primary);color:var(--color-on-primary)}
+/* ไดอารี่ในหน้า Pet Profile: รายการต่อการจอง กดแล้วเปิด popup ขนาดใหญ่ */
+.diary-groups{display:grid;gap:10px;margin-top:10px}
+.diary-group{display:flex;align-items:center;gap:12px;width:100%;margin:0;padding:12px 16px;border:1px solid var(--color-border);border-radius:14px;background:var(--color-card);color:var(--color-text);text-align:left;box-shadow:none;cursor:pointer;transition:background .15s,border-color .15s}
+.diary-group:hover{background:var(--color-primary-soft);border-color:var(--color-primary)}
+.diary-group:focus-visible{outline:2px solid var(--color-primary);outline-offset:2px}
+.diary-group-title{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
+.diary-group-title small{color:var(--color-text-muted);font-size:12px;font-weight:400}
+.diary-group-count{flex:none;padding:3px 10px;border-radius:var(--radius-button);background:var(--color-secondary-soft);font-size:12px;font-weight:600}
+.diary-group-open{flex:none;font-size:12px;font-weight:700;color:var(--color-primary-strong)}
+.diary-dialog-backdrop{position:fixed;inset:0;z-index:35;background:#2b221b8c;display:grid;place-items:center;padding:24px}
+.diary-dialog{width:min(860px,100%);max-height:calc(100vh - 48px);display:flex;flex-direction:column;background:var(--color-card);border-radius:var(--radius-card);box-shadow:0 24px 60px #0004;overflow:hidden}
+.diary-dialog-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:20px 24px 14px;border-bottom:1px solid var(--color-border);background:var(--color-secondary-soft)}
+.diary-dialog-head h2{margin:2px 0 4px;font-size:20px}
+.diary-dialog-head p{margin:0;font-size:13px;color:var(--color-text-muted)}
+.diary-dialog-close{flex:none;width:40px;height:40px;margin:0;padding:0;border:0;border-radius:50%;background:var(--color-card);color:var(--color-text);font-size:24px;line-height:1;box-shadow:none}
+.diary-dialog-close:hover{background:var(--color-primary-soft)}
+.diary-dialog-body{overflow-y:auto;padding:20px 24px 24px 34px}
+.diary-dialog-body .diary-timeline{max-height:none;overflow:visible}
+.diary-dialog-body .diary-entry img,.diary-dialog-body .diary-entry video{max-height:420px;object-fit:contain;background:var(--color-bg)}
+@media (max-width:640px){.diary-dialog-backdrop{padding:0}.diary-dialog{max-height:100vh;height:100%;border-radius:0}}
+/* แนบรูป/วิดีโอในแชท */
+.chat-attach{flex:none;display:grid;place-items:center;width:40px;height:40px;margin:0;padding:0;border:1px solid var(--color-border-strong);border-radius:50%;background:var(--color-card);color:var(--color-primary-strong);box-shadow:none}
+.chat-attach:hover:not(:disabled){background:var(--color-primary-soft);border-color:var(--color-primary)}
+.chat-attach svg{width:20px;height:20px}
+.chat-attachment{display:flex;align-items:center;gap:10px;margin-top:10px;padding:8px 10px;border:1px solid var(--color-border);border-radius:12px;background:var(--color-bg);font-size:12px;color:var(--color-text-muted)}
+.chat-card.compact .chat-attachment{margin:0;border-radius:0;border-width:1px 0 0}
+.chat-attachment img,.chat-attachment video{width:52px;height:52px;object-fit:cover;border-radius:8px;flex:none}
+.chat-attachment span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chat-attachment-remove{flex:none;width:28px;height:28px;margin:0;padding:0;border:0;border-radius:50%;background:var(--color-secondary-soft);color:var(--color-text);font-size:18px;line-height:1;box-shadow:none}
+.chat-send:disabled{opacity:.5;cursor:default}

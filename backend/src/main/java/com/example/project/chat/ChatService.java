@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -39,6 +40,8 @@ public class ChatService {
     private final DemoUserRepository users;
     private final DemoShopRepository shops;
     private final PetProfileRepository pets;
+    /** แจ้งหน้าเว็บแบบเรียลไทม์ (ไม่บังคับ: ในเทสไม่มีก็ทำงานได้) */
+    private ChatLiveEvents live;
 
     public ChatService(ChatRoomRepository rooms, ChatMessageRepository messages, BookingRepository bookings,
                        DemoUserRepository users, DemoShopRepository shops, PetProfileRepository pets) {
@@ -48,6 +51,13 @@ public class ChatService {
         this.users = users;
         this.shops = shops;
         this.pets = pets;
+    }
+
+    @Autowired(required = false)
+    void setLive(ChatLiveEvents live) { this.live = live; }
+
+    private void notifyRoom(String roomId) {
+        if (live != null) live.roomChanged(roomId);
     }
 
     /**
@@ -80,12 +90,20 @@ public class ChatService {
         return new ChatInboxItem(
                 room.getId(), room.getBookingId(), room.getStatus(), room.getChatExpiresAt(),
                 title, petName + " · " + service,
-                last == null ? null : last.getContent(),
+                last == null ? null : previewOf(last),
                 last == null ? null : last.getSenderType(),
                 last != null && userId.equals(last.getSenderId()),
                 last == null ? room.getCreatedAt() : last.getCreatedAt(),
                 room.getStatus() == ChatRoomStatus.CLOSED ? 0
                         : messages.countByRoomIdAndIsReadFalseAndSenderIdNot(room.getId(), userId));
+    }
+
+    /** ข้อความล่าสุดในกล่องแชทรวม: รูป/วิดีโอที่ไม่มีคำบรรยายให้ขึ้นว่าส่งรูปหรือวิดีโอ */
+    private static String previewOf(ChatMessage m) {
+        if (m.getContent() != null && !m.getContent().isBlank()) return m.getContent();
+        if (m.getMessageType() == MessageType.IMAGE) return "📷 ส่งรูปภาพ";
+        if (m.getMessageType() == MessageType.VIDEO) return "🎬 ส่งวิดีโอ";
+        return m.getContent();
     }
 
     /** เปิดห้องเมื่อเช็คอิน (ถ้ามีแล้วคืนห้องเดิม) */
@@ -104,8 +122,11 @@ public class ChatService {
     public void postSystemMessage(String bookingId, MessageType type, String content, String mediaUrl) {
         rooms.findByBookingId(bookingId)
                 .filter(room -> room.getStatus() != ChatRoomStatus.CLOSED)
-                .ifPresent(room -> messages.save(new ChatMessage(room.getId(), null, SenderType.SYSTEM, type,
-                        content, mediaUrl, Instant.now())));
+                .ifPresent(room -> {
+                    messages.save(new ChatMessage(room.getId(), null, SenderType.SYSTEM, type,
+                            content, mediaUrl, Instant.now()));
+                    notifyRoom(room.getId());
+                });
     }
 
     public ChatRoom roomForBooking(String bookingId) {
@@ -123,12 +144,30 @@ public class ChatService {
                     .filter(m -> !m.getIsRead() && !viewerId.equals(m.getSenderId()))
                     .toList();
             unread.forEach(ChatMessage::markRead);
-            if (!unread.isEmpty()) messages.saveAll(unread);
+            if (!unread.isEmpty()) {
+                messages.saveAll(unread);
+                notifyRoom(roomId); // ให้ฝั่งผู้ส่งเห็น "อ่านแล้ว" ทันที
+            }
         }
         return list;
     }
 
     public ChatMessage send(String roomId, String senderId, String content) {
+        return save(roomId, senderId, MessageType.TEXT, content.trim(), null);
+    }
+
+    /** ส่งรูป/วิดีโอในแชท (ไฟล์ถูกบันทึกแล้ว รับเป็น URL) พร้อมคำบรรยายไม่บังคับ */
+    public ChatMessage sendMedia(String roomId, String senderId, String mediaUrl, String caption) {
+        String text = caption == null ? "" : caption.trim();
+        if (text.length() > 1000) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "คำบรรยายยาวเกิน 1000 ตัวอักษร");
+        }
+        MessageType type = mediaUrl != null && mediaUrl.toLowerCase().endsWith(".mp4") ? MessageType.VIDEO : MessageType.IMAGE;
+        return save(roomId, senderId, type, text, mediaUrl);
+    }
+
+    /** ตรวจว่าห้องยังเปิดและผู้ส่งอยู่ในการจองนี้ (ลูกค้าเจ้าของ หรือพนักงานของร้าน) คืนผู้ส่ง */
+    public User roomOf(String roomId, String senderId) {
         ChatRoom room = requireRoom(roomId);
         if (room.getStatus() == ChatRoomStatus.CLOSED) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "ห้องแชทนี้ปิดแล้ว (เกิน 1 วันหลังจบบริการ)");
@@ -143,13 +182,21 @@ public class ChatService {
         if (!allowed) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "คุณไม่ได้อยู่ในรายการจองนี้");
         }
+        return sender;
+    }
+
+    /** ตรวจห้อง/สิทธิ์ผู้ส่ง/กันสแปม แล้วบันทึกข้อความ */
+    private ChatMessage save(String roomId, String senderId, MessageType messageType, String content, String mediaUrl) {
+        User sender = roomOf(roomId, senderId);
 
         Instant now = Instant.now();
         if (messages.countByRoomIdAndSenderIdAndCreatedAtAfter(roomId, senderId, now.minus(SPAM_WINDOW)) >= SPAM_LIMIT) {
             throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "คุณส่งข้อความเร็วเกินไป");
         }
         SenderType type = sender.getRole() == UserRole.STAFF ? SenderType.STAFF : SenderType.CUSTOMER;
-        return messages.save(new ChatMessage(roomId, senderId, type, MessageType.TEXT, content.trim(), null, now));
+        ChatMessage saved = messages.save(new ChatMessage(roomId, senderId, type, messageType, content, mediaUrl, now));
+        notifyRoom(roomId);
+        return saved;
     }
 
     /** ทุก 1 นาที: ปิดห้องที่เลยเวลาผ่อนผันและลบข้อความ */

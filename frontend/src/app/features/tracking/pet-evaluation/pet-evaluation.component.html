@@ -1,0 +1,52 @@
+<div class="tracking-card evaluation-card">
+  <div class="card-title-row">
+    <h3>ผลประเมินสัตว์เลี้ยง</h3>
+    @if (profileLink; as link) {
+      <a class="card-link" [routerLink]="link">ดูโปรไฟล์น้อง{{ booking.petName }} →</a>
+    }
+  </div>
+
+  @if (loading && !state) {
+    <p class="tracking-empty">กำลังโหลด...</p>
+  } @else if (state) {
+    @if (state.evaluation; as ev) {
+      @if (ev.visibility !== 'VISIBLE') {
+        <p class="moderation-note">⚑ ผลประเมินนี้{{ ev.visibilityLabel }} — ไม่แสดงในโปรไฟล์สัตว์เลี้ยง</p>
+      }
+      @if (ev.visibility !== 'REMOVED') {
+      <div class="evaluation-result">
+        @for (c of criteria; track c.key) {
+          <div class="evaluation-row"><span>{{ c.label }}</span><app-stars [value]="ev[c.key]" /></div>
+        }
+        <div class="evaluation-row total"><span>เฉลี่ย</span><app-stars [value]="ev.averageScore" [showNumber]="true" /></div>
+        @if (ev.note) { <p class="evaluation-note">“{{ ev.note }}”</p> }
+        <small class="tracking-hint">ประเมินโดย {{ ev.staffName }} · {{ ev.shopName }} · {{ ev.createdAt | date: 'dd/MM/yyyy HH:mm' }}</small>
+      </div>
+      }
+      @if (!isStaff && user && ev.visibility === 'VISIBLE') {
+        @if (ev.reportPending) {
+          <p class="report-pending">⚑ รายงานผลประเมินนี้แล้ว — รอผู้ดูแลระบบตรวจสอบ</p>
+        } @else {
+          <app-report-form type="EVALUATION" [targetId]="ev.id" [reporterId]="user.id" (reported)="onReported()" />
+        }
+      }
+    } @else if (canEvaluate) {
+      <form class="diary-form" (ngSubmit)="submit()">
+        @for (c of criteria; track c.key) {
+          <label>{{ c.label }} <small>— {{ c.hint }}</small></label>
+          <app-score-picker [value]="scores[c.key]" (valueChange)="setScore(c.key, $event)" [label]="c.label" />
+        }
+        <label for="evaluation-note">บันทึกเพิ่มเติมถึงเจ้าของ <small>(ไม่บังคับ)</small></label>
+        <textarea id="evaluation-note" name="note" rows="3" maxlength="1000" [(ngModel)]="note"
+          placeholder="เช่น น้องกลัวเสียงไดร์เล็กน้อย แนะนำให้ตัดเล็บทุก 2 สัปดาห์"></textarea>
+        @if (error) { <p class="form-error" role="alert">{{ error }}</p> }
+        <button class="button-primary" type="submit" [disabled]="saving">{{ saving ? 'กำลังบันทึก...' : 'บันทึกผลประเมิน' }}</button>
+      </form>
+    } @else if (isStaff) {
+      <p class="tracking-hint">ประเมินสัตว์เลี้ยงได้หลังการให้บริการเสร็จสิ้น</p>
+    } @else {
+      <p class="tracking-empty">ร้านยังไม่ได้ประเมินน้อง{{ booking.petName }}ในการจองนี้</p>
+    }
+  }
+  @if (error && !canEvaluate) { <p class="form-error" role="alert">{{ error }}</p> }
+</div>

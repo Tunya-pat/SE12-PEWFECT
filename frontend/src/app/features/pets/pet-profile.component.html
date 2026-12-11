@@ -1,0 +1,155 @@
+<section class="content-page tracking-page page-width">
+  <h1>{{ isStaff ? 'โปรไฟล์สัตว์เลี้ยง' : 'สัตว์เลี้ยงของฉัน' }}</h1>
+  <p class="page-subtitle">ข้อมูลน้องและผลประเมินพฤติกรรม ความเป็นมิตร และสุขภาพจากร้านที่เคยใช้บริการ</p>
+
+  @if (error) { <p class="tracking-empty">{{ error }}</p> }
+  @if (loading && !error) { <p class="tracking-empty">กำลังโหลด...</p> }
+
+  @if (!loading) {
+    <div class="tracking-layout" [class.single]="isStaff">
+      @if (!isStaff) {
+        <aside class="booking-list" aria-label="สัตว์เลี้ยงของฉัน">
+          <h2>สัตว์เลี้ยงในบัญชี</h2>
+          @for (p of pets; track p.petId) {
+            <a class="booking-item" [routerLink]="[basePath, p.petId]" [class.selected]="p.petId === profile?.petId"
+              [attr.aria-current]="p.petId === profile?.petId ? 'true' : null">
+              <span class="service-icon sand" aria-hidden="true">{{ speciesIcon(p.species) }}</span>
+              <span class="booking-text">
+                <strong>{{ p.name }}</strong>
+                <small>{{ p.species ?? '-' }}</small>
+              </span>
+              @if (p.averageOverall !== null) { <span class="status-pill active">★ {{ p.averageOverall.toFixed(1) }}</span> }
+            </a>
+          } @empty {
+            <p class="tracking-empty">ยังไม่มีสัตว์เลี้ยงในบัญชี</p>
+          }
+        </aside>
+      }
+
+      @if (!isStaff && !profile && !error && pets.length) {
+        <div class="tracking-main tracking-missing"><p class="tracking-empty">เลือกสัตว์เลี้ยงทางซ้ายเพื่อดูโปรไฟล์ ผลประเมิน และไดอารี่</p></div>
+      }
+      @if (isStaff && !profile && !error) {
+        <p class="tracking-empty">เลือกการจองจากหน้า "สถานะบริการ" แล้วกด "ดูโปรไฟล์" เพื่อดูผลประเมินของน้อง</p>
+      }
+      @if (profile; as pet) {
+        <div class="tracking-main">
+          <div class="booking-head">
+            <div>
+              <span class="kicker">โปรไฟล์สัตว์เลี้ยง</span>
+              <h2>{{ speciesIcon(pet.species) }} {{ pet.name }} <small>@if (pet.species) {({{ pet.species }})}</small></h2>
+              <p>เจ้าของ: {{ pet.ownerName }}</p>
+            </div>
+            @if (pet.averageOverall !== null) {
+              <span class="status-pill big active">คะแนนเฉลี่ย ★ {{ pet.averageOverall.toFixed(1) }}</span>
+            } @else {
+              <span class="status-pill big">ยังไม่มีผลประเมิน</span>
+            }
+          </div>
+
+          <div class="tracking-card">
+            <h3>สรุปผลประเมิน ({{ pet.evaluationCount }} ครั้ง)</h3>
+            @if (pet.evaluationCount) {
+              <div class="evaluation-result">
+                @for (c of criteria; track c.key) {
+                  <div class="evaluation-row"><span>{{ c.label }}<small>{{ c.hint }}</small></span><app-stars [value]="averageOf(c.key)" [showNumber]="true" /></div>
+                }
+              </div>
+            } @else {
+              <p class="tracking-empty">ยังไม่มีร้านประเมินน้อง{{ pet.name }} — ผลประเมินจะแสดงที่นี่หลังใช้บริการ</p>
+            }
+          </div>
+
+          <!-- ไดอารี่ของน้อง: 1 หัวข้อ = 1 การจอง ปิดไว้ก่อน กดหัวข้อเพื่อเปิดดูรูป/ข้อความ -->
+          <div class="tracking-card">
+            <h3>ไดอารี่ของน้อง{{ pet.name }}</h3>
+            @if (diaryLoading) {
+              <p class="tracking-empty">กำลังโหลดไดอารี่...</p>
+            } @else if (diary.length) {
+              <p class="tracking-hint">{{ isStaff ? 'ไดอารี่ที่ร้านของคุณโพสต์' : 'ไดอารี่จากร้านที่น้องเคยใช้บริการ' }} — กดที่รายการเพื่อเปิดดู</p>
+              <div class="diary-groups">
+                @for (g of diary; track g.bookingId) {
+                  <button type="button" class="diary-group" (click)="openDiary(g)" [attr.aria-label]="'เปิดไดอารี่วันที่ ' + (g.serviceDate | date: 'dd/MM/yyyy')">
+                    <span class="diary-group-title">
+                      <strong>{{ g.serviceDate ? (g.serviceDate | date: 'dd/MM/yyyy') : '-' }} · {{ g.serviceLabel }}</strong>
+                      <small>{{ g.shopName }}</small>
+                    </span>
+                    <span class="diary-group-count">{{ g.entryCount }} โพสต์@if (g.mediaCount) { · 📷 {{ g.mediaCount }} }</span>
+                    <span class="diary-group-open" aria-hidden="true">เปิดดู ›</span>
+                  </button>
+                }
+              </div>
+            } @else {
+              <p class="tracking-empty">ยังไม่มีไดอารี่ของน้อง{{ pet.name }} — ร้านจะโพสต์รูปและอัปเดตระหว่างใช้บริการ</p>
+            }
+          </div>
+
+          @if (pet.evaluations.length) {
+            <div class="tracking-card">
+              <h3>ประวัติผลประเมิน</h3>
+              <ol class="diary-timeline evaluation-timeline">
+                @for (ev of pet.evaluations; track ev.id) {
+                  <li>
+                    <time>{{ ev.createdAt | date: 'dd/MM/yyyy HH:mm' }} · {{ ev.shopName }}</time>
+                    <div class="diary-entry evaluation-result">
+                      @for (c of criteria; track c.key) {
+                        <div class="evaluation-row"><span>{{ c.label }}</span><app-stars [value]="ev[c.key]" /></div>
+                      }
+                      <div class="evaluation-row total"><span>เฉลี่ย</span><app-stars [value]="ev.averageScore" [showNumber]="true" /></div>
+                      @if (ev.note) { <p class="evaluation-note">“{{ ev.note }}”</p> }
+                      <small class="tracking-hint">ประเมินโดย {{ ev.staffName }}</small>
+                      @if (reporterId; as me) {
+                        @if (ev.reportPending) {
+                          <p class="report-pending">⚑ รายงานแล้ว — รอผู้ดูแลระบบตรวจสอบ</p>
+                        } @else {
+                          <app-report-form type="EVALUATION" [targetId]="ev.id" [reporterId]="me" (reported)="onReported(ev.id)" />
+                        }
+                      }
+                    </div>
+                  </li>
+                }
+              </ol>
+            </div>
+          }
+        </div>
+      }
+    </div>
+  }
+</section>
+
+<!-- หน้าต่างไดอารี่ (popup ขนาดใหญ่): เลื่อนอ่านในหน้าต่าง ไม่ทำให้หน้าเว็บยาว -->
+@if (openGroup; as g) {
+  <div class="diary-dialog-backdrop" (click)="closeDiary()">
+    <section class="diary-dialog" role="dialog" aria-modal="true" aria-labelledby="diary-dialog-title" (click)="$event.stopPropagation()">
+      <header class="diary-dialog-head">
+        <div>
+          <span class="kicker">ไดอารี่ของน้อง{{ profile?.name }}</span>
+          <h2 id="diary-dialog-title">{{ g.serviceDate ? (g.serviceDate | date: 'dd/MM/yyyy') : '-' }} · {{ g.serviceLabel }}</h2>
+          <p>{{ g.shopName }} · {{ g.entryCount }} โพสต์</p>
+        </div>
+        <button type="button" class="diary-dialog-close" (click)="closeDiary()" aria-label="ปิด">×</button>
+      </header>
+      <div class="diary-dialog-body">
+        <ol class="diary-timeline">
+          @for (entry of g.entries; track entry.id) {
+            <li>
+              <time>{{ entry.createdAt | date: 'dd/MM/yyyy HH:mm' }}</time>
+              <div class="diary-entry">
+                @if (entry.mediaUrl) {
+                  @if (isVideo(entry.mediaUrl)) {
+                    <video [src]="entry.mediaUrl" controls preload="metadata"></video>
+                  } @else {
+                    <button class="media-thumb" type="button" (click)="viewing = entry" aria-label="เปิดดูรูปขนาดใหญ่"><img [src]="entry.mediaUrl" [alt]="entry.caption || 'รูปไดอารี่'" loading="lazy" /></button>
+                  }
+                }
+                @if (entry.caption) { <p>{{ entry.caption }}</p> }
+              </div>
+            </li>
+          }
+        </ol>
+      </div>
+    </section>
+  </div>
+}
+
+@if (viewing?.mediaUrl) { <app-media-viewer [url]="viewing!.mediaUrl!" [caption]="viewing!.caption" (close)="viewing = null" /> }

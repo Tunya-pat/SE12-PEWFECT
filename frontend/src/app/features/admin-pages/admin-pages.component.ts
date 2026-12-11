@@ -5,6 +5,7 @@ import { FormsModule } from '@angular/forms';
 import { historyTables } from './history';
 import { AdminSupportComponent } from './admin-support.component';
 import { AdminUsersComponent } from './admin-users.component';
+import { AdminContentReportsComponent } from '../review/admin-content-reports.component';
 
 interface RecordItem { id: string; title: string; meta: string; status?: string; reason?: string; priority?: string; assignee?: string; }
 interface PetIncident extends RecordItem { pet: string; shop: string; timeline: string[] }
@@ -12,7 +13,7 @@ interface PetIncident extends RecordItem { pet: string; shop: string; timeline: 
 @Component({
   selector: 'app-admin-pages',
   standalone: true,
-  imports: [CommonModule, FormsModule, AdminSupportComponent, AdminUsersComponent],
+  imports: [CommonModule, FormsModule, AdminSupportComponent, AdminUsersComponent, AdminContentReportsComponent],
   templateUrl: './admin-pages.component.html',
   styleUrl: './admin-pages.component.css'
 })
@@ -31,7 +32,7 @@ export class AdminPagesComponent {
   get visibleHistory() {
     return [...(this.recentHistory[this.tab] ?? []), ...(this.historyTables[this.tab]?.rows ?? [])].filter(row => row.some(cell => cell.includes(this.historyFilter)));
   }
-  modules = ['ภาพรวมระบบ (Analytics)','อนุมัติร้านค้า (Shops)','จัดการผู้ใช้งาน (Users)','สิทธิ์เจ้าหน้าที่ (RBAC)','Support Tickets','จัดการข้อพิพาท','รายงานเหตุการณ์สัตว์เลี้ยง','จัดการ FAQ','รีวิวที่ถูกรายงาน','การจองและธุรกรรม','ประกาศส่วนกลาง','ตั้งค่าระบบ (Platform)'];
+  modules = ['ภาพรวมระบบ (Analytics)','อนุมัติร้านค้า (Shops)','จัดการผู้ใช้งาน (Users)','สิทธิ์เจ้าหน้าที่ (RBAC)','Support Tickets','จัดการข้อพิพาท','รายงานเหตุการณ์สัตว์เลี้ยง','จัดการ FAQ','รีวิวที่ถูกรายงาน','ผลประเมินที่ถูกรายงาน','การจองและธุรกรรม','ประกาศส่วนกลาง','ตั้งค่าระบบ (Platform)'];
   grants: Record<string, Set<string>> = {
     'STF-021': new Set([this.modules[4], this.modules[6], this.modules[7]]),
     'STF-024': new Set([this.modules[1], this.modules[2], this.modules[8]]),
@@ -183,9 +184,9 @@ export class AdminPagesComponent {
     const identifier = this.bookingLookup.trim().toUpperCase();
     return identifier ? this.bookings.filter(item => item.id.toUpperCase().includes(identifier) || item.payment.toUpperCase().includes(identifier)) : [];
   }
-  get pendingReviews() {
-    return this.reviews.filter(item => item.status === 'รอตรวจสอบ').length;
-  }
+  /** จำนวนรายงานที่รอตรวจ (อัปเดตจาก app-admin-content-reports) */
+  pendingReviews = 0;
+  pendingEvaluations = 0;
   shops: RecordItem[] = [
     { id: 'SHP-2026-041', title: 'Fluffy Cloud Grooming (อารีย์)', meta: 'คุณวิภาวี สุขใจ · อาบน้ำ & ตัดขน', status: 'รอตรวจสอบ' },
     { id: 'SHP-2026-042', title: 'Meow Villa Boarding (ทองหล่อ)', meta: 'คุณณัฐพล วงศ์สวัสดิ์ · รับฝากเลี้ยงแมว', status: 'รอตรวจสอบ' },
@@ -217,32 +218,6 @@ export class AdminPagesComponent {
     { id: '#DSP-2026-10', title: 'คำร้องเรียนการให้บริการไม่ตรงตามรายละเอียด', meta: 'รอหลักฐานเพิ่มเติมจากทั้งสองฝ่าย', status: 'รอพิจารณา', customer: 'คุณพิมพ์ชนก อารีย์', shop: 'Paw & Bubbles Studio' },
     { id: '#INC-302', title: 'ผิวหนังระคายเคืองหลังอาบน้ำ', meta: '#BK-261180 · รายงานเหตุหลังรับบริการ', status: 'กำลังติดตามอาการ', customer: 'คุณสุภาวดี', shop: 'Cozy Pet Salon (เอกมัย)' }
   ];
-  reviews = [
-  {
-    "id": "#REV-902 • 1 / 5 ดาว",
-    "title": "Happy Paws Hotel (ทองหล่อ)",
-    "meta": "ผู้รีวิว: คุณธนา (USR-1042) • #BK-261198 (ยืนยันใช้บริการจริง)",
-    "status": "รอตรวจสอบ",
-    "reason": "ร้านค้ารายงาน: มีถ้อยคำหยาบคายและพาดพิงพนักงานรายบุคคล",
-    "quote": "\"บริการแย่มาก พนักงานพูดจาไม่ดีและไม่ยอมคืนมัดจำตามที่แจ้งไว้\""
-  },
-  {
-    "id": "#REV-905 • 2 / 5 ดาว",
-    "title": "Paw & Bubbles Studio",
-    "meta": "ผู้รีวิว: คุณอรอุมา (USR-1188) • #BK-261201 (ยืนยันใช้บริการจริง)",
-    "status": "รอตรวจสอบ",
-    "reason": "ร้านค้ารายงาน: แนบลิงก์โฆษณาร้านอื่นในข้อความรีวิว",
-    "quote": "\"ตัดขนพอใช้ได้ แต่แนะนำให้ไปใช้บริการอีกร้านแถวอารีย์แทนค่ะ ลิงก์เพจ...\""
-  },
-  {
-    "id": "#REV-889 • 2 / 5 ดาว",
-    "title": "Cozy Pet Salon",
-    "meta": "ผู้รีวิว: คุณสุภาวดี (USR-1091) • #BK-261180 (ยืนยันใช้บริการจริง)",
-    "status": "คงรีวิวไว้",
-    "reason": "ร้านค้ารายงาน: รีวิวก่อนผลการตรวจสัตวแพทย์ออก",
-    "quote": "\"น้องลาเต้มีผื่นแดงหลังอาบน้ำ ควรตรวจสอบความสะอาดอุปกรณ์ให้ดีกว่านี้ค่ะ\""
-  }
-];
   bookings = [
   {
     "id": "#BK-261209",

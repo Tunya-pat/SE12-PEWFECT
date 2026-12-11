@@ -1,0 +1,38 @@
+<div class="tracking-card review-card">
+  <div class="card-title-row">
+    <h3>{{ isStaff ? 'รีวิวจากลูกค้า' : 'รีวิวและให้คะแนนร้าน' }}</h3>
+    @if (state?.shopRating; as shop) {
+      <span class="shop-rating" [title]="'คะแนนเฉลี่ยของ ' + booking.shopName">
+        @if (shop.reviewCount) {
+          <app-stars [value]="shop.averageRating" [showNumber]="true" /> <small>({{ shop.reviewCount }} รีวิว)</small>
+        } @else {
+          <small>ร้านยังไม่มีรีวิว</small>
+        }
+      </span>
+    }
+  </div>
+
+  @if (loading && !state) {
+    <p class="tracking-empty">กำลังโหลด...</p>
+  } @else if (state) {
+    @if (state.review; as review) {
+      <app-review-card [review]="review" [staffId]="isStaff ? (user?.id ?? null) : null" (replied)="onReplied()" (reported)="onReported()" />
+    } @else if (canWrite) {
+      <form class="diary-form" (ngSubmit)="submit()">
+        <label>ความพึงพอใจต่อ {{ booking.shopName }}</label>
+        <app-score-picker [value]="rating" (valueChange)="rating = $event; error = ''" label="คะแนนร้าน" />
+        @if (rating) { <small class="review-rating-label">{{ ratingLabel[rating] }}</small> }
+        <label for="review-comment">เล่าประสบการณ์ของคุณ <small>(ไม่บังคับ)</small></label>
+        <textarea id="review-comment" name="comment" rows="3" maxlength="1000" [(ngModel)]="comment"
+          placeholder="เช่น พนักงานดูแลน้องดีมาก ตัดขนสวย ส่งไดอารี่ให้ดูตลอด"></textarea>
+        @if (error) { <p class="form-error" role="alert">{{ error }}</p> }
+        <button class="button-primary" type="submit" [disabled]="posting">{{ posting ? 'กำลังส่ง...' : 'ส่งรีวิว' }}</button>
+      </form>
+    } @else if (isStaff) {
+      <p class="tracking-empty">ลูกค้ายังไม่ได้รีวิวการจองนี้</p>
+    } @else {
+      <p class="tracking-hint">รีวิวร้านได้หลังการให้บริการเสร็จสิ้น</p>
+    }
+  }
+  @if (error && !canWrite) { <p class="form-error" role="alert">{{ error }}</p> }
+</div>

@@ -47,6 +47,7 @@ export const adminPaths: Record<string, string> = {
   'รายงานเหตุการณ์สัตว์เลี้ยง': '/admin/disputes/pet-incidents',
   'จัดการ FAQ': '/admin/faq',
   'รีวิวที่ถูกรายงาน': '/admin/reviews',
+  'ผลประเมินที่ถูกรายงาน': '/admin/evaluations',
   'การจองและธุรกรรม': '/admin/transactions',
   'ตรวจสอบการชำระเงิน': adminFinancePaths.review,
   'จัดการการจ่ายเงิน': adminFinancePaths.prepare,

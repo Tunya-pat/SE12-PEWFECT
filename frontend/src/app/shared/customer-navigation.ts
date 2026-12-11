@@ -11,7 +11,8 @@ export const customerServiceMenu: readonly CustomerMenuItem[] = [
   { label: 'รายการจอง', kind: 'route', path: '/my-bookings' },
   { label: 'ชำระเงิน', kind: 'route', path: '/my-payments' },
   { label: 'สินค้า', kind: 'unavailable' },
-  { label: 'ติดตามและแชท', kind: 'route', path: '/tracking' }
+  { label: 'ติดตามและไดอารี่', kind: 'route', path: '/tracking' },
+  { label: 'สัตว์เลี้ยงของฉัน', kind: 'route', path: '/pets' }
 ];
 
 export const customerHelpLink = { label: 'ขอความช่วยเหลือ', path: pagePaths.help };

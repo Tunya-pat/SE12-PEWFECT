@@ -9,11 +9,13 @@ import { BookingSummary, PlaceholderUser, SERVICE_TYPE_LABEL, apiErrorMessage } 
 import { StatusTrackerComponent } from './status-tracker/status-tracker.component';
 import { DiaryTimelineComponent } from './diary-timeline/diary-timeline.component';
 import { ChatBoxComponent } from './chat-box/chat-box.component';
+import { PetEvaluationComponent } from './pet-evaluation/pet-evaluation.component';
+import { ReviewPanelComponent } from './review-panel/review-panel.component';
 
 @Component({
   selector: 'app-tracking',
   standalone: true,
-  imports: [CommonModule, RouterLink, StatusTrackerComponent, DiaryTimelineComponent, ChatBoxComponent],
+  imports: [CommonModule, RouterLink, StatusTrackerComponent, DiaryTimelineComponent, ChatBoxComponent, PetEvaluationComponent, ReviewPanelComponent],
   templateUrl: './tracking.component.html',
   styles: [`
     .tracking-context {
@@ -80,7 +82,7 @@ export class TrackingComponent implements OnInit {
     });
   }
 
-  /** เลือกรายการตาม URL ถ้ามี ไม่งั้นคงรายการเดิม หรือรายการแรก */
+  /** เลือกรายการตาม URL ถ้ามี ไม่งั้นคงรายการเดิม (ไม่เลือกรายการแรกให้เอง ผู้ใช้เลือกเอง) */
   private applySelection(): void {
     const list = this.bookings;
     this.notFoundId = '';
@@ -89,7 +91,7 @@ export class TrackingComponent implements OnInit {
       if (!this.selected) this.notFoundId = this.routeBookingId;
       return;
     }
-    this.selected = list.find(b => b.bookingId === this.selected?.bookingId) ?? list[0] ?? null;
+    this.selected = list.find(b => b.bookingId === this.selected?.bookingId) ?? null;
   }
 
   statusTone(b: BookingSummary): string {

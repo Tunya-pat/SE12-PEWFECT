@@ -93,13 +93,9 @@
 
 <app-admin-support *ngSwitchCase="'จัดการ FAQ'" mode="faq" (notify)="notify.emit($event)" />
 
-<div class="page-stack" *ngSwitchCase="'รีวิวที่ถูกรายงาน'">
-    <section class="card review-card" *ngFor="let item of reviews">
-      <div class="card-heading"><div><small class="accent">{{ item.id }}</small><h2>{{ item.title }}</h2><p>{{ item.meta }}</p></div><span class="status" [class.warn]="item.status === 'รอตรวจสอบ'" [class.bad]="item.status === 'ลบแล้ว'">{{ item.status }}</span></div>
-      <div class="info-box report-box">{{ item.reason }}</div><blockquote class="info-box">{{ item.quote }}</blockquote>
-      <div class="button-row"><button class="subtle" (click)="item.status = 'คงรีวิวไว้'">คงรีวิวไว้ (ยกคำร้อง)</button><button class="subtle info-button" (click)="item.status = 'ซ่อนชั่วคราว'">ซ่อนรีวิวชั่วคราว</button><button class="danger-button" (click)="item.status = 'ลบแล้ว'">ลบรีวิว</button></div>
-    </section>
-  </div>
+<!-- รีวิว / ผลประเมินสัตว์เลี้ยงที่ถูกรายงาน: ข้อมูลจริงจากระบบรีวิวและประเมินผล (features/review) -->
+<app-admin-content-reports *ngSwitchCase="'รีวิวที่ถูกรายงาน'" type="REVIEW" (notify)="notify.emit($event)" (pendingChange)="pendingReviews = $event" />
+<app-admin-content-reports *ngSwitchCase="'ผลประเมินที่ถูกรายงาน'" type="EVALUATION" (notify)="notify.emit($event)" (pendingChange)="pendingEvaluations = $event" />
 
   <!-- Bookings / payments: 61:9746 -->
   <div *ngSwitchCase="'การจองและธุรกรรม'">

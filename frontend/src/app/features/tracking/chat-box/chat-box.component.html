@@ -27,7 +27,7 @@
               <video *ngIf="isVideo(m.mediaUrl); else chatImg" [src]="m.mediaUrl" controls preload="metadata"></video>
               <ng-template #chatImg><button class="media-thumb" type="button" (click)="viewingUrl = m.mediaUrl" aria-label="เปิดดูรูปขนาดใหญ่"><img [src]="m.mediaUrl" alt="" loading="lazy" /></button></ng-template>
             </ng-container>
-            <span>{{ displayText(m) }}</span>
+            <span *ngIf="displayText(m)">{{ displayText(m) }}</span>
           </div>
           <small class="chat-meta" *ngIf="m.senderType !== 'SYSTEM'" [class.failed]="m.localState === 'failed'">
             {{ sentTime(m.createdAt) }}<ng-container *ngIf="isMine(m)"> · {{ deliveryLabel(m) }}</ng-container>
@@ -39,9 +39,20 @@
     <button class="chat-new-below" type="button" *ngIf="hasNewBelow" (click)="scrollToEnd()">ข้อความใหม่ ↓</button>
   </div>
 
+  <!-- รูป/วิดีโอที่เลือกไว้ รอกดส่ง (พิมพ์คำบรรยายในช่องข้อความได้) -->
+  <div class="chat-attachment" *ngIf="canSend && pendingPreview">
+    <video *ngIf="isVideo(pendingFile?.name ?? ''); else pendingImg" [src]="pendingPreview" muted></video>
+    <ng-template #pendingImg><img [src]="pendingPreview" alt="รูปที่เลือก" /></ng-template>
+    <span>{{ pendingFile?.name }}</span>
+    <button type="button" class="chat-attachment-remove" (click)="clearFile()" aria-label="เอารูปออก">×</button>
+  </div>
   <form class="chat-form" *ngIf="canSend" (ngSubmit)="send()">
-    <input name="draft" [(ngModel)]="draft" maxlength="1000" required placeholder="Aa" autocomplete="off" aria-label="ข้อความ" />
-    <button class="chat-send" type="submit" [disabled]="sending" aria-label="ส่ง">➤</button>
+    <input #fileInput class="visually-hidden" type="file" accept=".jpg,.jpeg,.png,.mp4,image/jpeg,image/png,video/mp4" (change)="pickFile($event)" tabindex="-1" aria-hidden="true" />
+    <button class="chat-attach" type="button" (click)="fileInput.click()" [disabled]="sending" aria-label="แนบรูปหรือวิดีโอ" title="แนบรูปหรือวิดีโอ">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="10" r="1.8" fill="currentColor"/><path d="M5 17l4.5-4.5 3 3 2.5-2.5L19 17" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+    </button>
+    <input name="draft" [(ngModel)]="draft" maxlength="1000" [placeholder]="pendingFile ? 'เพิ่มคำบรรยาย (ไม่บังคับ)' : 'Aa'" autocomplete="off" aria-label="ข้อความ" />
+    <button class="chat-send" type="submit" [disabled]="sending || (!draft.trim() && !pendingFile)" aria-label="ส่ง">➤</button>
   </form>
   <p class="form-error" role="alert" *ngIf="error">{{ error }}</p>
 </div>
