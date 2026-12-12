@@ -1,5 +1,6 @@
 import { Component, inject, signal } from '@angular/core';
 import { Booking, BookingApiService, DEMO, STATUS_UI, fmtDate } from '../../core/api/booking.service';
+import { Pet, PetApiService } from '../../core/api/pet.service';
 
 @Component({
   selector: 'app-my-bookings',
@@ -43,11 +44,13 @@ export class MyBookingsComponent {
   readonly ui = STATUS_UI;
   readonly fmt = fmtDate;
   bookings = signal<Booking[]>([]);
+  private petApi = inject(PetApiService);
+  pets = signal<Pet[]>([]);
   error = signal('');
 
-  constructor() { this.load(); }
+  constructor() { this.load(); this.petApi.list().subscribe((p) => this.pets.set(p)); }
 
-  petName(id: string) { return DEMO.pets.find((p) => p.id === id)?.name ?? id; }
+  petName(id: string) { return this.pets().find((p) => p.id === id)?.name ?? 'สัตว์ที่ถูกลบแล้ว'; }
 
   load() {
     this.api.mine(DEMO.userId).subscribe({
