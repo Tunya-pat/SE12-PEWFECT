@@ -55,6 +55,38 @@ public class MediaStorage {
         return "/api/media/" + name;
     }
 
+    static final String IMAGE_ONLY_MESSAGE = "แนบได้เฉพาะไฟล์รูปภาพ (JPG, PNG)";
+
+    /** เหมือน save แต่รับเฉพาะรูปภาพ (ใช้กับรูปประกอบรีวิว) */
+    public String saveImage(MultipartFile file) {
+        if ("mp4".equals(extensionOf(file.getOriginalFilename()))) {
+            throw new ResponseStatusException(HttpStatus.UNSUPPORTED_MEDIA_TYPE, IMAGE_ONLY_MESSAGE);
+        }
+        return save(file);
+    }
+
+    /** ตรวจล่วงหน้า (ยังไม่บันทึกไฟล์) ว่าเป็นรูป JPG/PNG จริง เพื่อไม่ให้เหลือไฟล์ค้างถ้ารูปถัดไปไม่ผ่าน */
+    public static void checkImage(MultipartFile file) {
+        String ext = extensionOf(file.getOriginalFilename());
+        MediaType allowed = "mp4".equals(ext) ? null : ALLOWED.get(ext);
+        String contentType = file.getContentType() == null ? "" : file.getContentType().toLowerCase(Locale.ROOT);
+        if (allowed == null || !contentType.equals(allowed.toString())) {
+            throw new ResponseStatusException(HttpStatus.UNSUPPORTED_MEDIA_TYPE, IMAGE_ONLY_MESSAGE);
+        }
+    }
+
+    /** ลบไฟล์ตาม URL ที่ save คืนมา (ถ้าลบไม่ได้ก็ข้ามไป ไม่ให้กระทบการทำงานหลัก) */
+    public void delete(String url) {
+        if (url == null || !url.startsWith("/api/media/")) return;
+        Path path = root.resolve(url.substring("/api/media/".length())).normalize();
+        if (!path.startsWith(root)) return;
+        try {
+            Files.deleteIfExists(path);
+        } catch (IOException ignored) {
+            // ไฟล์ค้างในโฟลเดอร์ไม่เป็นปัญหา เพราะไม่มีข้อมูลในฐานข้อมูลอ้างถึงแล้ว
+        }
+    }
+
     public Resource load(String fileName) {
         Path path = root.resolve(fileName).normalize();
         if (!path.startsWith(root) || !Files.isRegularFile(path)) {

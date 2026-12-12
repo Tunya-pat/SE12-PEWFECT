@@ -1,5 +1,7 @@
 import { Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ReviewService } from '../../core/api/review.service';
+import { ChatLiveService } from '../../core/api/chat-live.service';
 import { CurrentUserService } from '../../core/current-user.service';
 import { UiStateService } from '../../core/ui-state.service';
 import { Review, ShopRating } from '../../models/review.model';
@@ -29,7 +31,7 @@ import { StarsComponent } from './stars.component';
         </div>
         <div class="tracking-card review-list">
           @for (r of reviews; track r.id) {
-            <app-review-card [review]="r" [staffId]="user?.id ?? null" (replied)="onReplied(r, $event)" (reported)="ui.notify('ส่งรายงานรีวิวให้ผู้ดูแลระบบแล้ว')" />
+            <app-review-card [review]="r" [staffId]="user?.id ?? null" (replied)="onReplied(r, $event)" (reported)="ui.notify('ส่งรายงานรีวิวให้ผู้ดูแลระบบแล้ว')" (replyEdited)="ui.notify('แก้ไขคำตอบแล้ว')" />
           } @empty {
             <p class="tracking-empty">ยังไม่มีรีวิวสำหรับร้านนี้</p>
           }
@@ -43,6 +45,7 @@ export class ShopReviewsComponent implements OnInit {
   private readonly current = inject(CurrentUserService);
   readonly ui = inject(UiStateService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly live = inject(ChatLiveService);
   reviews: Review[] = [];
   rating: ShopRating | null = null;
   loading = true;
@@ -56,12 +59,20 @@ export class ShopReviewsComponent implements OnInit {
       if (this.destroyRef.destroyed) return;
       const shopId = this.user?.shopId;
       if (!shopId) { this.loading = false; this.error = 'ยังไม่มีบัญชีพนักงานตัวอย่างที่ผูกกับร้าน'; return; }
-      this.api.shopRating(shopId).subscribe({ next: rating => this.rating = rating, error: () => this.rating = null });
-      this.api.shopReviews(shopId).subscribe({
-        next: list => { this.reviews = list; this.loading = false; },
-        error: err => { this.loading = false; this.error = apiErrorMessage(err); }
-      });
+      this.load(shopId);
+      // ลูกค้าส่งรีวิวใหม่ → Backend แจ้งผ่าน SSE → รายการรีวิวและคะแนนเฉลี่ยอัปเดตเองไม่ต้องรีเฟรช
+      this.live.connect(this.user!.id);
+      this.live.bookingEvents.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.load(shopId, true));
     }, err => { this.loading = false; this.error = apiErrorMessage(err, 'เชื่อมต่อ Backend ไม่สำเร็จ — ตรวจว่าเปิด Spring Boot ที่พอร์ต 8080 แล้ว'); });
+  }
+
+  /** silent = อัปเดตเบื้องหลัง ไม่แสดง "กำลังโหลด" และไม่ล้างหน้าถ้าดึงไม่สำเร็จ */
+  private load(shopId: string, silent = false): void {
+    this.api.shopRating(shopId).subscribe({ next: rating => this.rating = rating, error: () => { if (!silent) this.rating = null; } });
+    this.api.shopReviews(shopId).subscribe({
+      next: list => { this.reviews = list; this.loading = false; },
+      error: err => { if (silent) return; this.loading = false; this.error = apiErrorMessage(err); }
+    });
   }
 
   onReplied(review: Review, reply: Review['reply']): void {

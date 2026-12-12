@@ -14,13 +14,29 @@
   <div class="tracking-layout" *ngIf="!loading && !error">
     <aside class="booking-list" aria-label="รายการจอง">
       <h2>{{ isStaff ? 'คิวสัตว์เลี้ยงในร้าน' : 'การจองของฉัน' }}</h2>
+
+      <ng-container *ngIf="isStaff">
+        <div class="tracking-tabs" role="tablist" aria-label="แยกตามสถานะ">
+          <button type="button" role="tab" *ngFor="let t of tabs" [class.on]="tab === t.key"
+            [attr.aria-selected]="tab === t.key" (click)="setTab(t.key)">
+            {{ t.label }} <span class="tab-count">{{ count(t.key) }}</span>
+          </button>
+        </div>
+        <input class="tracking-search" type="search" name="tracking-search" [(ngModel)]="query"
+          placeholder="ค้นหาชื่อสัตว์ เจ้าของ รหัสการจอง หรือบริการ" aria-label="ค้นหาการจอง" />
+      </ng-container>
+
       <p class="tracking-empty" *ngIf="!bookings.length">ยังไม่มีรายการจอง</p>
-      <a class="booking-item" *ngFor="let b of bookings" [routerLink]="[trackingPath, 'bookings', b.bookingId]"
+      <p class="tracking-empty" *ngIf="bookings.length && !visibleBookings.length">
+        {{ query.trim() ? 'ไม่พบรายการที่ตรงกับ “' + query.trim() + '” ในแท็บนี้' : 'ไม่มีรายการในแท็บนี้' }}
+      </p>
+      <a class="booking-item" *ngFor="let b of visibleBookings; trackBy: trackById" [routerLink]="[trackingPath, 'bookings', b.bookingId]"
         [class.selected]="b.bookingId === selected?.bookingId" [attr.aria-current]="b.bookingId === selected?.bookingId ? 'true' : null">
         <span class="service-icon" [ngClass]="b.serviceType === 'BOARDING' ? 'coral' : 'sand'">{{ b.serviceType === 'BOARDING' ? '⌂' : '✂' }}</span>
         <span class="booking-text">
           <strong>{{ b.petName }}</strong>
-          <small>{{ serviceLabel[b.serviceType ?? ''] }} · {{ isStaff ? b.customerName : b.shopName }}</small>
+          <small>{{ b.serviceLabel || serviceLabel[b.serviceType ?? ''] }} · {{ isStaff ? b.customerName : b.shopName }}</small>
+          <small class="booking-id" *ngIf="isStaff" [title]="b.bookingId">รหัสการจอง: {{ b.bookingId }}</small>
         </span>
         <span class="status-pill" [ngClass]="statusTone(b)">{{ b.currentStatusLabel }}</span>
       </a>
@@ -35,19 +51,22 @@
     <div class="tracking-main" *ngIf="selected as b">
       <div class="booking-head">
         <div>
-          <span class="kicker">{{ serviceLabel[b.serviceType ?? ''] }}</span>
+          <span class="kicker">{{ b.serviceLabel || serviceLabel[b.serviceType ?? ''] }}</span>
           <h2>{{ b.petName }} <small *ngIf="b.petSpecies">({{ b.petSpecies }})</small></h2>
           <p>{{ b.shopName }} · เจ้าของ: {{ b.customerName }}</p>
         </div>
-        <span class="status-pill big" [ngClass]="statusTone(b)">{{ b.currentStatusLabel }}</span>
+        <div class="booking-head-actions">
+          <span class="status-pill big" [ngClass]="statusTone(b)">{{ b.currentStatusLabel }}</span>
+          <button class="button-light chat-open-button" type="button" (click)="openChat(b)">
+            {{ isStaff ? 'แชทกับลูกค้า' : 'แชทกับร้าน' }}
+          </button>
+        </div>
       </div>
 
-      <app-status-tracker [booking]="b" [isStaff]="isStaff" (changed)="loadBookings()" (notify)="ui.notify($event)" />
+      <app-status-tracker [booking]="b" [isStaff]="isStaff" (changed)="loadBookings(true)" (notify)="ui.notify($event)" />
 
-      <div class="tracking-columns">
-        <app-diary-timeline [booking]="b" [isStaff]="isStaff" (notify)="ui.notify($event)" />
-        <app-chat-box *ngIf="user" [bookingId]="b.bookingId" [statusKey]="b.currentStatus ?? ''" [user]="user" />
-      </div>
+      <!-- แชทใช้กล่องแชทมุมขวาล่าง (มีทุกหน้า) ปุ่ม "แชท" ด้านบนเปิดห้องของการจองนี้ให้ -->
+      <app-diary-timeline [booking]="b" [isStaff]="isStaff" [staffId]="isStaff ? (user?.id ?? null) : null" (notify)="ui.notify($event)" />
 
       <!-- ระบบรีวิวและประเมินผล: ผลประเมินสัตว์เลี้ยง (พนักงานเขียน) + รีวิวร้าน (ลูกค้าเขียน / พนักงานตอบกลับ) -->
       <div class="tracking-columns">

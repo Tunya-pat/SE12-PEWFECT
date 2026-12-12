@@ -5,6 +5,7 @@ import { RouterLink } from '@angular/router';
 import { ChatService } from '../../core/api/chat.service';
 import { ChatLiveService } from '../../core/api/chat-live.service';
 import { CurrentUserService } from '../../core/current-user.service';
+import { UiStateService } from '../../core/ui-state.service';
 import { ChatBoxComponent } from '../../features/tracking/chat-box/chat-box.component';
 import { ChatInboxItem, apiErrorMessage } from '../../models/tracking.model';
 
@@ -26,6 +27,9 @@ export class ChatDockComponent implements OnInit, OnDestroy {
   private readonly api = inject(ChatService);
   private readonly live = inject(ChatLiveService);
   private readonly liveSub = this.live.events.subscribe(() => this.refresh());
+  private readonly ui = inject(UiStateService);
+  /** ปุ่ม "แชท" ในหน้าติดตามสถานะ → เปิดหน้าต่างนี้ที่ห้องของการจองนั้น */
+  private readonly openSub = this.live.openRoomRequests.subscribe(bookingId => this.openBooking(bookingId));
   private timer: ReturnType<typeof setInterval> | null = null;
   private lastUserId = '';
 
@@ -51,6 +55,25 @@ export class ChatDockComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     if (this.timer) clearInterval(this.timer);
     this.liveSub.unsubscribe();
+    this.openSub.unsubscribe();
+  }
+
+  openBooking(bookingId: string): void {
+    const user = this.current.user();
+    if (!user) return;
+    this.api.inbox(user.id).subscribe({
+      next: list => {
+        this.inbox = list;
+        const room = list.find(r => r.bookingId === bookingId);
+        if (!room) {
+          this.ui.notify('ห้องแชทจะเปิดเมื่อพนักงานเช็คอินสัตว์เลี้ยงเข้ารับบริการ');
+          return;
+        }
+        this.active = room;
+        this.open = true;
+      },
+      error: () => this.ui.notify('เปิดห้องแชทไม่สำเร็จ ลองใหม่อีกครั้ง')
+    });
   }
 
   refresh(): void {

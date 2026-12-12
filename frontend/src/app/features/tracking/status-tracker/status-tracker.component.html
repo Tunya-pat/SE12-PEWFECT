@@ -11,6 +11,7 @@
         [attr.aria-label]="isStaff ? 'เปลี่ยนเป็น ' + step.label : step.label">
         <span class="step-dot">{{ stepState(i) === 'done' ? '✓' : i + 1 }}</span>
         <span class="step-label">{{ step.label }}</span>
+        <span class="step-time" *ngIf="stepTime(step.status) as at" [title]="at | date: 'dd/MM/yyyy HH:mm'">{{ stepTimeText(at) }}</span>
       </button>
     </li>
   </ol>

@@ -1,8 +1,10 @@
-import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges, inject } from '@angular/core';
+import { Component, DestroyRef, EventEmitter, Input, OnChanges, Output, SimpleChanges, inject } from '@angular/core';
 import { DatePipe } from '@angular/common';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ReviewService } from '../../../core/api/review.service';
+import { ChatLiveService } from '../../../core/api/chat-live.service';
 import { BookingEvaluationState, EVALUATION_CRITERIA, EvaluationScores } from '../../../models/review.model';
 import { BookingSummary, PlaceholderUser, apiErrorMessage } from '../../../models/tracking.model';
 import { ReportFormComponent } from '../../review/report-form.component';
@@ -25,6 +27,10 @@ export class PetEvaluationComponent implements OnChanges {
   @Output() notify = new EventEmitter<string>();
 
   private readonly api = inject(ReviewService);
+  /** อีกฝ่ายเขียนรีวิว/ตอบกลับ/ประเมิน หรือสถานะเปลี่ยน → ดึงข้อมูลใหม่ทันทีโดยไม่ต้องรีเฟรชหน้า */
+  private readonly liveSub = inject(ChatLiveService).bookingEvents
+    .pipe(takeUntilDestroyed(inject(DestroyRef)))
+    .subscribe(id => { if (this.booking && (id === '*' || id === this.booking.bookingId)) this.load(); });
   readonly criteria = EVALUATION_CRITERIA;
   state: BookingEvaluationState | null = null;
   loading = false;

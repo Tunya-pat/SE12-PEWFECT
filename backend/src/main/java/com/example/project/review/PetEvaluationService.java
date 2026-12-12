@@ -3,6 +3,8 @@ package com.example.project.review;
 import java.time.Instant;
 import java.util.List;
 import java.util.function.ToIntFunction;
+import org.springframework.beans.factory.annotation.Autowired;
+import com.example.project.chat.ChatLiveEvents;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -35,6 +37,10 @@ public class PetEvaluationService {
     private final ContentReportRepository reports;
     private final ServiceStatusService status;
     private final PetProfileRepository pets;
+    private ChatLiveEvents live; // ไม่มีในเทส
+
+    @Autowired(required = false)
+    void setLive(ChatLiveEvents live) { this.live = live; }
     private final DemoUserRepository users;
     private final DemoShopRepository shops;
 
@@ -93,6 +99,7 @@ public class PetEvaluationService {
         try {
             PetEvaluation saved = evaluations.save(new PetEvaluation(bookingId, booking.getPetId(), booking.getShopId(),
                     staff.getId(), behavior, friendliness, health, text, Instant.now()));
+            if (live != null) live.bookingChanged(bookingId); // ลูกค้าเห็นผลประเมินทันที
             return toView(saved);
         } catch (DuplicateKeyException e) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, ALREADY_EVALUATED_MESSAGE);

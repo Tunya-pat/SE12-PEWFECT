@@ -15,9 +15,7 @@
   @if (loading && !state) {
     <p class="tracking-empty">กำลังโหลด...</p>
   } @else if (state) {
-    @if (state.review; as review) {
-      <app-review-card [review]="review" [staffId]="isStaff ? (user?.id ?? null) : null" (replied)="onReplied()" (reported)="onReported()" />
-    } @else if (canWrite) {
+    @if (canWrite || editing) {
       <form class="diary-form" (ngSubmit)="submit()">
         <label>ความพึงพอใจต่อ {{ booking.shopName }}</label>
         <app-score-picker [value]="rating" (valueChange)="rating = $event; error = ''" label="คะแนนร้าน" />
@@ -25,14 +23,52 @@
         <label for="review-comment">เล่าประสบการณ์ของคุณ <small>(ไม่บังคับ)</small></label>
         <textarea id="review-comment" name="comment" rows="3" maxlength="1000" [(ngModel)]="comment"
           placeholder="เช่น พนักงานดูแลน้องดีมาก ตัดขนสวย ส่งไดอารี่ให้ดูตลอด"></textarea>
+        <label for="review-photos">รูปประกอบ <small>(ไม่บังคับ สูงสุด {{ maxPhotos }} รูป · JPG, PNG ไม่เกินรูปละ 10 MB)</small></label>
+        <div class="file-picker">
+          <input id="review-photos" class="visually-hidden" type="file" multiple accept=".jpg,.jpeg,.png,image/jpeg,image/png"
+            [disabled]="totalPhotos >= maxPhotos" (change)="pickPhotos($event)" />
+          <label class="button-light file-picker-button" for="review-photos" [class.disabled]="totalPhotos >= maxPhotos">
+            {{ totalPhotos ? 'เพิ่มรูป' : 'เลือกรูป' }}
+          </label>
+          <span class="file-picker-name">{{ totalPhotos ? 'มีรูป ' + totalPhotos + '/' + maxPhotos + ' รูป' : 'ยังไม่ได้เลือกรูป' }}</span>
+        </div>
+        @if (totalPhotos) {
+          <div class="review-photo-picks">
+            @for (url of keptPhotos; track url; let i = $index) {
+              <figure>
+                <img [src]="url" [alt]="'รูปเดิมที่ ' + (i + 1)" />
+                <button type="button" (click)="removeKept(url)" [attr.aria-label]="'เอารูปเดิมที่ ' + (i + 1) + ' ออก'">✕</button>
+              </figure>
+            }
+            @for (p of photos; track p.preview; let i = $index) {
+              <figure>
+                <img [src]="p.preview" [alt]="'รูปใหม่ที่ ' + (i + 1)" />
+                <button type="button" (click)="removePhoto(i)" [attr.aria-label]="'เอารูปใหม่ที่ ' + (i + 1) + ' ออก'">✕</button>
+              </figure>
+            }
+          </div>
+        }
         @if (error) { <p class="form-error" role="alert">{{ error }}</p> }
-        <button class="button-primary" type="submit" [disabled]="posting">{{ posting ? 'กำลังส่ง...' : 'ส่งรีวิว' }}</button>
+        <div class="diary-entry-actions">
+          @if (editing) { <button class="button-light" type="button" (click)="cancelEdit()" [disabled]="posting">ยกเลิก</button> }
+          <button class="button-primary" type="submit" [disabled]="posting">
+            {{ posting ? 'กำลังส่ง...' : editing ? 'บันทึกการแก้ไข' : 'ส่งรีวิว' }}
+          </button>
+        </div>
       </form>
+    } @else if (state.review; as review) {
+      <app-review-card [review]="review" [staffId]="isStaff ? (user?.id ?? null) : null" (replied)="onReplied()" (reported)="onReported()" (replyEdited)="notify.emit('แก้ไขคำตอบแล้ว')" />
+      @if (canEdit(review)) {
+        <div class="diary-entry-actions">
+          <button class="link-button" type="button" (click)="startEdit(review)">แก้ไขรีวิว</button>
+          <small class="tracking-hint">แก้ไขได้ถึง {{ review.editableUntil | date: 'dd/MM/yyyy HH:mm' }}</small>
+        </div>
+      }
     } @else if (isStaff) {
       <p class="tracking-empty">ลูกค้ายังไม่ได้รีวิวการจองนี้</p>
     } @else {
       <p class="tracking-hint">รีวิวร้านได้หลังการให้บริการเสร็จสิ้น</p>
     }
   }
-  @if (error && !canWrite) { <p class="form-error" role="alert">{{ error }}</p> }
+  @if (error && !canWrite && !editing) { <p class="form-error" role="alert">{{ error }}</p> }
 </div>

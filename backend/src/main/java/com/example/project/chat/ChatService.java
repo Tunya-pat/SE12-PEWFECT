@@ -129,6 +129,19 @@ public class ChatService {
                 });
     }
 
+    /** ร้านลบโพสต์ไดอารี่: เอารูป/วิดีโอนั้นออกจากข้อความแจ้งเตือนในห้องแชทด้วย */
+    public void retractSystemMedia(String bookingId, String mediaUrl, String note) {
+        if (mediaUrl == null) return;
+        rooms.findByBookingId(bookingId).ifPresent(room -> {
+            List<ChatMessage> found = messages.findByRoomIdAndMediaUrl(room.getId(), mediaUrl).stream()
+                    .filter(m -> m.getSenderType() == SenderType.SYSTEM).toList();
+            if (found.isEmpty()) return;
+            found.forEach(m -> m.retractMedia(note));
+            messages.saveAll(found);
+            notifyRoom(room.getId());
+        });
+    }
+
     public ChatRoom roomForBooking(String bookingId) {
         ChatRoom room = rooms.findByBookingId(bookingId).orElseThrow(() -> new ResponseStatusException(
                 HttpStatus.NOT_FOUND, "ห้องแชทจะเปิดเมื่อพนักงานเช็คอินสัตว์เลี้ยงเข้ารับบริการ"));

@@ -17,8 +17,30 @@ export class ReviewService {
   }
 
   /** PLACEHOLDER: ส่ง customerId เองจนกว่าจะมีระบบ login */
-  writeReview(bookingId: string, customerId: string, rating: number, comment: string): Observable<ReviewPosted> {
-    return this.http.post<ReviewPosted>(`/api/bookings/${bookingId}/review`, { customerId, rating, comment });
+  /** ส่งแบบ multipart เพื่อแนบรูปประกอบได้ 0–3 รูป (ไม่บังคับ) */
+  writeReview(bookingId: string, customerId: string, rating: number, comment: string, photos: File[] = []): Observable<ReviewPosted> {
+    const form = new FormData();
+    form.append('customerId', customerId);
+    form.append('rating', String(rating));
+    form.append('comment', comment);
+    photos.forEach(photo => form.append('photos', photo, photo.name));
+    return this.http.post<ReviewPosted>(`/api/bookings/${bookingId}/review`, form);
+  }
+
+  /** ลูกค้าแก้รีวิว (ภายใน 7 วัน): keepPhotos = รูปเดิมที่ยังเก็บไว้, photos = รูปใหม่ */
+  editReview(bookingId: string, customerId: string, rating: number, comment: string,
+             keepPhotos: string[], photos: File[]): Observable<ReviewPosted> {
+    const form = new FormData();
+    form.append('customerId', customerId);
+    form.append('rating', String(rating));
+    form.append('comment', comment);
+    keepPhotos.forEach(url => form.append('keepPhotos', url));
+    photos.forEach(photo => form.append('photos', photo, photo.name));
+    return this.http.put<ReviewPosted>(`/api/bookings/${bookingId}/review`, form);
+  }
+
+  editReply(reviewId: string, staffId: string, message: string): Observable<ReviewReply> {
+    return this.http.put<ReviewReply>(`/api/reviews/${reviewId}/reply`, { staffId, message });
   }
 
   shopReviews(shopId: string): Observable<Review[]> {

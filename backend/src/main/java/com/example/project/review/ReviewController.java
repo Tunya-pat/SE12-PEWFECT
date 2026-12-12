@@ -4,12 +4,16 @@ import java.util.List;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 import com.example.project.review.ReviewViews.BookingReviewState;
 import com.example.project.review.ReviewViews.ReplyView;
 import com.example.project.review.ReviewViews.ReviewPosted;
@@ -32,6 +36,33 @@ public class ReviewController {
     @PostMapping("/bookings/{bookingId}/review")
     public ReviewPosted write(@PathVariable String bookingId, @Valid @RequestBody WriteReview request) {
         return service.writeReview(bookingId, request.customerId(), request.rating(), request.comment());
+    }
+
+    /** เขียนรีวิวพร้อมรูป: multipart/form-data = customerId, rating, comment (ไม่บังคับ), photos (0–3 ไฟล์ ไม่บังคับ) */
+    @PostMapping(value = "/bookings/{bookingId}/review", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ReviewPosted writeWithPhotos(@PathVariable String bookingId,
+                                        @RequestParam String customerId,
+                                        @RequestParam Integer rating,
+                                        @RequestParam(required = false) String comment,
+                                        @RequestParam(required = false) List<MultipartFile> photos) {
+        return service.writeReview(bookingId, customerId, rating, comment, photos);
+    }
+
+    /** ลูกค้าแก้รีวิว (ภายใน 7 วัน): multipart = customerId, rating, comment, keepPhotos (รูปเดิมที่เก็บไว้), photos (รูปใหม่) */
+    @PutMapping(value = "/bookings/{bookingId}/review", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ReviewPosted edit(@PathVariable String bookingId,
+                             @RequestParam String customerId,
+                             @RequestParam Integer rating,
+                             @RequestParam(required = false) String comment,
+                             @RequestParam(required = false) List<String> keepPhotos,
+                             @RequestParam(required = false) List<MultipartFile> photos) {
+        return service.editReview(bookingId, customerId, rating, comment, keepPhotos, photos);
+    }
+
+    /** ร้านแก้คำตอบรีวิว */
+    @PutMapping("/reviews/{reviewId}/reply")
+    public ReplyView editReply(@PathVariable String reviewId, @Valid @RequestBody WriteReply request) {
+        return service.editReply(reviewId, request.staffId(), request.message());
     }
 
     @GetMapping("/shops/{shopId}/reviews")

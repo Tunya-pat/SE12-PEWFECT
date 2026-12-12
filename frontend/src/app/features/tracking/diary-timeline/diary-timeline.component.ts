@@ -2,6 +2,7 @@ import { Component, ElementRef, EventEmitter, Input, OnChanges, OnDestroy, Outpu
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { DiaryService } from '../../../core/api/diary.service';
+import { ChatLiveService } from '../../../core/api/chat-live.service';
 import { BookingSummary, DiaryUpdate, apiErrorMessage, isVideo } from '../../../models/tracking.model';
 import { MediaViewerComponent } from '../media-viewer/media-viewer.component';
 
@@ -14,10 +15,16 @@ const UNSUPPORTED = 'ไม่รองรับรูปแบบไฟล์�
 export class DiaryTimelineComponent implements OnChanges, OnDestroy {
   @Input({ required: true }) booking!: BookingSummary;
   @Input() isStaff = false;
+  /** id พนักงานที่ใช้แก้/ลบโพสต์ (PLACEHOLDER จนกว่าจะมีระบบ login) */
+  @Input() staffId: string | null = null;
   @Output() notify = new EventEmitter<string>();
   @ViewChild('fileInput') fileInput?: ElementRef<HTMLInputElement>;
 
   private readonly api = inject(DiaryService);
+  /** ร้านโพสต์ไดอารี่ใหม่ → ไทม์ไลน์ที่เปิดอยู่ดึงใหม่ทันที ไม่ต้องรีเฟรชหน้า */
+  private readonly liveSub = inject(ChatLiveService).bookingEvents.subscribe(id => {
+    if (this.booking && (id === '*' || id === this.booking.bookingId)) this.load(true);
+  });
   readonly isVideo = isVideo;
 
   entries: DiaryUpdate[] = [];
@@ -29,6 +36,12 @@ export class DiaryTimelineComponent implements OnChanges, OnDestroy {
   error = '';
   /** รูปที่เปิดดูขนาดใหญ่อยู่ (null = ไม่ได้เปิด) */
   viewing: DiaryUpdate | null = null;
+  /** โพสต์ที่กำลังแก้ข้อความ / รอยืนยันลบ */
+  editingId: string | null = null;
+  editCaption = '';
+  confirmDeleteId: string | null = null;
+  busyId: string | null = null;
+  entryError = '';
 
   /** โพสต์ได้เฉพาะตอนเช็คอินแล้วและยังไม่เสร็จสิ้น */
   get canPost(): boolean {
@@ -43,13 +56,26 @@ export class DiaryTimelineComponent implements OnChanges, OnDestroy {
     }
   }
 
-  ngOnDestroy(): void { this.clearPreview(); }
+  ngOnDestroy(): void {
+    this.liveSub.unsubscribe();
+    this.clearPreview();
+  }
 
-  load(): void {
-    this.loading = true;
-    this.api.list(this.booking.bookingId).subscribe({
-      next: list => { this.entries = list; this.loading = false; },
-      error: () => { this.entries = []; this.loading = false; }
+  /** silent = อัปเดตเบื้องหลัง ไม่แสดง "กำลังโหลด" และไม่ล้างรายการถ้าดึงไม่สำเร็จ */
+  load(silent = false): void {
+    const bookingId = this.booking.bookingId;
+    if (!silent) this.loading = true;
+    this.api.list(bookingId).subscribe({
+      next: list => {
+        if (bookingId !== this.booking.bookingId) return; // เปลี่ยนรายการไปแล้วระหว่างรอ
+        this.entries = list;
+        this.loading = false;
+      },
+      error: () => {
+        if (silent) return;
+        this.entries = [];
+        this.loading = false;
+      }
     });
   }
 
@@ -91,7 +117,60 @@ export class DiaryTimelineComponent implements OnChanges, OnDestroy {
     });
   }
 
+  startEdit(entry: DiaryUpdate): void {
+    this.editingId = entry.id;
+    this.editCaption = entry.caption;
+    this.confirmDeleteId = null;
+    this.entryError = '';
+  }
+
+  cancelEdit(): void {
+    this.editingId = null;
+    this.entryError = '';
+  }
+
+  saveEdit(entry: DiaryUpdate): void {
+    if (!this.staffId || this.busyId) return;
+    const caption = this.editCaption.trim();
+    if (!caption && !entry.mediaUrl) { this.entryError = 'โพสต์ที่ไม่มีรูป/วิดีโอต้องมีข้อความบรรยาย'; return; }
+    this.busyId = entry.id;
+    this.entryError = '';
+    this.api.editCaption(this.booking.bookingId, entry.id, this.staffId, caption).subscribe({
+      next: saved => {
+        this.busyId = null;
+        this.editingId = null;
+        this.entries = this.entries.map(e => e.id === saved.id ? saved : e);
+        this.notify.emit('แก้ไขไดอารี่แล้ว');
+      },
+      error: err => { this.busyId = null; this.entryError = apiErrorMessage(err); }
+    });
+  }
+
+  askDelete(entry: DiaryUpdate): void {
+    this.confirmDeleteId = entry.id;
+    this.editingId = null;
+    this.entryError = '';
+  }
+
+  confirmDelete(entry: DiaryUpdate): void {
+    if (!this.staffId || this.busyId) return;
+    this.busyId = entry.id;
+    this.entryError = '';
+    this.api.delete(this.booking.bookingId, entry.id, this.staffId).subscribe({
+      next: () => {
+        this.busyId = null;
+        this.confirmDeleteId = null;
+        this.entries = this.entries.filter(e => e.id !== entry.id);
+        this.notify.emit('ลบโพสต์ไดอารี่แล้ว');
+      },
+      error: err => { this.busyId = null; this.entryError = apiErrorMessage(err); }
+    });
+  }
+
   private resetForm(): void {
+    this.editingId = null;
+    this.confirmDeleteId = null;
+    this.entryError = '';
     this.caption = '';
     this.file = null;
     this.error = '';

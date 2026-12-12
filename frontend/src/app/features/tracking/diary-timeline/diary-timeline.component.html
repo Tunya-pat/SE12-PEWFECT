@@ -37,7 +37,35 @@
           <video *ngIf="isVideo(entry.mediaUrl); else photo" [src]="entry.mediaUrl" controls preload="metadata"></video>
           <ng-template #photo><button class="media-thumb" type="button" (click)="viewing = entry" aria-label="เปิดดูรูปขนาดใหญ่"><img [src]="entry.mediaUrl" [alt]="entry.caption || 'รูปไดอารี่'" loading="lazy" /></button></ng-template>
         </ng-container>
-        <p *ngIf="entry.caption">{{ entry.caption }}</p>
+        <ng-container *ngIf="editingId !== entry.id; else editBox">
+          <p *ngIf="entry.caption">{{ entry.caption }}</p>
+          <small class="diary-edited" *ngIf="entry.editedAt">แก้ไขเมื่อ {{ entry.editedAt | date: 'dd/MM/yyyy HH:mm' }}</small>
+        </ng-container>
+        <ng-template #editBox>
+          <textarea class="diary-edit-input" rows="3" maxlength="2000" [(ngModel)]="editCaption" [name]="'edit-' + entry.id"
+            aria-label="แก้ไขข้อความบรรยาย"></textarea>
+          <div class="diary-entry-actions">
+            <button class="button-light" type="button" (click)="cancelEdit()" [disabled]="busyId === entry.id">ยกเลิก</button>
+            <button class="button-primary" type="button" (click)="saveEdit(entry)" [disabled]="busyId === entry.id">
+              {{ busyId === entry.id ? 'กำลังบันทึก...' : 'บันทึก' }}
+            </button>
+          </div>
+        </ng-template>
+
+        <div class="diary-entry-actions" *ngIf="isStaff && staffId && editingId !== entry.id">
+          <ng-container *ngIf="confirmDeleteId !== entry.id; else confirmBox">
+            <button class="link-button" type="button" (click)="startEdit(entry)">แก้ไขข้อความ</button>
+            <button class="link-button danger" type="button" (click)="askDelete(entry)">ลบโพสต์</button>
+          </ng-container>
+          <ng-template #confirmBox>
+            <span class="diary-confirm-text">ลบโพสต์นี้? ลูกค้าจะไม่เห็นอีก</span>
+            <button class="button-light" type="button" (click)="confirmDeleteId = null" [disabled]="busyId === entry.id">ยกเลิก</button>
+            <button class="button-primary danger" type="button" (click)="confirmDelete(entry)" [disabled]="busyId === entry.id">
+              {{ busyId === entry.id ? 'กำลังลบ...' : 'ลบ' }}
+            </button>
+          </ng-template>
+        </div>
+        <p class="form-error" role="alert" *ngIf="entryError && (editingId === entry.id || confirmDeleteId === entry.id)">{{ entryError }}</p>
       </div>
     </li>
   </ol>

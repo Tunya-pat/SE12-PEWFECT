@@ -163,4 +163,39 @@ class ReviewServiceTest {
                 .isInstanceOf(ResponseStatusException.class)
                 .hasMessageContaining(ReviewService.ALREADY_REPLIED_MESSAGE);
     }
+
+    @Test
+    void rejectsMoreThanThreePhotos() {
+        serviceStatusIs(ServiceStatus.COMPLETED);
+        var photo = new org.springframework.mock.web.MockMultipartFile("photos", "a.jpg", "image/jpeg", new byte[] {1});
+        assertThatThrownBy(() -> service.writeReview("b1", "c1", 5, "", List.of(photo, photo, photo, photo)))
+                .isInstanceOf(ResponseStatusException.class)
+                .hasMessageContaining("สูงสุด 3 รูป");
+    }
+
+    @Test
+    void rejectsVideoAsReviewPhoto() {
+        serviceStatusIs(ServiceStatus.COMPLETED);
+        var video = new org.springframework.mock.web.MockMultipartFile("photos", "a.mp4", "video/mp4", new byte[] {1});
+        assertThatThrownBy(() -> service.writeReview("b1", "c1", 5, "", List.of(video)))
+                .isInstanceOf(ResponseStatusException.class);
+    }
+
+    @Test
+    void canEditOwnReviewWithinSevenDaysOnly() {
+        Review fresh = new Review("b1", "s1", "c1", 3, "เฉย ๆ", Instant.now().minus(java.time.Duration.ofDays(2)));
+        when(reviews.findByBookingId("b1")).thenReturn(Optional.of(fresh));
+        when(reviews.findByShopId("s1")).thenReturn(List.of(fresh));
+        assertThat(service.editReview("b1", "c1", 5, "ดีขึ้นมาก", List.of(), List.of()).review().rating()).isEqualTo(5);
+        assertThat(fresh.getEditedAt()).isNotNull();
+
+        assertThatThrownBy(() -> service.editReview("b1", "someone-else", 5, "", List.of(), List.of()))
+                .isInstanceOf(ResponseStatusException.class);
+
+        Review old = new Review("b1", "s1", "c1", 3, "", Instant.now().minus(java.time.Duration.ofDays(8)));
+        when(reviews.findByBookingId("b1")).thenReturn(Optional.of(old));
+        assertThatThrownBy(() -> service.editReview("b1", "c1", 5, "", List.of(), List.of()))
+                .isInstanceOf(ResponseStatusException.class)
+                .hasMessageContaining("7 วัน");
+    }
 }

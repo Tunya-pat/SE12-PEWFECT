@@ -15,6 +15,7 @@ public class ReviewReply {
     private String staffId;         // FK → user พนักงานผู้ตอบ (PLACEHOLDER: demo_users)
     private String message;
     private Instant createdAt;
+    private Instant editedAt;       // null = ยังไม่เคยแก้ไข
 
     public ReviewReply() {}
 
@@ -30,4 +31,10 @@ public class ReviewReply {
     public String getStaffId() { return staffId; }
     public String getMessage() { return message; }
     public Instant getCreatedAt() { return createdAt; }
+    public Instant getEditedAt() { return editedAt; }
+
+    public void edit(String message, Instant at) {
+        this.message = message;
+        this.editedAt = at;
+    }
 }

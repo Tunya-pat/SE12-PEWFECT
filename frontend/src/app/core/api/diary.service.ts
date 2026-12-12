@@ -18,4 +18,13 @@ export class DiaryService {
     if (file) form.append('file', file);
     return this.http.post<DiaryUpdate>(`/api/bookings/${bookingId}/diary`, form);
   }
+
+  /** PLACEHOLDER: ส่ง staffId เองจนกว่าจะมีระบบ login */
+  editCaption(bookingId: string, diaryId: string, staffId: string, caption: string): Observable<DiaryUpdate> {
+    return this.http.put<DiaryUpdate>(`/api/bookings/${bookingId}/diary/${diaryId}`, { staffId, caption });
+  }
+
+  delete(bookingId: string, diaryId: string, staffId: string): Observable<void> {
+    return this.http.delete<void>(`/api/bookings/${bookingId}/diary/${diaryId}`, { params: { staffId } });
+  }
 }

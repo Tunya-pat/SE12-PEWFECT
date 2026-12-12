@@ -12,6 +12,7 @@ export interface ReviewReply {
   staffName: string;
   message: string;
   createdAt: string;
+  editedAt: string | null;
 }
 
 /** Review (พร้อมชื่อผู้รีวิวและคำตอบของร้าน) */
@@ -24,6 +25,12 @@ export interface Review {
   petName: string | null;
   rating: number;
   comment: string;
+  /** รูปประกอบรีวิว 0–3 รูป */
+  photoUrls: string[];
+  /** null = ยังไม่เคยแก้ไข */
+  editedAt: string | null;
+  /** ลูกค้าแก้รีวิวได้ถึงเวลานี้ (7 วันหลังรีวิว) */
+  editableUntil: string;
   createdAt: string;
   reply: ReviewReply | null;
   /** ผลตัดสินของผู้ดูแลระบบหลังถูกรายงาน */

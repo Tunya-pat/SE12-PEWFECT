@@ -7,12 +7,14 @@ import java.util.List;
 public final class ReviewViews {
     private ReviewViews() {}
 
-    public record ReplyView(String id, String staffId, String staffName, String message, Instant createdAt) {}
+    public record ReplyView(String id, String staffId, String staffName, String message, Instant createdAt,
+                            Instant editedAt) {}
 
     /** visibility = ผลตัดสินของผู้ดูแลระบบ, reportPending = มีรายงานที่รอผู้ดูแลตรวจสอบอยู่ */
     public record ReviewView(String id, String bookingId, String shopId, String customerId, String customerName,
-                             String petName, int rating, String comment, Instant createdAt, ReplyView reply,
-                             ContentVisibility visibility, String visibilityLabel, boolean reportPending) {}
+                             String petName, int rating, String comment, List<String> photoUrls, Instant createdAt, ReplyView reply,
+                             ContentVisibility visibility, String visibilityLabel, boolean reportPending,
+                             Instant editedAt, Instant editableUntil) {}
 
     /** สถานะรีวิวของการจอง 1 รายการ: ใช้ตัดสินว่าหน้าเว็บจะแสดงฟอร์มรีวิวหรือรีวิวที่เขียนแล้ว */
     public record BookingReviewState(String bookingId, boolean serviceCompleted, ReviewView review, ShopRating shopRating) {}

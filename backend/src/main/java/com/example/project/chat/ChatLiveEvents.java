@@ -56,6 +56,15 @@ public class ChatLiveEvents {
                 keysOf(booking).forEach(key -> broadcast(key, SseEmitter.event().name("room").data(roomId))));
     }
 
+    /**
+     * สถานะบริการหรือไดอารี่ของการจองนี้เปลี่ยน: แจ้งลูกค้าเจ้าของการจอง + พนักงานร้าน
+     * หน้าติดตามสถานะที่เปิดค้างอยู่จะดึงสถานะ/ไดอารี่ล่าสุดเอง ไม่ต้องกดรีเฟรช
+     */
+    public void bookingChanged(String bookingId) {
+        bookings.findById(bookingId).ifPresent(booking ->
+                keysOf(booking).forEach(key -> broadcast(key, SseEmitter.event().name("booking").data(bookingId))));
+    }
+
     /** ส่งสัญญาณกันการเชื่อมต่อถูกตัดเพราะเงียบนาน และเก็บกวาดการเชื่อมต่อที่ปิดไปแล้ว */
     @Scheduled(fixedRate = 25_000)
     public void heartbeat() {
