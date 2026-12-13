@@ -61,5 +61,7 @@
     <app-owner-policy *ngIf="isPolicyView" [tab]="policyTab" (tabChange)="openPolicy($event)" (notify)="notify($event)" />
     <app-shop-payment-tracking *ngIf="view === 'shop-payments'" />
     <app-shop-payouts *ngIf="view === 'shop-payouts'" />
+    <app-promotion-review *ngIf="view === 'promotions'" (notify)="notify($event)" />
+    <app-loyalty-rules *ngIf="view === 'loyalty-rules'" (notify)="notify($event)" />
   </div>
 </div>

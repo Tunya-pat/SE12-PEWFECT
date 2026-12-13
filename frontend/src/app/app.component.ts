@@ -23,11 +23,13 @@ import { ShopSidebarComponent } from './shared/shop-sidebar/shop-sidebar.compone
 import { RememberMenuGroupDirective } from './shared/remember-menu-group.directive';
 import { ShopDetailsComponent } from './features/shop/details/shop-details.component';
 import { AdminConsoleComponent } from './features/console/admin-console.component';
-
+import { ShopPaymentTrackingComponent } from './features/shop/payment-tracking/shop-payment-tracking.component';
+import { ShopPayoutsComponent } from './features/shop/payouts/shop-payouts.component';
+import { ShopPromotionsComponent } from './features/shop/promotions/shop-promotions.component';
 import { AdminFinanceView, adminAccountTab, adminFinancePaths, adminPaths, defaultAdminTab, pagePaths, resolvePage, shopDashboardPath, shopRegistrationPaths, View } from './page-paths';
 
 const authScreens: readonly View[] = ['choose', 'login', 'register', 'otp', 'googleOtp', 'googleDetails', 'reset', 'newPassword'];
-const shopOnlyViews: readonly View[] = ['shopDetails', 'verify', 'shopPayments', 'shopPayouts'];
+const shopOnlyViews: readonly View[] = ['shopDetails', 'verify', 'shopPayments', 'shopPayouts','shopPromotions'];
 const protectedViews: readonly View[] = ['myAccount', 'account', 'customerDispute', 'admin', 'staff', ...shopOnlyViews];
 const googleErrors: Record<string, string> = {
   expired: 'หมดเวลาหรือเซสชัน Google ไม่ตรงกัน กรุณาเริ่มใหม่',
@@ -51,7 +53,8 @@ const googleErrors: Record<string, string> = {
   imports: [CommonModule, FormsModule, AdminPagesComponent, AuthFlowComponent, HelpCenterComponent,
     CustomerDashboardComponent, CustomerDisputeComponent, AdminSupportComponent, SiteHeaderComponent, SiteFooterComponent,
     ShopSidebarComponent, RememberMenuGroupDirective,
-    ShopDetailsComponent, AdminConsoleComponent, ChatDockComponent, StaffChatDockComponent],
+    ShopDetailsComponent, AdminConsoleComponent, ChatDockComponent, StaffChatDockComponent, ShopPromotionsComponent
+    ,ShopPaymentTrackingComponent, ShopPayoutsComponent],
   templateUrl: './app.component.html',
   styleUrl: './app.component.css'
 })

@@ -24,72 +24,98 @@
         </dl>
       </section>
 
-      <section class="panel">
+      <div class="alert danger" role="alert" *ngIf="promoError">
+        {{ promoError }} <button class="link-button" type="button" (click)="loadPromo()">ลองใหม่</button>
+      </div>
+      <p class="muted small" role="status" *ngIf="promoLoading">กำลังโหลดโปรโมชั่นและแต้มสะสม…</p>
+
+      <section class="panel" *ngIf="promoView as v">
         <header class="section-head">
           <h2><span class="icon-dot green" aria-hidden="true">%</span>{{ editable ? 'เลือกโปรโมชั่นที่ใช้' : 'โปรโมชั่นที่ใช้' }}</h2>
-          <span class="badge" [ngClass]="selectedPromo ? 'CONFIRMED' : 'neutral'">{{ selectedPromo ? 'ใช้โปรโมชั่นแล้ว' : 'ไม่ได้ใช้โปรโมชั่น' }}</span>
+          <span class="badge" [ngClass]="(editable ? draftPromo : appliedPromo) ? 'CONFIRMED' : 'neutral'">{{ (editable ? draftPromo : appliedPromo) ? 'ใช้โปรโมชั่น' : 'ไม่ได้ใช้โปรโมชั่น' }}</span>
         </header>
-        <label class="field" *ngIf="editable">
-          <span>โปรโมชั่นที่ใช้ได้สำหรับการจองรอบนี้</span>
-          <select [ngModel]="promoCode" (ngModelChange)="changePromo($event)" aria-label="เลือกโปรโมชั่นที่ใช้สำหรับการจองรอบนี้">
-            <option *ngFor="let r of store.promotions" [value]="r.code" [disabled]="!!store.promoBlockReason(r, b)">{{ promoLabel(r, b) }}</option>
-            <option value="NONE">ไม่ใช้โปรโมชั่น (฿0)</option>
-          </select>
-        </label>
-        <div class="promo-box" *ngIf="selectedPromo as promo; else noPromo">
+        <p class="note warn" *ngIf="v.locked && v.lockedReason">{{ v.lockedReason }}</p>
+        <ng-container *ngIf="editable">
+          <label class="field">
+            <span>โปรโมชั่นของร้าน {{ v.booking.shopName }}</span>
+            <select [ngModel]="draftPromoId" (ngModelChange)="changePromo($event)" aria-label="เลือกโปรโมชั่นที่ใช้สำหรับการจองรอบนี้">
+              <option value="">ไม่ใช้โปรโมชั่น (฿0)</option>
+              <option *ngFor="let p of promos" [value]="p.promotionId" [disabled]="!p.eligible">{{ promoLabel(p) }}</option>
+            </select>
+          </label>
+          <form class="points-form" (ngSubmit)="checkCode()">
+            <input name="promoCode" [(ngModel)]="codeInput" (ngModelChange)="codeMsg = null" maxlength="20" placeholder="มีโค้ดส่วนลด? กรอกโค้ด เช่น PAWFECT10"
+              aria-label="กรอกโค้ดส่วนลด" aria-describedby="code-msg" style="text-transform:uppercase" />
+            <button class="button-light small" type="submit" [disabled]="checkingCode || !codeInput.trim()">{{ checkingCode ? 'กำลังตรวจ...' : 'ตรวจโค้ด' }}</button>
+          </form>
+          <p id="code-msg" class="note" role="status" [ngClass]="codeMsg.tone" *ngIf="codeMsg">{{ codeMsg.text }}</p>
+        </ng-container>
+        <div class="promo-box" *ngIf="(editable ? draftPromo : appliedPromo) as promo; else noPromo">
           <div>
-            <strong>{{ promo.code }} — {{ promo.title }}</strong>
-            <p>{{ promo.description }}</p>
+            <strong>{{ promo.code }} — {{ promo.promotionName }}</strong>
+            <p>{{ promo.description || discountText(promo) }}</p>
+            <small class="muted">ใช้ได้ถึง {{ promo.endDate | thDate }}</small>
           </div>
-          <strong class="discount">-฿{{ promo.discount | number }}</strong>
+          <strong class="discount">-฿{{ promo.discountAmount | number:'1.0-2' }}</strong>
         </div>
         <ng-template #noPromo>
           <div class="promo-box">
-            <div><strong>ไม่ใช้โปรโมชั่น</strong><p>คำนวณราคาบริการเต็มจำนวนก่อนหักส่วนลดจากแต้มสะสม</p></div>
+            <div><strong>ไม่ใช้โปรโมชั่น</strong><p>{{ editable && !promos.length ? 'ร้านนี้ยังไม่มีโปรโมชั่นที่เปิดใช้งาน' : 'คำนวณราคาบริการเต็มจำนวนก่อนหักส่วนลดจากแต้มสะสม' }}</p></div>
             <strong>฿0</strong>
           </div>
         </ng-template>
       </section>
 
-      <section class="panel" *ngIf="editable || b.pointsUsed">
+      <section class="panel" *ngIf="promoView && (editable || promoView.applied.pointsRedeemed)">
         <header class="section-head">
           <h2><span class="icon-dot" aria-hidden="true">✦</span>ใช้แต้มสะสมลดราคา</h2>
-          <span class="badge neutral">คงเหลือ {{ (editable ? pointsAvailable : store.pointsBalance) | number }} แต้ม</span>
+          <span class="badge neutral">คงเหลือ {{ (editable ? pointsAvailable : promoView.pointsBalance) | number }} แต้ม</span>
         </header>
         <ng-container *ngIf="editable; else pointsLocked">
-          <p class="muted small">แลกแต้มเป็นส่วนลดได้ทันที (<strong>{{ pointsPerBaht }} แต้ม = ฿1</strong> • สูงสุด {{ maxPerBooking | number }} แต้มต่อการจอง • ใช้ได้ทีละ {{ pointsStep }} แต้ม)</p>
-          <form class="points-form" (ngSubmit)="applyPoints()">
-            <input type="number" name="points" [(ngModel)]="pointsInput" min="0" [max]="maxPoints" [step]="pointsStep"
-              placeholder="ระบุจำนวนแต้ม เช่น 500" aria-label="จำนวนแต้มสะสมที่ต้องการใช้ลดราคา" aria-describedby="points-msg" />
-            <button class="button-primary small" type="submit">ใช้แต้ม</button>
-          </form>
-          <div class="chips">
-            <button type="button" *ngFor="let p of quickPoints" [disabled]="p > maxPoints" [class.active]="pointsApplied === p" (click)="quickPointsUse(p)">
-              {{ p | number }} แต้ม (-฿{{ p / pointsPerBaht | number }})
-            </button>
-            <button type="button" [class.active]="!pointsApplied" (click)="quickPointsUse(0)">ไม่ใช้แต้ม</button>
-          </div>
-          <p id="points-msg" class="note" role="status" [ngClass]="pointsMsg.tone" *ngIf="pointsMsg">{{ pointsMsg.text }}</p>
+          <ng-container *ngIf="rule as r; else noRule">
+            <p class="muted small">แลกแต้มเป็นส่วนลด (<strong>1 แต้ม = ฿{{ r.pointValue | number:'1.2-2' }}</strong> • ใช้ได้ครั้งละ {{ r.minRedeemPoints | number }}–{{ r.maxRedeemPoints | number }} แต้มต่อการจอง)</p>
+            <form class="points-form" (ngSubmit)="applyPoints()">
+              <input type="number" name="points" [(ngModel)]="pointsInput" min="0" [max]="maxPoints" step="1"
+                placeholder="ระบุจำนวนแต้ม เช่น 500" aria-label="จำนวนแต้มสะสมที่ต้องการใช้ลดราคา" aria-describedby="points-msg" />
+              <button class="button-light small" type="submit">เลือกแต้ม</button>
+            </form>
+            <div class="chips">
+              <button type="button" *ngFor="let p of quickPoints" [disabled]="p > maxPoints" [class.active]="draftPoints === p" (click)="quickPointsUse(p)">
+                {{ p | number }} แต้ม (-฿{{ p * r.pointValue | number:'1.0-2' }})
+              </button>
+              <button type="button" *ngIf="maxPoints >= r.minRedeemPoints && !quickPoints.includes(maxPoints)" [class.active]="draftPoints === maxPoints" (click)="quickPointsUse(maxPoints)">
+                ใช้สูงสุด {{ maxPoints | number }} แต้ม
+              </button>
+              <button type="button" [class.active]="!draftPoints" (click)="quickPointsUse(0)">ไม่ใช้แต้ม</button>
+            </div>
+            <p id="points-msg" class="note" role="status" [ngClass]="pointsMsg.tone" *ngIf="pointsMsg">{{ pointsMsg.text }}</p>
+          </ng-container>
+          <ng-template #noRule><p class="note warn">ยังไม่มีกติกาแต้มสะสมที่เปิดใช้งาน จึงยังใช้แต้มไม่ได้</p></ng-template>
         </ng-container>
         <ng-template #pointsLocked>
-          <div class="points-box"><div><strong>ใช้แต้มกับการจองนี้แล้ว</strong><small>หักไว้ตอนส่งสลิป</small></div><em>{{ b.pointsUsed | number }} แต้ม</em></div>
+          <div class="points-box"><div><strong>ใช้แต้มกับการจองนี้แล้ว</strong><small>{{ promoView.booking.status === 'CANCELLED' ? 'การจองถูกยกเลิก — คืนแต้มเข้าบัญชีแล้ว' : 'หักไว้กับการจองนี้แล้ว' }}</small></div><em>{{ promoView.applied.pointsRedeemed | number }} แต้ม</em></div>
         </ng-template>
       </section>
 
       <section class="panel" *ngIf="q as q">
         <header class="section-head">
           <h2><span class="icon-dot" aria-hidden="true">฿</span>สรุปยอดชำระเงิน</h2>
+          <span class="badge PENDING" *ngIf="dirty">ยังไม่ได้บันทึก</span>
         </header>
         <table class="price-table">
-          <tr><td>ราคาบริการปกติ</td><td>฿{{ q.base | number }}</td></tr>
-          <tr><td>ส่วนลดโปรโมชั่น ({{ selectedPromo?.code ?? 'ไม่ใช้โปร' }})</td><td class="discount">-฿{{ q.promoDiscount | number }}</td></tr>
-          <tr><td>ส่วนลดจากแต้มสะสม ({{ q.pointsUsed | number }} แต้ม)</td><td class="discount">-฿{{ q.pointsDiscount | number }}</td></tr>
-          <tr class="grand"><td>ยอดสุทธิหลังหักส่วนลด</td><td>฿{{ q.net | number }}</td></tr>
+          <tr><td>ราคาบริการปกติ</td><td>฿{{ q.base | number:'1.0-2' }}</td></tr>
+          <tr><td>ส่วนลดโปรโมชั่น ({{ (editable ? draftPromo?.code : appliedPromo?.code) ?? 'ไม่ใช้โปร' }})</td><td class="discount">-฿{{ q.promoDiscount | number:'1.0-2' }}</td></tr>
+          <tr><td>ส่วนลดจากแต้มสะสม ({{ q.pointsUsed | number }} แต้ม)</td><td class="discount">-฿{{ q.pointsDiscount | number:'1.0-2' }}</td></tr>
+          <tr class="grand"><td>ยอดสุทธิหลังหักส่วนลด</td><td>฿{{ q.net | number:'1.0-2' }}</td></tr>
         </table>
-        <p class="note warn" *ngIf="quoteDiffers">
-          ยอดที่ต้องโอนจริงคำนวณจากระบบ: ยอดสุทธิ <strong>฿{{ b.server?.net | number }}</strong>
-          (มัดจำ ฿{{ b.server?.deposit | number }}) — ส่วนลดจากโปรโมชั่นหรือแต้มที่เลือกในหน้านี้จะมีผลเมื่อระบบโปรโมชั่นและแต้มสะสมเชื่อมต่อแล้ว
-        </p>
+        <ng-container *ngIf="editable">
+          <p class="note warn" *ngIf="dirty">ยอดนี้คำนวณจากตัวเลือกที่ยังไม่ได้บันทึก — กด <strong>“ใช้ส่วนลดนี้”</strong> ให้ระบบคำนวณยอดที่ต้องโอนใหม่ (ยอดปัจจุบันในระบบ ฿{{ store.net(b) | number:'1.0-2' }})</p>
+          <div class="form-actions" style="margin:4px 0 16px" *ngIf="dirty">
+            <button class="button-light small" type="button" (click)="resetDraft()" [disabled]="applying">ยกเลิกการเปลี่ยน</button>
+            <button class="button-primary small" type="button" (click)="applyDiscount()" [disabled]="applying">{{ applying ? 'กำลังบันทึก...' : 'ใช้ส่วนลดนี้' }}</button>
+          </div>
+          <p class="note" role="status" [ngClass]="applyMsg.tone" *ngIf="applyMsg">{{ applyMsg.text }}</p>
+        </ng-container>
 
         <div class="pay-options" role="radiogroup" aria-label="เลือกประเภทการชำระ" *ngIf="store.isPayable(b)">
           <label class="stage" [class.active]="payType === 'BALANCE'" *ngIf="allowedTypes.includes('BALANCE')">
@@ -122,7 +148,7 @@
         </div>
       </section>
 
-      <section class="panel">
+      <section class="panel" *ngIf="promoView">
         <header class="section-head">
           <h2><span class="icon-dot sand" aria-hidden="true">★</span>แต้มที่คาดว่าจะได้รับ</h2>
           <span class="badge neutral">ยังไม่สะสมเข้าบัญชี</span>
@@ -130,7 +156,8 @@
         <div class="points-box">
           <div>
             <strong>แต้มที่คาดว่าจะได้รับ</strong>
-            <small>คำนวณจากยอดสุทธิ ฿{{ q?.net | number }} (ทุก ฿10 = 1 แต้ม)</small>
+            <small *ngIf="rule as r; else noEarnRule">คำนวณจากยอดสุทธิ ฿{{ q?.net | number:'1.0-2' }} (ทุก ฿{{ r.spendingAmount | number }} = {{ r.pointsEarned | number }} แต้ม)</small>
+            <ng-template #noEarnRule><small>ยังไม่มีกติกาแต้มสะสมที่เปิดใช้งาน</small></ng-template>
           </div>
           <em>+{{ q?.earnPoints | number }} แต้ม</em>
         </div>

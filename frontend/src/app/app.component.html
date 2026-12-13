@@ -5,7 +5,7 @@
     <button class="pill primary" type="button" (click)="restoreSession()">ลองอีกครั้ง</button>
   </ng-container>
 </section>
-@let shopPortal = role === 'shop' && (view === 'dashboard' || view === 'help' || view === 'account' || view === 'shopDetails' || view === 'verify' || view === 'shopPayments' || view === 'shopPayouts') ? view : null;
+@let shopPortal = role === 'shop' && (view === 'dashboard' || view === 'help' || view === 'account' || view === 'shopDetails' || view === 'verify' || view === 'shopPayments' || view === 'shopPayouts' || view === 'shopPromotions') ? view : null;
 <div *ngIf="sessionStatus === 'ready' || publicView" class="app" [class.workspace]="workspaceView && !shopPortal"
   [class.shop-portal]="shopPortal"
   [class.customer-account-layout]="view === 'account' && role === 'customer'">
@@ -31,28 +31,18 @@
       <button class="shop-sidebar-logout outline-pill" type="button" (click)="logout()">ออกจากระบบ</button>
     </app-shop-sidebar>
   }
-  @if (role === 'shop' && (view === 'shopPayments' || view === 'shopPayouts')) {
+    @if (role === 'shop' && (view === 'shopPayments' || view === 'shopPayouts')) {
     <main class="content-page page-width shop-finance-page">
       @if (view === 'shopPayments') {
-        <section class="panel">
-          <h1>ติดตามการชำระเงินของร้าน</h1>
-          <p *ngIf="!accountHistory.length">ยังไม่มีรายการจอง</p>
-          <article class="list-item" *ngFor="let row of accountHistory">
-            <span><strong>{{ row.id }} · {{ row.customer }}</strong><small>{{ row.date | date:'dd/MM/yyyy HH:mm' }} · {{ row.amount | currency:'THB' }}</small></span>
-            <span *ngIf="!row.payments.length">ยังไม่มีรายการชำระ</span>
-            <span *ngFor="let item of row.payments">{{ item.amount | currency:'THB' }} · {{ item.status }}</span>
-          </article>
-        </section>
+        <app-shop-payment-tracking />
       } @else {
-        <section class="panel">
-          <h1>ประวัติจ่ายเงินให้ร้าน</h1>
-          <p *ngIf="!shopTransfers.length">ยังไม่มีรายการจ่ายเงิน</p>
-          <article class="list-item" *ngFor="let transfer of shopTransfers">
-            <span><strong>{{ transfer.id }}</strong><small>{{ transfer.createdAt | date:'dd/MM/yyyy HH:mm' }} · {{ transfer.status }}</small></span>
-            <strong>{{ transfer.netAmount | currency:'THB' }}</strong>
-          </article>
-        </section>
+        <app-shop-payouts />
       }
+    </main>
+  }
+  @if (role === 'shop' && view === 'shopPromotions') {
+    <main class="content-page page-width shop-finance-page">
+      <app-shop-promotions />
     </main>
   }
   <header class="portal-header" *ngIf="role === 'admin' && (view === 'help' || view === 'account' || view === 'verify')">

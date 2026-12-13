@@ -12,10 +12,13 @@ import { ShopPaymentTrackingComponent } from '../shop/payment-tracking/shop-paym
 import { ShopPayoutsComponent } from '../shop/payouts/shop-payouts.component';
 import { ShopPaymentService } from '../shop/shared/shop-payment.service';
 import type { AdminFinanceView } from '../../page-paths';
+import { PromotionReviewComponent } from '../admin/promotion-review/promotion-review.component';
+import { LoyaltyRulesComponent } from '../admin/loyalty-rules/loyalty-rules.component';
 
 export type ConsoleRole = 'admin' | 'shop';
 export type AdminView = 'overview' | 'review' | 'prepare' | 'record' | 'history'
-  | 'policy' | 'policy-schedule' | 'policy-history' | 'shop-payments' | 'shop-payouts';
+  | 'policy' | 'policy-schedule' | 'policy-history' | 'shop-payments' | 'shop-payouts'
+  | 'promotions' | 'loyalty-rules';
 
 /** group = หัวข้อกลุ่มเมนู (ใช้ในเมนูร้านค้า) */
 /** views = หน้าย่อยที่อยู่ใต้เมนูนี้ (แสดงเป็นแท็บ) */
@@ -25,7 +28,8 @@ interface NavItem { view: AdminView; label: string; icon: string; group?: string
 const PAYOUT_TABS: { view: AdminView; label: string; icon: string }[] = [
   { view: 'prepare', label: 'เตรียมรายการจ่ายเงิน', icon: '☑' },
   { view: 'record', label: 'บันทึกการจ่ายเงิน', icon: '🧾' },
-  { view: 'history', label: 'ประวัติการจ่ายเงิน', icon: '↺' }
+  { view: 'history', label: 'ประวัติการจ่ายเงิน', icon: '↺' },
+  
 ];
 
 /** แท็บของเมนู "นโยบายการเงิน" (Owner) */
@@ -38,7 +42,9 @@ const NAV: Record<ConsoleRole, NavItem[]> = {
     { view: 'overview', label: 'ภาพรวมระบบ', icon: '▦' },
     { view: 'review', label: 'ตรวจสอบการชำระเงิน', icon: '☑' },
     PAYOUT_NAV,
-    { view: 'policy', label: 'นโยบายการเงิน', icon: '%', views: ['policy', 'policy-schedule', 'policy-history'] }
+    { view: 'policy', label: 'นโยบายการเงิน', icon: '%', views: ['policy', 'policy-schedule', 'policy-history'] },
+    { view: 'promotions', label: 'ตรวจสอบโปรโมชั่น', icon: '☑' },
+    { view: 'loyalty-rules', label: 'กติกาแต้มสะสม', icon: '★' }
   ],
   shop: [
     { view: 'shop-payments', label: 'ติดตามการชำระเงิน', icon: '🧾', group: 'การเงินและการชำระเงิน' },
@@ -56,7 +62,8 @@ const ROLE_TEXT: Record<ConsoleRole, { th: string; side: string; title: string }
   selector: 'app-admin-console',
   standalone: true,
   imports: [CommonModule, RouterLink, PaymentReviewComponent, PayoutPrepareComponent,
-    PayoutRecordComponent, PayoutHistoryComponent, OwnerPolicyComponent, ShopPaymentTrackingComponent, ShopPayoutsComponent],
+    PayoutRecordComponent, PayoutHistoryComponent, OwnerPolicyComponent, ShopPaymentTrackingComponent, ShopPayoutsComponent,
+    PromotionReviewComponent, LoyaltyRulesComponent],
   templateUrl: './admin-console.component.html',
   styleUrls: ['../finance-shared/admin.css']
 })
@@ -137,7 +144,8 @@ export class AdminConsoleComponent implements OnChanges {
     if (!this.nav.some(n => n.view === view || n.views?.includes(view))) return;
     if (this.embedded) {
       if (view === 'review' || view === 'prepare' || view === 'record' || view === 'history'
-        || view === 'policy' || view === 'policy-schedule' || view === 'policy-history') {
+        || view === 'policy' || view === 'policy-schedule' || view === 'policy-history' 
+        || view === 'promotions' || view === 'loyalty-rules') {
         this.financeNavigate.emit({ view, payoutId });
       }
       return;
