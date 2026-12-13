@@ -15,7 +15,6 @@ import com.example.project.servicestatus.ServiceStatus;
 import com.example.project.review.ReviewViews.BookingEvaluationState;
 import com.example.project.review.ReviewViews.EvaluationView;
 import com.example.project.review.ReviewViews.PetProfileView;
-import com.example.project.review.ReviewViews.PetSummary;
 import com.example.project.servicestatus.ServiceStatusService;
 // PLACEHOLDER: เปลี่ยนเป็นคลาสจริงของทีม user / pet / shop เมื่อรวมโค้ด
 import com.example.project.placeholder.DemoShopRepository;
@@ -119,15 +118,6 @@ public class PetEvaluationService {
                 average(list, PetEvaluation::getHealthScore),
                 average(list, e -> e.getBehaviorScore() + e.getFriendlinessScore() + e.getHealthScore(), 3),
                 list.stream().map(this::toView).toList());
-    }
-
-    /** สัตว์เลี้ยงทั้งหมดของเจ้าของ (ใช้ในหน้ารายการ "สัตว์เลี้ยงของฉัน") */
-    public List<PetSummary> petsOf(String ownerId) {
-        return pets.findByOwnerId(ownerId).stream().map(p -> {
-            List<PetEvaluation> list = visibleOf(p.getId());
-            return new PetSummary(p.getId(), p.getName(), p.getSpecies(), list.size(),
-                    average(list, e -> e.getBehaviorScore() + e.getFriendlinessScore() + e.getHealthScore(), 3));
-        }).toList();
     }
 
     /** ผลประเมินที่แสดงในโปรไฟล์ (ไม่รวมที่ผู้ดูแลระบบซ่อน/ลบ) */

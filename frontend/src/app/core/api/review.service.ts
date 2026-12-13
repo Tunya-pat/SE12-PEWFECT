@@ -3,7 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import {
   AdminReport, ReportCounts, ReportStatus, ReportTarget,
-  BookingEvaluationState, BookingReviewState, EvaluationScores, PetEvaluation, PetDiaryGroup, PetProfileView, PetSummary,
+  BookingEvaluationState, BookingReviewState, EvaluationScores, PetEvaluation, PetDiaryGroup, PetProfileView,
   Review, ReviewPosted, ReviewReply, ShopRating
 } from '../../models/review.model';
 
@@ -70,10 +70,6 @@ export class ReviewService {
   /** ประวัติไดอารี่ของน้อง จัดกลุ่มตามการจอง (พนักงานส่ง shopId เพื่อเห็นเฉพาะร้านตัวเอง) */
   petDiary(petId: string, shopId?: string | null): Observable<PetDiaryGroup[]> {
     return this.http.get<PetDiaryGroup[]>(`/api/pets/${petId}/diary`, { params: shopId ? { shopId } : {} });
-  }
-
-  pets(ownerId: string): Observable<PetSummary[]> {
-    return this.http.get<PetSummary[]>('/api/pets', { params: { ownerId } });
   }
 
   /** รายงานรีวิว (พนักงานร้าน) หรือผลประเมิน (เจ้าของสัตว์เลี้ยง) ให้ผู้ดูแลระบบตรวจสอบ */

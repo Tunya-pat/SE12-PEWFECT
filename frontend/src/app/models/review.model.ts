@@ -111,15 +111,6 @@ export interface PetProfileView {
   evaluations: PetEvaluation[];
 }
 
-/** GET /api/pets?ownerId= */
-export interface PetSummary {
-  petId: string;
-  name: string;
-  species: string | null;
-  evaluationCount: number;
-  averageOverall: number | null;
-}
-
 /** หัวข้อการประเมินสัตว์เลี้ยง (ลำดับเดียวกับที่แสดงในฟอร์มและหน้าโปรไฟล์) */
 export const EVALUATION_CRITERIA: readonly { key: keyof EvaluationScores; label: string; hint: string }[] = [
   { key: 'behaviorScore', label: 'พฤติกรรม / การเชื่อฟัง', hint: 'นิ่ง ให้ความร่วมมือระหว่างอาบน้ำ ตัดขน หรือพักค้างคืน' },

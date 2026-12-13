@@ -11,7 +11,6 @@ import { shopAccountLink, shopHelpLink, shopServiceMenu, ShopNavigationDestinati
   templateUrl: './site-footer.component.html',
   styles: [`
     .footer-grid address { font-style: normal; }
-    .footer-grid .unavailable { display: block; padding: 2px 0; font-size: 11px; opacity: .6; }
     .footer-grid a { max-width: 100%; overflow-wrap: anywhere; }
     .footer-grid nav button {
       display: block;

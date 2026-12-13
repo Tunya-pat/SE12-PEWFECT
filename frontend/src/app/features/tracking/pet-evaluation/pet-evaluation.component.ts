@@ -43,7 +43,7 @@ export class PetEvaluationComponent implements OnChanges {
   get profileLink(): string[] | null {
     const petId = this.state?.petId;
     if (!petId) return null;
-    return this.isStaff ? ['/shop/pets', petId] : ['/pets', petId];
+    return this.isStaff ? ['/shop/pets', petId] : ['/my-pets', petId];
   }
 
   ngOnChanges(changes: SimpleChanges): void {

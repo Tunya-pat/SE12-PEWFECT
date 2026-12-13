@@ -24,9 +24,7 @@
           }
         } @else {
           @for (item of customerServiceMenu; track item.label) {
-            @if (item.kind === 'unavailable') {
-              <span class="unavailable" aria-disabled="true">{{ item.label }}</span>
-            } @else if (item.kind === 'route') {
+            @if (item.kind === 'route') {
               <a [routerLink]="item.path">{{ item.label }}</a>
             } @else {
               <a [href]="item.path">{{ item.label }}</a>

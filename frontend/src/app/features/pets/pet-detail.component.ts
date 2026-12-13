@@ -1,11 +1,12 @@
 import { Component, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { NOTE_TYPE_LABEL, NoteType, PetApiService, PetDetail, VACCINE_STATUS_UI, errorText } from '../../core/api/pet.service';
+import { PetInsightsComponent } from './pet-insights.component';
 
 @Component({
   selector: 'app-pet-detail',
   standalone: true,
-  imports: [RouterLink],
+  imports: [RouterLink, PetInsightsComponent],
   template: `
     <section class="wrap">
       @if (notFound()) {
@@ -17,6 +18,8 @@ import { NOTE_TYPE_LABEL, NoteType, PetApiService, PetDetail, VACCINE_STATUS_UI,
         <p class="muted">{{ d.pet.species }}@if (d.pet.breed) { · {{ d.pet.breed }} }@if (d.pet.sex) { · {{ d.pet.sex }} }</p>
         @if (d.ageYears !== null) { <p>อายุ {{ d.ageYears }} ปี {{ d.ageMonths }} เดือน</p> }
         @if (d.pet.weightKg) { <p>น้ำหนัก {{ d.pet.weightKg }} กก.</p> }
+
+        <app-pet-insights [petId]="id" />
 
         <h3>สมุดวัคซีน</h3>
         @if (d.vaccinations.length === 0) { <p class="muted">ยังไม่มีประวัติวัคซีน</p> }

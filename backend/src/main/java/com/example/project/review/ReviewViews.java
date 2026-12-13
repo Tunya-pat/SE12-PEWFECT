@@ -35,8 +35,6 @@ public final class ReviewViews {
                                  int evaluationCount, Double averageBehavior, Double averageFriendliness,
                                  Double averageHealth, Double averageOverall, List<EvaluationView> evaluations) {}
 
-    public record PetSummary(String petId, String name, String species, int evaluationCount, Double averageOverall) {}
-
     /** รายการรายงาน 1 รายการในหน้าผู้ดูแลระบบ (รวมเนื้อหาที่ถูกรายงานไว้ให้อ่านประกอบการตัดสิน) */
     public record AdminReportView(String id, ReportTarget targetType, String targetId, String bookingId,
                                   String shopId, String shopName, String petName,
