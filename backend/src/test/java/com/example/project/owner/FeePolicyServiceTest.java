@@ -8,7 +8,8 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import org.junit.jupiter.api.Test;
-import com.example.project.domain.policy.PlatformFeePolicy;
+
+import com.example.project.policy.PlatformFeePolicy;
 
 class FeePolicyServiceTest {
     private static PlatformFeePolicy policy(String id, String rate, LocalDate effective, String createdAt) throws Exception {

@@ -7,7 +7,7 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import org.junit.jupiter.api.Test;
 import com.example.project.common.ApiException;
-import com.example.project.domain.policy.PayoutFrequency;
+import com.example.project.policy.PayoutFrequency;
 
 class PayoutScheduleServiceTest {
     private static final LocalTime T14 = LocalTime.of(14, 0);

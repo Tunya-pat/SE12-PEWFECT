@@ -11,9 +11,9 @@ import java.util.Optional;
 import org.springframework.stereotype.Service;
 import com.example.project.owner.FeePolicyDtos.CreateFeePolicyRequest;
 import com.example.project.owner.FeePolicyDtos.FeePolicyResponse;
+import com.example.project.policy.PlatformFeePolicy;
+import com.example.project.policy.PlatformFeePolicyRepository;
 import com.example.project.common.ApiException;
-import com.example.project.domain.policy.PlatformFeePolicy;
-import com.example.project.domain.policy.PlatformFeePolicyRepository;
 
 @Service
 public class FeePolicyService {

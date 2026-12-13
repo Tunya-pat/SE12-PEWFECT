@@ -20,22 +20,22 @@ import com.example.project.common.ApiException;
 import com.example.project.external.booking.BookingGateway;
 import com.example.project.external.booking.BookingInfo;
 import com.example.project.external.auth.CurrentUser;
-import com.example.project.domain.payment.Payment;
-import com.example.project.domain.payment.PaymentEvents;
-import com.example.project.domain.payment.PaymentProof;
-import com.example.project.domain.payment.PaymentRepository;
-import com.example.project.domain.payment.PaymentRules;
-import com.example.project.domain.payment.PaymentStatus;
-import com.example.project.domain.payment.PaymentType;
 import com.example.project.external.pricing.PricingService;
 import com.example.project.external.auth.Role;
 import com.example.project.external.shop.ShopGateway;
 import com.example.project.external.shop.ShopInfo;
-import com.example.project.domain.payment.SlipChecker;
-import com.example.project.domain.payment.SlipReferenceRegistry;
-import com.example.project.domain.payment.SlipStorage;
-import com.example.project.domain.payment.VerificationOutcome;
-import com.example.project.domain.payment.VerificationStatus;
+import com.example.project.payment.Payment;
+import com.example.project.payment.PaymentEvents;
+import com.example.project.payment.PaymentProof;
+import com.example.project.payment.PaymentRepository;
+import com.example.project.payment.PaymentRules;
+import com.example.project.payment.PaymentStatus;
+import com.example.project.payment.PaymentType;
+import com.example.project.payment.SlipChecker;
+import com.example.project.payment.SlipReferenceRegistry;
+import com.example.project.payment.SlipStorage;
+import com.example.project.payment.VerificationOutcome;
+import com.example.project.payment.VerificationStatus;
 
 @Service
 public class PaymentService {

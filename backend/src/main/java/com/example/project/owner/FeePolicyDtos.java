@@ -3,12 +3,14 @@ package com.example.project.owner;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
+
+import com.example.project.policy.PlatformFeePolicy;
+
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
-import com.example.project.domain.policy.PlatformFeePolicy;
 
 public final class FeePolicyDtos {
     private FeePolicyDtos() {}

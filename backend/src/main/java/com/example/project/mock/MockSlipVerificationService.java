@@ -10,9 +10,10 @@ import java.util.Locale;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
-import com.example.project.domain.payment.verification.SlipReadRequest;
-import com.example.project.domain.payment.verification.SlipReadResult;
-import com.example.project.domain.payment.verification.SlipVerificationService;
+
+import com.example.project.payment.verification.SlipReadRequest;
+import com.example.project.payment.verification.SlipReadResult;
+import com.example.project.payment.verification.SlipVerificationService;
 
 /**
  * ⚠️ MOCK — จำลองบริการตรวจสลิป

@@ -6,11 +6,12 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import org.junit.jupiter.api.Test;
-import com.example.project.domain.payment.Payment;
-import com.example.project.domain.payment.PaymentProof;
-import com.example.project.domain.payment.PaymentType;
-import com.example.project.domain.payment.VerificationOutcome;
-import com.example.project.domain.payment.VerificationStatus;
+
+import com.example.project.payment.Payment;
+import com.example.project.payment.PaymentProof;
+import com.example.project.payment.PaymentType;
+import com.example.project.payment.VerificationOutcome;
+import com.example.project.payment.VerificationStatus;
 
 class ShopPaymentViewTest {
     private static final Instant T0 = Instant.parse("2026-12-07T03:00:00Z");

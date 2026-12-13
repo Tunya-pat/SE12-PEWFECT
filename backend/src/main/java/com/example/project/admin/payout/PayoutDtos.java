@@ -8,12 +8,9 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
-import com.example.project.domain.payment.PaymentType;
-import com.example.project.domain.payout.PayoutItem;
-import com.example.project.domain.payout.PayoutItemStatus;
-import com.example.project.domain.payout.PayoutStatus;
+
 import com.example.project.external.shop.ShopInfo;
-import com.example.project.domain.payout.ShopPayout;
+import com.example.project.payment.PaymentType;
 
 public final class PayoutDtos {
     private PayoutDtos() {}

@@ -15,18 +15,18 @@ import com.example.project.admin.review.AdminPaymentDtos.*;
 import com.example.project.common.ApiException;
 import com.example.project.external.booking.BookingGateway;
 import com.example.project.external.booking.BookingInfo;
-import com.example.project.domain.payment.ConfirmationSource;
 import com.example.project.external.auth.CurrentUser;
-import com.example.project.domain.payment.Payment;
-import com.example.project.domain.payment.PaymentEvents;
-import com.example.project.domain.payment.PaymentProof;
-import com.example.project.domain.payment.PaymentRepository;
-import com.example.project.domain.payment.PaymentStatus;
-import com.example.project.domain.payment.PaymentType;
 import com.example.project.external.pricing.PricingService;
+import com.example.project.payment.ConfirmationSource;
+import com.example.project.payment.Payment;
+import com.example.project.payment.PaymentEvents;
+import com.example.project.payment.PaymentProof;
+import com.example.project.payment.PaymentRepository;
+import com.example.project.payment.PaymentStatus;
+import com.example.project.payment.PaymentType;
+import com.example.project.payment.SlipReferenceRegistry;
+import com.example.project.payment.VerificationStatus;
 import com.example.project.external.auth.Role;
-import com.example.project.domain.payment.SlipReferenceRegistry;
-import com.example.project.domain.payment.VerificationStatus;
 
 /** งานของผู้ดูแลระบบ: ดูรายการชำระทั้งหมด และตัดสินสลิปที่ตรวจอัตโนมัติไม่ได้ */
 @Service

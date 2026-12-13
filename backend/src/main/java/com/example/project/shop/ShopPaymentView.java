@@ -6,10 +6,11 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
-import com.example.project.domain.payment.Payment;
-import com.example.project.domain.payment.PaymentRules;
-import com.example.project.domain.payment.PaymentStatus;
-import com.example.project.domain.payment.PaymentType;
+
+import com.example.project.payment.Payment;
+import com.example.project.payment.PaymentRules;
+import com.example.project.payment.PaymentStatus;
+import com.example.project.payment.PaymentType;
 
 /**
  * สรุปการชำระของการจอง 1 รายการ ในมุมของร้านค้า (ไม่มี I/O — ทดสอบได้ตรง ๆ)

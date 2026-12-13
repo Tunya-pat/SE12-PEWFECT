@@ -13,12 +13,12 @@ import com.example.project.common.ApiException;
 import com.example.project.external.booking.BookingGateway;
 import com.example.project.external.booking.BookingInfo;
 import com.example.project.external.auth.CurrentUser;
-import com.example.project.domain.payment.Payment;
-import com.example.project.domain.payment.PaymentRepository;
 import com.example.project.external.pricing.PricingService;
 import com.example.project.external.auth.Role;
 import com.example.project.external.shop.ShopGateway;
 import com.example.project.external.shop.ShopInfo;
+import com.example.project.payment.Payment;
+import com.example.project.payment.PaymentRepository;
 
 /**
  * หน้าติดตามการชำระเงินของร้านค้า (อ่านอย่างเดียว)

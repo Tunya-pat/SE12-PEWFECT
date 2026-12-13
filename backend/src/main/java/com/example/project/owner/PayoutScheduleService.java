@@ -13,10 +13,10 @@ import java.util.Objects;
 import org.springframework.stereotype.Service;
 import com.example.project.owner.PayoutScheduleDtos.ChangeScheduleRequest;
 import com.example.project.owner.PayoutScheduleDtos.PayoutScheduleResponse;
+import com.example.project.policy.PayoutFrequency;
+import com.example.project.policy.PayoutSchedule;
+import com.example.project.policy.PayoutScheduleRepository;
 import com.example.project.common.ApiException;
-import com.example.project.domain.policy.PayoutFrequency;
-import com.example.project.domain.policy.PayoutSchedule;
-import com.example.project.domain.policy.PayoutScheduleRepository;
 
 @Service
 public class PayoutScheduleService {

@@ -4,8 +4,8 @@ import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 import com.example.project.admin.review.AdminPaymentDtos.*;
 import com.example.project.external.auth.CurrentUserProvider;
-import com.example.project.domain.payment.PaymentStatus;
-import com.example.project.domain.payment.PaymentType;
+import com.example.project.payment.PaymentStatus;
+import com.example.project.payment.PaymentType;
 
 @RestController
 @RequestMapping("/api/admin/payments")

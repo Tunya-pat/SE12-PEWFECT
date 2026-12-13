@@ -6,13 +6,13 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import com.example.project.external.booking.BookingInfo;
-import com.example.project.domain.payment.ConfirmationSource;
-import com.example.project.domain.payment.Payment;
-import com.example.project.domain.payment.PaymentProof;
-import com.example.project.domain.payment.PaymentStatus;
-import com.example.project.domain.payment.PaymentType;
-import com.example.project.domain.payment.ReviewStatus;
-import com.example.project.domain.payment.VerificationStatus;
+import com.example.project.payment.ConfirmationSource;
+import com.example.project.payment.Payment;
+import com.example.project.payment.PaymentProof;
+import com.example.project.payment.PaymentStatus;
+import com.example.project.payment.PaymentType;
+import com.example.project.payment.ReviewStatus;
+import com.example.project.payment.VerificationStatus;
 
 /**
  * ข้อมูลที่ผู้แทนร้านค้าเห็น — อ่านอย่างเดียว

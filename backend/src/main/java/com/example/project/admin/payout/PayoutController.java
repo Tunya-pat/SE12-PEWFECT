@@ -14,7 +14,6 @@ import org.springframework.web.multipart.MultipartFile;
 import com.example.project.admin.review.AdminPaymentDtos.PageResponse;
 import com.example.project.admin.payout.PayoutDtos.*;
 import com.example.project.external.auth.CurrentUserProvider;
-import com.example.project.domain.payout.PayoutStatus;
 
 @RestController
 @RequestMapping("/api/payouts")

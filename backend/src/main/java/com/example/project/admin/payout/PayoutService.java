@@ -36,19 +36,13 @@ import com.example.project.admin.payout.PayoutDtos.*;
 import com.example.project.common.ApiException;
 import com.example.project.external.auth.CurrentUser;
 import com.example.project.owner.FeePolicyService;
-import com.example.project.domain.payment.Payment;
-import com.example.project.domain.payment.PaymentStatus;
-import com.example.project.domain.payout.PayoutCalculator;
-import com.example.project.domain.payout.PayoutItem;
 import com.example.project.owner.PayoutScheduleService;
-import com.example.project.domain.payout.PayoutStatus;
-import com.example.project.domain.policy.PlatformFeePolicy;
+import com.example.project.payment.Payment;
+import com.example.project.payment.PaymentStatus;
+import com.example.project.policy.PlatformFeePolicy;
 import com.example.project.external.auth.Role;
 import com.example.project.external.shop.ShopGateway;
 import com.example.project.external.shop.ShopInfo;
-import com.example.project.domain.payout.ShopPayout;
-import com.example.project.domain.payout.ShopPayoutRepository;
-import com.example.project.domain.payout.TransferProofStorage;
 
 /**
  * รอบจ่ายเงินให้ร้าน (S5): เตรียมยอด → บันทึกการโอน / แจ้งโอนไม่สำเร็จ → ประวัติ

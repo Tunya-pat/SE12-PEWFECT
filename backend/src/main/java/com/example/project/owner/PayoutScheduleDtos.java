@@ -3,11 +3,12 @@ package com.example.project.owner;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+
+import com.example.project.policy.PayoutFrequency;
+import com.example.project.policy.PayoutSchedule;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
-import com.example.project.domain.policy.PayoutFrequency;
-import com.example.project.domain.policy.PayoutSchedule;
 
 public final class PayoutScheduleDtos {
     private PayoutScheduleDtos() {}

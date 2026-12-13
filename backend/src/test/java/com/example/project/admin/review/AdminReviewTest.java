@@ -7,14 +7,14 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import org.junit.jupiter.api.Test;
 import com.example.project.common.ApiException;
-import com.example.project.domain.payment.ConfirmationSource;
-import com.example.project.domain.payment.Payment;
-import com.example.project.domain.payment.PaymentProof;
-import com.example.project.domain.payment.PaymentStatus;
-import com.example.project.domain.payment.PaymentType;
-import com.example.project.domain.payment.ReviewStatus;
-import com.example.project.domain.payment.VerificationOutcome;
-import com.example.project.domain.payment.VerificationStatus;
+import com.example.project.payment.ConfirmationSource;
+import com.example.project.payment.Payment;
+import com.example.project.payment.PaymentProof;
+import com.example.project.payment.PaymentStatus;
+import com.example.project.payment.PaymentType;
+import com.example.project.payment.ReviewStatus;
+import com.example.project.payment.VerificationOutcome;
+import com.example.project.payment.VerificationStatus;
 
 class AdminReviewTest {
     private static final Instant NOW = Instant.parse("2026-12-07T03:00:00Z");
