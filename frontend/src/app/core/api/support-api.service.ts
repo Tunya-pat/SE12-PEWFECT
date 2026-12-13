@@ -1,5 +1,6 @@
 import { HttpClient } from '@angular/common/http';
-import { inject, Injectable } from '@angular/core';
+import { inject, Injectable, NgZone } from '@angular/core';
+import { auditTime, merge, Observable, timer } from 'rxjs';
 
 export type TicketStatus = 'OPEN' | 'IN_PROGRESS' | 'RESOLVED';
 export type TicketPriority = 'NORMAL' | 'HIGH';
@@ -51,9 +52,21 @@ export interface Faq extends FaqInput {
 @Injectable({ providedIn: 'root' })
 export class SupportApi {
   private readonly http = inject(HttpClient);
+  private readonly zone = inject(NgZone);
 
   faqs(admin = false) { return this.http.get<Faq[]>(`${this.area(admin)}/faqs`); }
   tickets(admin = false) { return this.http.get<Ticket[]>(`${this.area(admin)}/tickets`); }
+  ticketChanges(admin = false): Observable<unknown> {
+    const events = new Observable<void>(observer => {
+      const source = new EventSource(`${this.area(admin)}/tickets/events`);
+      const refresh = () => this.zone.run(() => observer.next());
+      source.addEventListener('ready', refresh);
+      source.addEventListener('changed', refresh);
+      return () => source.close();
+    });
+    // Periodic reconciliation also covers a missed event during reconnect.
+    return merge(events, timer(15000, 15000)).pipe(auditTime(100));
+  }
   create(input: TicketInput) { return this.http.post<Ticket>('/api/help/tickets', input); }
   messages(id: string, admin = false) { return this.http.get<Message[]>(`${this.ticketUrl(id, admin)}/messages`); }
   send(id: string, text: string, admin = false, internal = false) {

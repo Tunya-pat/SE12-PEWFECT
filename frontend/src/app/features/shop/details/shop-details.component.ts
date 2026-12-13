@@ -1,14 +1,9 @@
-import { Component, input, OnInit, output, signal } from '@angular/core';
+import { Component, inject, OnInit, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
-interface ShopDetails {
-  name: string;
-  description: string;
-  address: string;
-  mapLink: string;
-  services: string[];
-  photo: { name: string; url: string } | null;
-}
+import { PortalApi, ShopDetails } from '../../../core/api/portal-api.service';
+import { apiError } from '../../../core/api/api-http';
+import { finalize } from 'rxjs';
 
 @Component({
   selector: 'app-shop-details',
@@ -17,7 +12,8 @@ interface ShopDetails {
   styleUrl: './shop-details.component.css'
 })
 export class ShopDetailsComponent implements OnInit {
-  readonly accountId = input.required<string>();
+  private readonly api = inject(PortalApi);
+  readonly saving = signal(false);
   readonly verify = output<void>();
   readonly serviceOptions = ['อาบน้ำสัตว์เลี้ยง', 'ตัดขน / แต่งทรง', 'สปาและบำรุงขน',
     'ตัดเล็บและเช็ดหู', 'รับฝากเลี้ยงรายวัน', 'รับฝากเลี้ยงค้างคืน'];
@@ -33,19 +29,18 @@ export class ShopDetailsComponent implements OnInit {
   services: string[] = [];
 
   ngOnInit(): void {
-    try {
-      const saved = localStorage.getItem(this.storageKey);
-      if (!saved) return;
-      const details: ShopDetails = JSON.parse(saved);
-      this.name = details.name;
-      this.description = details.description;
-      this.address = details.address;
-      this.mapLink = details.mapLink;
-      this.services = details.services;
-      this.photo.set(details.photo);
-    } catch {
-      this.status.set({ text: 'เปิดข้อมูลร้านค้าที่บันทึกไว้ในเบราว์เซอร์ไม่สำเร็จ', error: true });
-    }
+    this.api.shop().subscribe({
+      next: details => {
+        if (!details) return;
+        this.name = details.name;
+        this.description = details.description;
+        this.address = details.address;
+        this.mapLink = details.mapLink;
+        this.services = details.services;
+        this.photo.set(details.photo);
+      },
+      error: error => this.status.set({ text: apiError(error, 'โหลดข้อมูลร้านค้าไม่สำเร็จ'), error: true })
+    });
   }
 
   get mapUrl(): string | null {
@@ -106,13 +101,11 @@ export class ShopDetailsComponent implements OnInit {
       name: this.name.trim(), description: this.description.trim(), address: this.address.trim(),
       mapLink, services: this.services, photo: this.photo()
     };
-    try {
-      localStorage.setItem(this.storageKey, JSON.stringify(details));
-      this.status.set({ text: 'บันทึกข้อมูลร้านค้าในเบราว์เซอร์นี้แล้ว', error: false });
-    } catch {
-      this.status.set({ text: 'บันทึกไม่สำเร็จ เบราว์เซอร์อาจปิดการจัดเก็บข้อมูลหรือพื้นที่จัดเก็บเต็ม', error: true });
-    }
+    if (this.saving()) return;
+    this.saving.set(true);
+    this.api.saveShop(details).pipe(finalize(() => this.saving.set(false))).subscribe({
+      next: () => this.status.set({ text: 'บันทึกข้อมูลร้านค้าแล้ว', error: false }),
+      error: error => this.status.set({ text: apiError(error, 'บันทึกข้อมูลร้านค้าไม่สำเร็จ'), error: true })
+    });
   }
-
-  private get storageKey(): string { return `pawfect.shop.details.${this.accountId()}`; }
 }

@@ -5,7 +5,8 @@ import { Component, DestroyRef, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { adminGroups, adminHeadings, adminIcons, adminSubtitles } from './features/admin-pages/admin-navigation';
-import { customerHistory, shopHistory, verificationDocumentPreviews } from './features/account/account-preview';
+import { Announcement, BookingRow, Closure, Pet, PortalApi, Review, ShopTransfer, Verification } from './core/api/portal-api.service';
+import { AdminSupportComponent } from './features/admin-pages/admin-support.component';
 import { AdminPagesComponent } from './features/admin-pages/admin-pages.component';
 import { AuthFlowComponent, AuthScreen } from './features/auth/auth-flow.component';
 import { AccountApi, Preferences, Profile, ProfileInput, Role, SignupRole } from './core/api/account-api.service';
@@ -14,9 +15,8 @@ import { HelpCenterComponent } from './features/help-center/help-center.componen
 import { CustomerDashboardComponent } from './features/customer-dashboard/customer-dashboard.component';
 import { CustomerDisputeComponent } from './features/customer/disputes/customer-dispute.component';
 import { SiteHeaderComponent } from './shared/site-header/site-header.component';
+import { ShopNavigationDestination } from './shared/shop-navigation';
 import { SiteFooterComponent } from './shared/site-footer/site-footer.component';
-import { ShopPaymentTrackingComponent } from './features/shop/payment-tracking/shop-payment-tracking.component';
-import { ShopPayoutsComponent } from './features/shop/payouts/shop-payouts.component';
 import { ShopDetailsComponent } from './features/shop/details/shop-details.component';
 import { AdminConsoleComponent } from './features/console/admin-console.component';
 
@@ -24,7 +24,7 @@ import { AdminFinanceView, adminAccountTab, adminFinancePaths, adminPaths, defau
 
 const authScreens: readonly View[] = ['choose', 'login', 'register', 'otp', 'googleOtp', 'googleDetails', 'reset', 'newPassword'];
 const shopOnlyViews: readonly View[] = ['shopDetails', 'verify', 'shopPayments', 'shopPayouts'];
-const protectedViews: readonly View[] = ['myAccount', 'account', 'customerDispute', 'admin', ...shopOnlyViews];
+const protectedViews: readonly View[] = ['myAccount', 'account', 'customerDispute', 'admin', 'staff', ...shopOnlyViews];
 const googleErrors: Record<string, string> = {
   expired: 'หมดเวลาหรือเซสชัน Google ไม่ตรงกัน กรุณาเริ่มใหม่',
   cancelled: 'ยกเลิกการเชื่อมต่อ Google แล้ว',
@@ -45,12 +45,13 @@ const googleErrors: Record<string, string> = {
   selector: 'app-account-portal',
   standalone: true,
   imports: [CommonModule, FormsModule, AdminPagesComponent, AuthFlowComponent, HelpCenterComponent,
-    CustomerDashboardComponent, CustomerDisputeComponent, SiteHeaderComponent, SiteFooterComponent, ShopPaymentTrackingComponent, ShopPayoutsComponent, ShopDetailsComponent, AdminConsoleComponent],
+    CustomerDashboardComponent, CustomerDisputeComponent, AdminSupportComponent, SiteHeaderComponent, SiteFooterComponent, ShopDetailsComponent, AdminConsoleComponent],
   templateUrl: './app.component.html',
   styleUrl: './app.component.css'
 })
 export class AppComponent {
   private readonly accounts = inject(AccountApi);
+  private readonly portal = inject(PortalApi);
   private readonly location = inject(Location);
   private readonly destroyRef = inject(DestroyRef);
   private toastTimer?: number;
@@ -65,6 +66,10 @@ export class AppComponent {
   profileForm: ProfileInput = { fullName: '', phone: '', address: '' };
   preferences: Preferences = { serviceNotifications: false, marketingConsent: false };
   currentPassword = '';
+  otpSettingPassword = '';
+  otpSetupPending = false;
+  otpSetupCode = '';
+  loginOtpEnabled?: boolean;
   changedPassword = '';
   accountBusy = false;
   adminTab = defaultAdminTab;
@@ -88,6 +93,10 @@ export class AppComponent {
       this.syncLocation();
     }
     this.restoreSession();
+    this.portal.platformStatus().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: status => this.maintenanceNotice = status.maintenance,
+      error: () => this.maintenanceNotice = false
+    });
   }
 
   restoreSession(): void {
@@ -101,6 +110,7 @@ export class AppComponent {
         } else {
           this.applyProfile(profile);
           if (!google) this.syncLocation();
+          this.reloadAccountData();
         }
       },
       error: (error: unknown) => {
@@ -150,10 +160,50 @@ export class AppComponent {
     { title: 'ประกาศส่วนกลางและ FAQ', detail: 'เผยแพร่ประกาศและปรับปรุงคำถามที่พบบ่อย' }
   ];
   readonly adminCaseTabs = ['จัดการข้อพิพาท', 'รายงานเหตุการณ์สัตว์เลี้ยง'] as const;
-  readonly customerHistory = customerHistory;
-  readonly shopHistory = shopHistory;
-  readonly verificationDocuments = verificationDocumentPreviews.map(document => ({ ...document }));
-  verificationSubmitted = false;
+  accountHistory: BookingRow[] = [];
+  showBookingHistory = false;
+  shopTransfers: ShopTransfer[] = [];
+  reviews: Review[] = [];
+  reviewBooking = '';
+  reviewDraft = { rating: 5, content: '' };
+  reportedReview = '';
+  reviewReason = '';
+  get reviewableBookings() {
+    return this.accountHistory.filter(booking => booking.status === 'COMPLETED' && !this.reviews.some(review => review.id === booking.id));
+  }
+
+  sendReview(): void {
+    if (!this.reviewBooking || !this.reviewDraft.content.trim()) return;
+    this.performAccountAction(this.portal.saveReview(this.reviewBooking, this.reviewDraft), review => {
+      this.reviews = [review, ...this.reviews];
+      this.reviewBooking = '';
+      this.reviewDraft = { rating: 5, content: '' };
+      this.notice('บันทึกรีวิวแล้ว');
+    }, 'ส่งรีวิวไม่สำเร็จ');
+  }
+
+  sendReviewReport(): void {
+    if (!this.reportedReview || !this.reviewReason.trim()) return;
+    this.performAccountAction(this.portal.reportReview(this.reportedReview, this.reviewReason), () => {
+      this.reportedReview = this.reviewReason = '';
+      this.notice('ส่งรายงานรีวิวแล้ว');
+    }, 'ส่งรายงานรีวิวไม่สำเร็จ');
+  }
+  pets: Pet[] = [];
+  petEditor = false;
+  petEditId = '';
+  petDraft = { name: '', species: '' };
+  closure?: Closure;
+  verification: Verification = {};
+  verificationDraft = { registrationNumber: '', signatory: '' };
+  announcements: Announcement[] = [];
+  staffGrants: string[] = [];
+  staffMode: 'tickets' | 'faq' = 'tickets';
+  accountDataError = '';
+  maintenanceNotice = false;
+  readonly verificationFiles: (File | undefined)[] = Array.from({ length: 4 });
+  readonly verificationDocuments = ['ใบทะเบียนพาณิชย์ / ใบอนุญาต', 'สำเนาบัตรประชาชนเจ้าของร้าน',
+    'รูปถ่ายหน้าร้านและพื้นที่บริการ', 'หน้าสมุดบัญชีธนาคารรับโอนรายได้'];
 
   get activeAdminMenu(): string {
     return this.adminTab === this.adminCaseTabs[1] ? this.adminCaseTabs[0] : this.adminTab;
@@ -161,8 +211,13 @@ export class AppComponent {
   get adminHeading(): string { return adminHeadings[this.activeAdminMenu] ?? this.activeAdminMenu; }
   get adminSubtitle(): string { return adminSubtitles[this.adminTab] ?? ''; }
 
+  navigateShop(destination: ShopNavigationDestination): void {
+    if (destination === 'reviews') this.openAccountSection('account-reviews');
+    else this.go(destination);
+  }
+
   openAccountSection(id: string): void {
-    const target = id === 'member-pets-heading' ? 'myAccount' : 'account';
+    const target = this.role === 'customer' ? 'myAccount' : 'account';
     if (this.view !== target) this.go(target);
     requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({behavior:'smooth', block:'start'}));
   }
@@ -174,14 +229,107 @@ export class AppComponent {
       input.value = '';
       return this.notice('รองรับ PDF, JPG และ PNG ขนาดไม่เกิน 5 MB');
     }
-    const doc = this.verificationDocuments[index];
-    doc.filename = selected.name;
-    doc.approved = false;
+    this.verificationFiles[index] = selected;
   }
+
   submitVerification(): void {
-    if (!this.verificationDocuments[0].filename) return this.notice('กรุณาเลือกใบทะเบียนพาณิชย์หรือใบอนุญาตฉบับใหม่');
-    this.verificationSubmitted = true;
-    this.notice('บันทึกคำขอยืนยันร้านในตัวอย่าง UI แล้ว');
+    const files = this.verificationFiles.filter((file): file is File => Boolean(file));
+    if (files.length !== this.verificationDocuments.length) return this.notice('กรุณาแนบเอกสารให้ครบ 4 รายการ');
+    this.performAccountAction(this.portal.verify(this.verificationDraft.registrationNumber.trim(), this.verificationDraft.signatory.trim(), files), () => {
+      this.verificationFiles.fill(undefined);
+      this.loadAccountData(this.portal.verification(), data => this.applyVerification(data));
+      this.notice('ส่งเอกสารยืนยันร้านแล้ว');
+    }, 'ส่งเอกสารไม่สำเร็จ');
+  }
+
+  private applyVerification(data: Verification): void {
+    this.verification = data;
+    this.verificationDraft = { registrationNumber: data.verification?.registrationNumber ?? '',
+      signatory: data.verification?.signatory ?? '' };
+  }
+
+  editPet(pet?: Pet): void {
+    this.petEditor = true;
+    this.petEditId = pet?.id ?? '';
+    this.petDraft = { name: pet?.name ?? '', species: pet?.species ?? '' };
+  }
+
+  savePet(): void {
+    this.performAccountAction(this.portal.savePet(this.petEditId, this.petDraft), () => {
+      this.petEditor = false;
+      this.loadAccountData(this.portal.pets(), pets => this.pets = pets);
+      this.notice('บันทึกข้อมูลสัตว์เลี้ยงแล้ว');
+    }, 'บันทึกข้อมูลสัตว์เลี้ยงไม่สำเร็จ');
+  }
+
+  closeAccount(confirmation: string): void {
+    if (confirmation !== 'DELETE') return this.notice('กรุณาพิมพ์ DELETE เพื่อยืนยัน');
+    this.performAccountAction(this.portal.requestClosure(), closure => {
+      this.closure = closure;
+      this.notice('ส่งคำขอปิดบัญชีแล้ว');
+    }, 'ส่งคำขอปิดบัญชีไม่สำเร็จ');
+  }
+
+  toggleLoginOtp(): void {
+    if (!this.otpSettingPassword || this.loginOtpEnabled === undefined) return;
+    if (!this.loginOtpEnabled && !this.otpSetupPending) {
+      this.performAccountAction(this.accounts.requestLoginOtpSetup(this.otpSettingPassword), () => {
+        this.otpSetupPending = true;
+        this.notice('ส่งรหัสยืนยันไปยังอีเมลแอดมินแล้ว');
+      }, 'ส่งรหัสยืนยันไม่สำเร็จ');
+      return;
+    }
+    this.performAccountAction(this.accounts.setLoginOtp(this.otpSettingPassword, !this.loginOtpEnabled,
+      this.loginOtpEnabled ? undefined : this.otpSetupCode), value => {
+      this.loginOtpEnabled = value.enabled;
+      this.otpSetupPending = false;
+      this.otpSetupCode = this.otpSettingPassword = '';
+      this.notice(value.enabled ? 'เปิดการยืนยันสองขั้นตอนแล้ว' : 'ปิดการยืนยันสองขั้นตอนแล้ว');
+    }, 'บันทึกการยืนยันสองขั้นตอนไม่สำเร็จ');
+  }
+
+  revokeSessions(): void {
+    this.performAccountAction(this.portal.revokeSessions(), () => this.notice('ออกจากระบบบนอุปกรณ์อื่นแล้ว'),
+      'ออกจากระบบบนอุปกรณ์อื่นไม่สำเร็จ');
+  }
+
+  reloadAccountData(): void {
+    if (!this.profile) return;
+    this.accountDataError = '';
+    if (this.view === 'myAccount' || (this.view === 'account' && this.role !== 'customer')) {
+      this.loadAccountData(this.portal.history(), value => this.accountHistory = value);
+      this.loadAccountData(this.portal.myReviews(), value => this.reviews = value);
+      if (this.role === 'customer') this.loadAccountData(this.portal.pets(), value => this.pets = value);
+    }
+    if (this.view === 'account') {
+      this.loadAccountData(this.portal.closure(), value => this.closure = value);
+      if (this.role === 'shop') this.loadAccountData(this.portal.verification(), value => this.applyVerification(value));
+    }
+    if (this.view === 'shopPayments') this.loadAccountData(this.portal.history(), value => this.accountHistory = value);
+    if (this.view === 'shopPayouts') this.loadAccountData(this.portal.shopPayouts(), value => this.shopTransfers = value);
+    if (this.view === 'verify') this.loadAccountData(this.portal.verification(), value => this.applyVerification(value));
+    if (this.view === 'dashboard' || this.view === 'myAccount') {
+      this.loadAccountData(this.portal.publicAnnouncements(), value => this.announcements = value);
+    }
+    if (this.view === 'admin' && this.adminTab === adminAccountTab) {
+      this.loadAccountData(this.accounts.loginOtpStatus(), value => this.loginOtpEnabled = value.enabled);
+    }
+    if (this.view === 'staff') {
+      this.loadAccountData(this.portal.staffPermissions(), value => {
+        this.staffGrants = value;
+        this.staffMode = value.includes('tickets') ? 'tickets' : 'faq';
+      });
+    }
+  }
+
+  private loadAccountData<T>(request: Observable<T>, receive: (value: T) => void): void {
+    const profileId = this.profile?.id;
+    request.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: value => { if (this.profile?.id === profileId) receive(value); },
+      error: error => {
+        if (this.profile?.id === profileId) this.accountDataError = apiError(error, 'โหลดข้อมูลบัญชีไม่สำเร็จ');
+      }
+    });
   }
   selectAdminTab(tab: string): void {
     const path = adminPaths[tab];
@@ -206,6 +354,7 @@ export class AppComponent {
 
   private get dashboardPath(): string {
     if (this.profile?.role === 'admin') return pagePaths.admin;
+    if (this.profile?.role === 'staff') return pagePaths.staff;
     if (this.profile?.role === 'shop') return shopDashboardPath;
     return pagePaths.dashboard;
   }
@@ -230,6 +379,7 @@ export class AppComponent {
       this.afterLoginPath = requestedPath;
       path = pagePaths.login;
     } else if (destination === 'dashboard' || (destination === 'admin' && this.role !== 'admin') ||
+        (destination === 'staff' && this.role !== 'staff') ||
         (destination === 'customerDispute' && this.role !== 'customer') ||
         (destination && shopOnlyViews.includes(destination) && this.role !== 'shop')) {
       path = this.dashboardPath;
@@ -265,6 +415,7 @@ export class AppComponent {
     }
     this.view = view;
     if (changed) {
+      this.reloadAccountData();
       this.toast = '';
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
@@ -287,6 +438,18 @@ export class AppComponent {
     this.performAccountAction(this.accounts.logout(), () => {
       this.profile = null;
       this.role = 'customer';
+      this.accountHistory = [];
+      this.shopTransfers = [];
+      this.reviews = [];
+      this.pets = [];
+      this.announcements = [];
+      this.closure = undefined;
+      this.applyVerification({});
+      this.staffGrants = [];
+      this.verificationFiles.fill(undefined);
+      this.loginOtpEnabled = undefined;
+      this.otpSetupPending = false;
+      this.otpSetupCode = this.otpSettingPassword = '';
       this.currentPassword = this.changedPassword = '';
       this.go('login');
     }, 'ออกจากระบบไม่สำเร็จ');
@@ -295,13 +458,27 @@ export class AppComponent {
   completeLogin(profile: Profile, replace = false): void {
     this.applyProfile(profile);
     this.adminTab = defaultAdminTab;
-    const landing = profile.role === 'admin'
-      ? pagePaths.admin
+    const landing = profile.role === 'admin' || profile.role === 'staff'
+      ? this.dashboardPath
       : this.afterLoginPath ?? (this.returnToHelp ? pagePaths.help :
         profile.role === 'customer' ? pagePaths.myAccount : this.dashboardPath);
     this.afterLoginPath = undefined;
     this.returnToHelp = false;
     this.showPath(landing, replace);
+  }
+
+  uploadProfileImage(input: HTMLInputElement): void {
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file || !this.profile || this.accountBusy) return;
+    if (!file.size || file.size > 2 * 1024 * 1024) return this.notice('เลือกรูปขนาดไม่เกิน 2 MB');
+
+    const id = this.profile.id;
+    this.performAccountAction(this.accounts.uploadProfileImage(file), ({ profileImageUrl }) => {
+      if (this.profile?.id !== id) return;
+      this.profile = { ...this.profile, profileImageUrl };
+      this.notice('บันทึกรูปโปรไฟล์แล้ว');
+    }, 'บันทึกรูปโปรไฟล์ไม่สำเร็จ');
   }
 
   saveProfile(): void {

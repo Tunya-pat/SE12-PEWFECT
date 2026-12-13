@@ -39,7 +39,7 @@ public class UserModerationService {
                 .map(AccountRow::from).getContent();
     }
 
-    public AccountRow changeStatus(String id, String status, String reason) {
+    public AccountRow changeStatus(String id, String status, String reason, User actor) {
         User user = users.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "ไม่พบบัญชี"));
         if (AccountAccess.role(user).equals("admin") || !("ACTIVE".equalsIgnoreCase(user.status()) || "SUSPENDED".equalsIgnoreCase(user.status()))) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "บัญชีนี้เปลี่ยนสถานะจากเมนูนี้ไม่ได้");
@@ -49,6 +49,9 @@ public class UserModerationService {
                 .set("authVersion", UUID.randomUUID().toString()).set("updatedAt", Instant.now());
         User saved = mongo.findAndModify(query, update, FindAndModifyOptions.options().returnNew(true), User.class);
         if (saved == null) throw new ResponseStatusException(HttpStatus.CONFLICT, "สถานะบัญชีเปลี่ยนไปแล้ว กรุณาโหลดข้อมูลใหม่");
+        mongo.insert(new com.example.project.admin.audit.model.AuditLog(null, actor.id(),
+                "ACCOUNT_" + status, "USER", id, new org.bson.Document("actorName", actor.fullName())
+                        .append("reason", reason.trim()), Instant.now()));
         return AccountRow.from(saved);
     }
 }

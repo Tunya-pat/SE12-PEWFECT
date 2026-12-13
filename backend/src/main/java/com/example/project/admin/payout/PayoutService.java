@@ -153,6 +153,8 @@ public class PayoutService {
         String scheduleId = schedules.requireActive().getScheduleId();
         Map<String, List<Payment>> groups = byShop(unpaidConfirmed(req.periodStart(), req.periodEnd(), wanted));
 
+        var threshold = mongo.findById("minPayout", com.example.project.admin.platform.model.PlatformSetting.class);
+        BigDecimal minimum = threshold == null ? BigDecimal.ZERO : new BigDecimal(threshold.settingValue());
         List<PayoutDetail> created = new ArrayList<>();
         List<SkippedShop> skipped = new ArrayList<>();
         for (String shopId : wanted) {
@@ -174,6 +176,12 @@ public class PayoutService {
             }
             if (items.isEmpty()) {
                 skipped.add(new SkippedShop(shopId, "รายการของร้านนี้ถูกเตรียมไปแล้ว"));
+                return;
+            }
+            BigDecimal net = items.stream().map(PayoutItem::getNetAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
+            if (net.compareTo(minimum) < 0) {
+                release(payoutId);
+                skipped.add(new SkippedShop(shopId, "ยอดสุทธิยังไม่ถึงขั้นต่ำสำหรับจ่ายเงิน"));
                 return;
             }
             try {

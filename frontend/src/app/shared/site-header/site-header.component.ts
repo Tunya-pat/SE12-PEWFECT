@@ -20,7 +20,7 @@ export class SiteHeaderComponent {
   @Input() homeActive = false;
   @Input() helpActive = false;
   @Input() showDemoLinks = false;
-  @Input() shopPage: 'dashboard' | 'account' | 'shopDetails' | 'verify' | 'help' | 'shopPayments' | 'shopPayouts' | 'tracking' | null = null;
+  @Input() shopPage: 'dashboard' | 'account' | 'shopDetails' | 'verify' | 'help' | 'shopPayments' | 'shopPayouts' | 'tracking' | 'management' | null = null;
   @Output() shopNavigate = new EventEmitter<ShopNavigationDestination>();
   @Output() notify = new EventEmitter<string>();
 }

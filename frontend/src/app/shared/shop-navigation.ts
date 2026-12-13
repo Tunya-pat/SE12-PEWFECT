@@ -1,4 +1,4 @@
-export type ShopNavigationDestination = 'account' | 'verify' | 'shopPayments' | 'shopPayouts' | 'help';
+export type ShopNavigationDestination = 'account' | 'verify' | 'shopPayments' | 'shopPayouts' | 'help' | 'reviews';
 
 type ShopMenuItem =
   | { kind: 'route'; label: string; path: string }
@@ -10,10 +10,12 @@ export const shopServiceMenu: readonly ShopMenuItem[] = [
   { kind: 'route', label: 'ตรวจสัตว์เลี้ยง', path: '/shop/tracking' },
   { kind: 'destination', label: 'ติดตามการชำระเงิน', destination: 'shopPayments' },
   { kind: 'destination', label: 'รายได้และประวัติจ่ายเงิน', destination: 'shopPayouts' },
+  { kind: 'route', label: 'แดชบอร์ดรายได้', path: '/shop-admin/dashboard' },
+  { kind: 'route', label: 'ร้านค้าและบริการ', path: '/shop-admin/shops' },
+  { kind: 'route', label: 'สินค้า', path: '/shop-admin/products' },
+  { kind: 'route', label: 'คำสั่งซื้อสินค้า', path: '/shop-admin/orders' },
   { kind: 'route', label: 'ข้อพิพาท', path: '/shop/disputes' },
-  { kind: 'notice', label: 'สินค้า', message: 'สินค้าในหน้าสาธิต' },
-  { kind: 'notice', label: 'รีวิว', message: 'รีวิวในหน้าสาธิต' },
-  { kind: 'notice', label: 'โปรโมชั่น', message: 'หน้าจัดการโปรโมชั่นกำลังเตรียมเปิดให้ใช้งาน' }
+  { kind: 'destination', label: 'รีวิว', destination: 'reviews' }
 ];
 
 export const shopHelpLink = { label: 'ขอความช่วยเหลือ', destination: 'help' } as const;

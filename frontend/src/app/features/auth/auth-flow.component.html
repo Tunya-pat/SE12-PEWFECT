@@ -21,7 +21,7 @@
     </section>
 
     <app-login
-      *ngIf="view === 'login'"
+      *ngIf="view === 'login' && !loginOtpPending"
       [(identifier)]="email"
       [busy]="busy()"
       [(password)]="password"
@@ -31,6 +31,16 @@
       (passwordResetRequested)="beginRecovery()"
       (notify)="notice($event)"
     />
+
+    <section class="auth-card recovery-card" *ngIf="view === 'login' && loginOtpPending">
+      <form class="auth-form" (ngSubmit)="verifyLoginOtp()">
+        <h1>ยืนยันการเข้าสู่ระบบของแอดมิน</h1>
+        <label>รหัสจากอีเมล<input name="loginCode" [(ngModel)]="loginCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required></label>
+        <button class="pill primary" [disabled]="busy()">ยืนยัน</button>
+        <button class="outline-pill" type="button" [disabled]="busy()" (click)="resendLoginOtp()">ส่งรหัสใหม่</button>
+        <button class="outline-pill" type="button" (click)="loginOtpPending = false; loginCode = ''">กลับหน้าเข้าสู่ระบบ</button>
+      </form>
+    </section>
 
     <section class="auth-card" [class.register-card]="view === 'register' || view === 'googleDetails'" [class.otp-card]="otpView" [class.recovery-card]="view === 'reset' || view === 'newPassword'" *ngIf="view !== 'choose' && view !== 'login'">
       <aside class="auth-aside">

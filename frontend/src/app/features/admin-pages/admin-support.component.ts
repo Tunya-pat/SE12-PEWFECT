@@ -2,7 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, DestroyRef, inject, Input, OnChanges, output } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { finalize, Observable } from 'rxjs';
+import { finalize, Observable, Subscription, timeout } from 'rxjs';
 import { apiError } from '../../core/api/api-http';
 import { Faq, FaqInput, Message, SupportApi, Ticket, TicketStatus, TicketUpdate, ticketStatusLabels } from '../../core/api/support-api.service';
 
@@ -13,6 +13,9 @@ import { Faq, FaqInput, Message, SupportApi, Ticket, TicketStatus, TicketUpdate,
 export class AdminSupportComponent implements OnChanges {
   private readonly api = inject(SupportApi);
   private readonly destroyRef = inject(DestroyRef);
+  private updates?: Subscription;
+  private messageRequest?: Subscription;
+  private listRequest?: Subscription;
   @Input({ required: true }) mode: 'tickets' | 'faq' = 'tickets';
   readonly notify = output<string>();
   readonly statusLabels = ticketStatusLabels;
@@ -35,7 +38,17 @@ export class AdminSupportComponent implements OnChanges {
   loadError = '';
   messageError = '';
 
-  ngOnChanges(): void { this.load(); }
+  ngOnChanges(): void {
+    this.updates?.unsubscribe();
+    this.messageRequest?.unsubscribe();
+    this.load();
+    if (this.mode === 'tickets') {
+      this.updates = this.api.ticketChanges(true).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+        this.load(false);
+        this.loadMessages(false);
+      });
+    }
+  }
 
   get filteredTickets() {
     const query = this.query.trim().toLowerCase();
@@ -47,17 +60,29 @@ export class AdminSupportComponent implements OnChanges {
 
   count(status: TicketStatus) { return this.tickets.filter(ticket => ticket.status === status).length; }
 
-  load(): void {
-    this.loadError = '';
-    this.loading = true;
-    if (this.mode === 'faq') this.loadList(this.api.faqs(true), faqs => this.faqs = faqs);
+  load(showLoading = true): void {
+    if (!showLoading && this.listRequest && !this.listRequest.closed) return;
+    this.listRequest?.unsubscribe();
+    if (showLoading) {
+      this.loadError = '';
+      this.loading = true;
+    }
+    if (this.mode === 'faq') this.loadList(this.api.faqs(true), faqs => this.faqs = faqs, showLoading);
     else this.loadList(this.api.tickets(true), tickets => {
       this.tickets = tickets;
       if (!this.selected && tickets.length) this.select(tickets[0]);
-    });
+      const previous = this.selected;
+      const updated = tickets.find(ticket => ticket.id === previous?.id);
+      if (previous && updated) {
+        if (this.ticketForm.status === previous.status) this.ticketForm.status = updated.status;
+        if (this.ticketForm.priority === previous.priority) this.ticketForm.priority = updated.priority;
+        this.selected = updated;
+      }
+    }, showLoading);
   }
 
   select(ticket: Ticket): void {
+    if (this.selected?.id === ticket.id) return;
     this.selected = ticket;
     this.ticketForm = { status: ticket.status, priority: ticket.priority, assignToMe: false };
     this.messages = [];
@@ -66,21 +91,26 @@ export class AdminSupportComponent implements OnChanges {
     this.loadMessages();
   }
 
-  loadMessages(): void {
+  trackMessage(_: number, message: Message): string { return message.id; }
+
+  loadMessages(showLoading = true): void {
     const id = this.selected?.id;
-    if (!id) return;
-    this.loadingMessages = true;
-    this.messageError = '';
-    this.api.messages(id, true).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    if (!id || this.mode !== 'tickets') return;
+    this.messageRequest?.unsubscribe();
+    if (showLoading) {
+      this.loadingMessages = true;
+      this.messageError = '';
+    }
+    this.messageRequest = this.api.messages(id, true).pipe(timeout(10000), takeUntilDestroyed(this.destroyRef),
+      finalize(() => this.loadingMessages = false)).subscribe({
       next: messages => {
         if (this.selected?.id !== id) return;
         this.messages = messages;
-        this.loadingMessages = false;
+        this.messageError = '';
       },
       error: error => {
         if (this.selected?.id !== id) return;
-        this.messageError = apiError(error, 'โหลดข้อความไม่สำเร็จ');
-        this.loadingMessages = false;
+        if (showLoading || !this.messages.length) this.messageError = apiError(error, 'โหลดข้อความไม่สำเร็จ');
       }
     });
   }
@@ -94,6 +124,7 @@ export class AdminSupportComponent implements OnChanges {
         this.selected = updated;
         this.ticketForm = { status: updated.status, priority: updated.priority, assignToMe: false };
       }
+      this.load(false);
       this.notify.emit('บันทึกสถานะ Ticket แล้ว');
     });
   }
@@ -104,8 +135,9 @@ export class AdminSupportComponent implements OnChanges {
     if (!id || !text) return;
     this.save(this.api.send(id, text, true, this.internal), message => {
       if (this.selected?.id !== id) return;
-      this.messages = [...this.messages, message];
-      this.reply = '';
+      if (!this.messages.some(item => item.id === message.id)) this.messages = [...this.messages, message];
+      if (this.reply.trim() === text) this.reply = '';
+      this.loadMessages(false);
     });
   }
 
@@ -129,9 +161,12 @@ export class AdminSupportComponent implements OnChanges {
 
   private emptyFaq(): FaqInput { return { question: '', answer: '', category: this.faqCategories[0] }; }
 
-  private loadList<T>(request: Observable<T>, done: (value: T) => void): void {
-    request.pipe(takeUntilDestroyed(this.destroyRef), finalize(() => this.loading = false)).subscribe({
-      next: done, error: error => this.loadError = apiError(error, 'โหลดข้อมูลไม่สำเร็จ')
+  private loadList<T>(request: Observable<T>, done: (value: T) => void, showLoading: boolean): void {
+    this.listRequest = request.pipe(timeout(10000), takeUntilDestroyed(this.destroyRef), finalize(() => this.loading = false)).subscribe({
+      next: value => { this.loadError = ''; done(value); },
+      error: error => {
+        if (showLoading || !this.tickets.length) this.loadError = apiError(error, 'โหลดข้อมูลไม่สำเร็จ');
+      }
     });
   }
 

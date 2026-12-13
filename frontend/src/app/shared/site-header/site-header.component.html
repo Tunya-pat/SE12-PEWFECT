@@ -1,5 +1,5 @@
 <header class="site-header">
-  <div class="topbar page-width">
+  <div class="topbar page-width" [class.shop-topbar]="shopPage !== null">
     <a class="brand" [href]="shopPage ? '/shop/dashboard' : '/'" aria-label="หน้าแรก Pawfect">
       <img width="28" height="28" [src]="shopPage ? 'assets/auth/store.svg' : 'assets/auth/paw.svg'" alt=""> Pawfect
     </a>
@@ -14,7 +14,6 @@
             <button type="button" (click)="notify.emit(item.message)">{{ item.label }}</button>
           }
         }
-        <a routerLink="/shop-admin" routerLinkActive="active" ariaCurrentWhenActive="page">จัดการร้านค้า</a>
         <button type="button" [class.active]="shopPage === shopHelpLink.destination" [attr.aria-current]="shopPage === shopHelpLink.destination ? 'page' : null" (click)="shopNavigate.emit(shopHelpLink.destination)">{{ shopHelpLink.label }}</button>
       </nav>
       <div class="shop-header-actions">

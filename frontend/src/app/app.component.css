@@ -66,6 +66,14 @@ app-admin-pages[hidden] { display: none; }
 .member-stats article { min-height: 112px; }
 .member-stats span { color: var(--brown); font-size: 12px; }
 .member-columns { display: grid; grid-template-columns: 7fr 5fr; gap: 16px; align-items: start; }
+.member-overview > #account-reviews { margin-top: 16px; }
+.account-back {
+  display: inline-flex; align-items: center; gap: 8px; margin-bottom: 8px;
+  border: 0; padding: 4px 0; background: transparent; color: #007b98; font-size: 16px; font-weight: 700;
+}
+.account-back span { font-size: 22px; line-height: 1; }
+.account-back:hover { text-decoration: underline; }
+.account-back:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
 .member-pets { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 8px; }
 .member-pets > div { padding: 12px; display: grid; justify-items: center; text-align: center; border: 1px solid var(--line); border-radius: 16px; }
 .pet-avatar { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: #f7ead9; margin-bottom: 8px; }
@@ -125,7 +133,18 @@ app-admin-pages[hidden] { display: none; }
 .upload-grid input[type=file] { position:absolute; inset:0; height:100%; margin:0; opacity:0; cursor:pointer; }
 .upload-icon { font-size:22px; color:var(--brown); }
 .member-identity,.member-name,.booking-summary { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
-.member-avatar { width:80px;height:80px; border:2px solid var(--orange); border-radius:50%; flex:none; }
+.member-avatar {
+  position:relative; display:grid; place-items:center; width:80px; height:80px; padding:0; flex:none;
+  color:var(--brown); background:#f8f2e9; border:2px solid var(--orange); border-radius:50%; cursor:pointer;
+}
+.member-avatar img { width:100%; height:100%; object-fit:cover; border-radius:50%; }
+.member-avatar svg { width:30px; height:30px; }
+.member-avatar:focus-visible { outline:2px solid var(--brown); outline-offset:3px; }
+.member-avatar:disabled { cursor:wait; }
+.avatar-edit {
+  position:absolute; right:-2px; bottom:-2px; display:grid; place-items:center; width:24px; height:24px;
+  color:#fff; background:var(--brown); border:2px solid #fff; border-radius:50%; font-size:16px; line-height:1;
+}
 .member-stats .panel h2 { font-size:28px; }
 .member-pets > div { justify-items:start; align-content:end; text-align:left; padding:12px; min-height:185px; background:#f5f0e5; }
 .member-columns .panel-heading { border-bottom:1px solid var(--line); padding-bottom:12px; }
@@ -166,7 +185,9 @@ app-admin-pages[hidden] { display: none; }
 .workspace:has(> :is(.portal-header, .customer-portal-header)) { grid-template-rows: auto 1fr; }
 .workspace:has(> :is(.portal-header, .customer-portal-header)) > .sidebar { min-height: 0; }
 @media (min-width: 761px) {
-  .shop-account-layout > .workspace-main { justify-self: center; }
+  .workspace.customer-account-layout { grid-template-columns: minmax(0, 1fr); }
+  .shop-account-layout > .workspace-main,
+  .customer-account-layout > .workspace-main { justify-self: center; }
 }
 .admin-sidebar .brand {
   gap: 14px;

@@ -15,7 +15,7 @@ import org.springframework.web.server.ResponseStatusException;
 import com.example.project.chat.ChatService;
 import com.example.project.chat.MessageType;
 import com.example.project.TestBookings;
-import com.example.project.booking.Booking;
+//import com.example.project.booking.Booking;
 import com.example.project.booking.BookingRepository;
 import com.example.project.placeholder.PetProfileRepository;
 import com.example.project.placeholder.ServiceType;

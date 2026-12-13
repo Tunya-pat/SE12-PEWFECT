@@ -6,7 +6,7 @@ import { HomeComponent } from './features/home/home.component';
 import { NotFoundComponent } from './features/not-found/not-found.component';
 import { ServicesComponent } from './features/services/services.component';
 import { DemoLayoutComponent } from './shared/demo-layout.component';
-import { adminPaths, pagePaths } from './page-paths';
+import { adminPaths } from './page-paths';
 
 const loadTracking = () => import('./features/tracking/tracking.component').then(module => module.TrackingComponent);
 const trackingRoutes: Routes = [
@@ -36,8 +36,6 @@ export const routes: Routes = [
       { path: 'owner', redirectTo: 'owner/overview', pathMatch: 'full' },
       { path: 'owner/:view', loadComponent: loadFinanceConsole, data: { role: 'owner' }, title: 'Pawfect | เดโมเจ้าของแพลตฟอร์ม' },
       { path: 'shop', redirectTo: 'shop/shop-payments', pathMatch: 'full' },
-      { path: pagePaths.shopPayments.slice('/demo/'.length), component: AppComponent, title: 'Pawfect | ติดตามการชำระเงิน' },
-      { path: pagePaths.shopPayouts.slice('/demo/'.length), component: AppComponent, title: 'Pawfect | รายได้และประวัติจ่ายเงิน' },
       { path: 'shop/:view', loadComponent: loadFinanceConsole, data: { role: 'shop' }, title: 'Pawfect | เดโมการเงินร้านค้า' },
       { path: '**', component: NotFoundComponent }
     ]
@@ -79,6 +77,12 @@ export const routes: Routes = [
     ]
   },
   {
+    path: 'shop-admin',
+    component: DemoLayoutComponent,
+    data: { shopAdminPage: true },
+    loadChildren: () => import('./features/shop-admin/shop-admin.routes').then(m => m.SHOP_ADMIN_ROUTES)
+  },
+  {
     path: '',
     component: DemoLayoutComponent,
     children: [
@@ -89,8 +93,7 @@ export const routes: Routes = [
       { path: 'my-bookings', loadComponent: () => import('./features/booking/my-bookings.component').then(module => module.MyBookingsComponent), title: 'Pawfect | การจองของฉัน' },
       { path: 'my-payments', loadComponent: () => import('./features/customer/my-bookings/my-bookings.component').then(module => module.MyBookingsComponent), title: 'Pawfect | การชำระเงิน' },
       { path: 'shops', loadChildren: () => import('./features/shop-directory/shop-directory.routes').then(m => m.SHOP_DIRECTORY_ROUTES) },
-      { path: 'store', loadChildren: () => import('./features/store/store.routes').then(m => m.STORE_ROUTES) },
-      { path: 'shop-admin', loadChildren: () => import('./features/shop-admin/shop-admin.routes').then(m => m.SHOP_ADMIN_ROUTES) }
+      { path: 'store', loadChildren: () => import('./features/store/store.routes').then(m => m.STORE_ROUTES) }
     ]
   },
   { path: '**', component: AppComponent, title: 'Pawfect' }

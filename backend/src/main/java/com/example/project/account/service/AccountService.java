@@ -19,6 +19,7 @@ import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
 import static org.springframework.data.domain.Sort.Direction.ASC;
@@ -130,6 +131,14 @@ public class AccountService {
                 .set("phone", normalizePhone(input.phone())).set("address", input.address() == null ? "" : input.address().trim()));
     }
 
+    public ProfileImageUpdate updateProfileImage(User user, MultipartFile file) {
+        User.ProfileImage image = ProfileImages.read(file);
+        Query query = byId(user).addCriteria(Criteria.where("status").is(user.status())
+                .and("authVersion").is(user.authVersion()).and("passwordHash").is(user.passwordHash()));
+        modify(query, new Update().set("profileImage", image));
+        return new ProfileImageUpdate(image.url());
+    }
+
     public Preferences updatePreferences(User user, Preferences input) {
         saveConsent(user.id(), "SERVICE_NOTIFICATIONS", input.serviceNotifications());
         saveConsent(user.id(), "MARKETING", input.marketingConsent());
@@ -164,6 +173,54 @@ public class AccountService {
         Instant now = Instant.now();
         users.insert(new User(null, normalized, "", passwords.encode(password), "Pawfect Admin", "",
                 List.of("admin"), "ACTIVE", "LOCAL", null, null, null, now, now));
+    }
+
+    public User createSupportStaff(String name, String email, String phone, String password, boolean active) {
+        ensureEmailIndex();
+        Instant now = Instant.now();
+        try {
+            return users.insert(new User(null, normalizeEmail(email), normalizePhone(phone), passwords.encode(password),
+                    name.trim(), "", List.of("SUPPORT_STAFF"), active ? "ACTIVE" : "SUSPENDED",
+                    "LOCAL", null, null, null, now, now));
+        } catch (DuplicateKeyException e) {
+            throw emailConflict();
+        }
+    }
+
+    public User setStaffActive(String id, boolean active) {
+        return modify(Query.query(Criteria.where("id").is(id).and("roles").is("SUPPORT_STAFF")),
+                new Update().set("status", active ? "ACTIVE" : "SUSPENDED")
+                        .set("authVersion", UUID.randomUUID().toString()));
+    }
+
+    public boolean loginOtpEnabled(User user) {
+        return AccountAccess.role(user).equals("admin") &&
+                mongo.exists(byId(user).addCriteria(Criteria.where("loginOtpEnabled").is(true)), User.class);
+    }
+
+    public void checkCurrentPassword(User user, String password) {
+        if (!passwords.matches(password, user.passwordHash())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "รหัสผ่านปัจจุบันไม่ถูกต้อง");
+        }
+    }
+
+    public User setLoginOtp(User user, String password, boolean enabled) {
+        checkCurrentPassword(user, password);
+        return modify(byId(user).addCriteria(Criteria.where("passwordHash").is(user.passwordHash())
+                        .and("authVersion").is(user.authVersion())),
+                new Update().set("loginOtpEnabled", enabled).set("authVersion", UUID.randomUUID().toString()));
+    }
+
+    public User confirmLoginOtp(User pending) {
+        return users.findById(pending.id()).filter(AccountAccess::isActive)
+                .filter(user -> java.util.Objects.equals(user.authVersion(), pending.authVersion())
+                        && java.util.Objects.equals(user.passwordHash(), pending.passwordHash()))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "กรุณาเริ่มเข้าสู่ระบบใหม่"));
+    }
+
+    public User revokeOtherSessions(User user) {
+        return modify(byId(user).addCriteria(Criteria.where("authVersion").is(user.authVersion())),
+                new Update().set("authVersion", UUID.randomUUID().toString()));
     }
 
     public static String normalizeEmail(String email) {
