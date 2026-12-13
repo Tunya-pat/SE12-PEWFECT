@@ -11,13 +11,13 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import com.example.project.common.ApiException;
 import com.example.project.external.shop.ShopInfo;
-import com.example.project.payment.PaymentType;
-import com.example.project.admin.payout.PayoutItem;
-import com.example.project.admin.payout.ShopPayout;
-import com.example.project.admin.payout.PayoutCalculator;
-import com.example.project.admin.payout.PayoutStatus;
-import com.example.project.admin.payout.PayoutItemStatus;
-import com.example.project.admin.payout.TransferProofStorage;
+import com.example.project.payment.model.PaymentType;
+import com.example.project.admin.payout.model.PayoutItem;
+import com.example.project.admin.payout.model.ShopPayout;
+import com.example.project.admin.payout.service.PayoutCalculator;
+import com.example.project.admin.payout.model.PayoutStatus;
+import com.example.project.admin.payout.model.PayoutItemStatus;
+import com.example.project.admin.payout.service.TransferProofStorage;
 
 class PayoutTest {
     private static final Instant NOW = Instant.parse("2026-12-07T03:00:00Z");

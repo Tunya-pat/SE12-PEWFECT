@@ -1,3 +1,3 @@
 package com.example.project.external.auth;
 
-public enum Role { CUSTOMER, ADMIN, OWNER, SHOP }
+public enum Role { CUSTOMER, ADMIN, SHOP }

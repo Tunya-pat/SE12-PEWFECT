@@ -25,7 +25,8 @@ import org.springframework.web.HttpMediaTypeNotSupportedException;
     "com.example.project.customer",
     "com.example.project.admin.payout",
     "com.example.project.admin.review",
-    "com.example.project.owner"
+    "com.example.project.admin.policy",
+    "com.example.project.promotion"
 }, assignableTypes = ShopPaymentController.class)
 public class GlobalExceptionHandler {
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);

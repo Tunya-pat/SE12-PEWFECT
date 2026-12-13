@@ -59,7 +59,7 @@ public class PortalController {
         PortalService.role(user, "shop");
         Query query = Query.query(Criteria.where("shopId").is(user.id())).with(org.springframework.data.domain.Sort.by(
                 org.springframework.data.domain.Sort.Direction.DESC, "createdAt")).limit(200);
-        return mongo.find(query, com.example.project.domain.payout.ShopPayout.class).stream()
+        return mongo.find(query, com.example.project.admin.payout.model.ShopPayout.class).stream()
                 .map(row -> new ShopTransfer(row.getPayoutId(), row.getCreatedAt(), row.getNetAmount(), row.getStatus().name()))
                 .toList();
     }

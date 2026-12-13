@@ -8,6 +8,15 @@ import java.time.LocalDateTime;
 import org.junit.jupiter.api.Test;
 
 import com.example.project.payment.verification.SlipReadResult;
+import com.example.project.payment.service.SlipChecker;
+import com.example.project.payment.model.PaymentProof;
+import com.example.project.payment.model.Payment;
+import com.example.project.payment.model.VerificationStatus;
+import com.example.project.payment.model.VerificationOutcome;
+import com.example.project.payment.model.PaymentStatus;
+import com.example.project.payment.model.PaymentType;
+import com.example.project.payment.model.ReviewStatus;
+
 
 class SlipCheckerTest {
     private static final String PAWFECT = "1234567890";

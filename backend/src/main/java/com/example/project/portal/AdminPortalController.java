@@ -13,9 +13,9 @@ import com.example.project.admin.support.model.PetIncident;
 import com.example.project.admin.support.model.SupportTicket;
 import com.example.project.admin.verification.model.ShopVerification;
 import com.example.project.booking.Booking;
-import com.example.project.domain.payment.Payment;
-import com.example.project.domain.payment.PaymentStatus;
-import com.example.project.domain.payout.ShopPayout;
+import com.example.project.payment.model.Payment;
+import com.example.project.payment.model.PaymentStatus;
+import com.example.project.admin.payout.model.ShopPayout;
 import com.example.project.portal.PortalService.*;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -36,10 +36,10 @@ public class AdminPortalController {
     private final AccountService accounts;
     private final PortalService portal;
     private final MongoTemplate mongo;
-    private final com.example.project.owner.FeePolicyService feePolicies;
+    private final com.example.project.admin.policy.service.FeePolicyService feePolicies;
 
     public AdminPortalController(AccountAccess access, AccountService accounts, PortalService portal, MongoTemplate mongo,
-                                 com.example.project.owner.FeePolicyService feePolicies) {
+                                 com.example.project.admin.policy.service.FeePolicyService feePolicies) {
         this.access = access;
         this.accounts = accounts;
         this.portal = portal;
@@ -208,7 +208,7 @@ public class AdminPortalController {
         access.requireAdmin(request);
         List<PlatformSetting> values = new ArrayList<>(portal.recent(PlatformSetting.class, "settingKey").stream()
                 .filter(item -> !item.settingKey().equals("commissionPercent")).toList());
-        feePolicies.list().stream().filter(policy -> policy.state() == com.example.project.owner.PolicyState.ACTIVE)
+        feePolicies.list().stream().filter(policy -> policy.state() == com.example.project.admin.policy.model.PolicyState.ACTIVE)
                 .findFirst().ifPresent(policy -> values.add(new PlatformSetting("commissionPercent", "commissionPercent",
                         policy.feeRate().toPlainString(), "NUMBER", policy.effectiveDate()
                                 .atStartOfDay(java.time.ZoneId.of("Asia/Bangkok")).toInstant(), policy.updatedBy(), policy.updatedAt())));
@@ -243,7 +243,7 @@ public class AdminPortalController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "กรุณาระบุค่าธรรมเนียมเป็นตัวเลข");
         }
         if (rate.scale() > 2 || rate.signum() < 0 || rate.compareTo(BigDecimal.valueOf(30)) > 0 || input.effectiveDate() == null) bad();
-        var policy = feePolicies.create(new com.example.project.owner.FeePolicyDtos.CreateFeePolicyRequest(
+        var policy = feePolicies.create(new com.example.project.admin.policy.dto.FeePolicyDtos.CreateFeePolicyRequest(
                 rate, input.effectiveDate(), null), actor.id());
         portal.audit(actor, "UPDATE", "FEE_POLICY", policy.feePolicyId());
         return new PlatformSetting("commissionPercent", "commissionPercent", policy.feeRate().toPlainString(), "NUMBER",

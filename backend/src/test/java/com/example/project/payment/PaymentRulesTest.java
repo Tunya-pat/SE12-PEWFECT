@@ -9,6 +9,12 @@ import java.time.Instant;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import com.example.project.common.ApiException;
+import com.example.project.payment.model.Payment;
+import com.example.project.payment.model.PaymentType;
+import com.example.project.payment.model.PaymentProof;
+import com.example.project.payment.model.PaymentStatus;
+import com.example.project.payment.service.PaymentRules;
+import com.example.project.payment.service.SlipStorage;
 
 class PaymentRulesTest {
     private static final Instant NOW = Instant.parse("2026-12-07T03:00:00Z");

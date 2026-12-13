@@ -110,6 +110,9 @@
 /* ---------- ตาราง ---------- */
 .table-card{background:#fff;border:1px solid #d9c6a6;border-radius:20px;overflow:hidden;box-shadow:0 8px 24px -4px #453a300f}
 .table-wrap{max-width:100%;overflow-x:auto}
+.data-table .check-cell{width:40px;padding-right:0;text-align:center}
+.data-table .check-cell input{width:17px;height:17px;accent-color:#d98345;cursor:pointer;vertical-align:middle}
+.data-table .check-cell input:disabled{cursor:not-allowed;opacity:.45}
 .data-table{width:100%;border-collapse:collapse;font-size:13px}
 .data-table th{text-align:left;font-size:12px;font-weight:600;background:#f4e0bf;padding:13px 16px;white-space:nowrap}
 .data-table td{padding:13px 16px;border-top:1px solid #eadfd0;vertical-align:middle}

@@ -1,6 +1,6 @@
 package com.example.project.shop;
 
-import com.example.project.payment.Payment;
+import com.example.project.payment.model.Payment;
 
 /**
  * สถานะที่ผู้แทนร้านค้าเห็น (ย่อจากสถานะของ S5)

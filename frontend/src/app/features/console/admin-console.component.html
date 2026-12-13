@@ -53,8 +53,6 @@
         </button>
       </div>
     </ng-container>
-
-    <app-shops-overview *ngIf="view === 'overview'" />
     <app-payment-review *ngIf="view === 'review'" (notify)="notify($event)" />
     <app-payout-prepare *ngIf="view === 'prepare'" (notify)="notify($event)" (record)="go('record', $event)" />
     <app-payout-record *ngIf="view === 'record'" [payoutId]="selectedPayoutId" (payoutChange)="selectedPayoutId = $event"

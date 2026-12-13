@@ -5,7 +5,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
-import com.example.project.payment.PaymentConfirmedEvent;
+import com.example.project.payment.event.PaymentConfirmedEvent;
 
 /**
  * ⚠️ MOCK — แทนฝั่ง Booking (S4) ที่ต้องอัปเดตสถานะการจองเมื่อชำระเงินแล้ว

@@ -37,12 +37,6 @@ export const routes: Routes = [
           { path: 'help', component: HelpComponent, title: 'Pawfect | ช่วยเหลือเดโม' }
         ]
       },
-      { path: 'admin', redirectTo: 'admin/overview', pathMatch: 'full' },
-      { path: 'admin/:view', loadComponent: loadFinanceConsole, data: { role: 'admin' }, title: 'Pawfect | เดโมผู้ดูแลการเงิน' },
-      { path: 'owner', redirectTo: 'owner/overview', pathMatch: 'full' },
-      { path: 'owner/:view', loadComponent: loadFinanceConsole, data: { role: 'owner' }, title: 'Pawfect | เดโมเจ้าของแพลตฟอร์ม' },
-      { path: 'shop', redirectTo: 'shop/shop-payments', pathMatch: 'full' },
-      { path: 'shop/:view', loadComponent: loadFinanceConsole, data: { role: 'shop' }, title: 'Pawfect | เดโมการเงินร้านค้า' },
       { path: '**', component: NotFoundComponent }
     ]
   },

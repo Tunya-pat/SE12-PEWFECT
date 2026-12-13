@@ -33,7 +33,10 @@ export const adminFinancePaths = {
   review: '/admin/finance/review',
   prepare: '/admin/finance/prepare',
   record: '/admin/finance/record',
-  history: '/admin/finance/history'
+  history: '/admin/finance/history',
+  policy: '/admin/finance/policy',
+  'policy-schedule': '/admin/finance/policy/schedule',
+  'policy-history': '/admin/finance/policy/history'
 };
 export type AdminFinanceView = keyof typeof adminFinancePaths;
 
@@ -55,7 +58,8 @@ export const adminPaths: Record<string, string> = {
   'Audit Logs': '/admin/audit-logs',
   'ประกาศส่วนกลาง': '/admin/announcements',
   'ตั้งค่าระบบ (Platform)': '/admin/settings',
-  [adminAccountTab]: '/admin/account'
+  [adminAccountTab]: '/admin/account',
+  'ค่าธรรมเนียม & รอบจ่าย': adminFinancePaths.policy
 };
 
 export function resolvePage(path: string): View | undefined {

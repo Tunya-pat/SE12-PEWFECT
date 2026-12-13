@@ -400,7 +400,9 @@ export class AppComponent {
     }
     const wasAdminAccount = this.view === 'admin' && this.adminTab === adminAccountTab;
     if (view === 'admin') {
-      const tabPath = financeView === 'record' || financeView === 'history' ? adminFinancePaths.prepare : path;
+      const tabPath = financeView === 'record' || financeView === 'history' ? adminFinancePaths.prepare 
+        : financeView === 'policy-schedule' || financeView === 'policy-history' ? adminFinancePaths.policy
+        : path;
       this.adminTab = Object.keys(adminPaths).find(tab => adminPaths[tab] === tabPath) ?? defaultAdminTab;
     }
     if (view === 'register' || view === 'otp') {

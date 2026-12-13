@@ -13,7 +13,7 @@ import org.springframework.web.multipart.MultipartFile;
 import com.example.project.customer.PaymentDtos.BookingPaymentSummary;
 import com.example.project.customer.PaymentDtos.PaymentResponse;
 import com.example.project.external.auth.CurrentUserProvider;
-import com.example.project.payment.PaymentType;
+import com.example.project.payment.model.PaymentType;
 
 @RestController
 @RequestMapping("/api")

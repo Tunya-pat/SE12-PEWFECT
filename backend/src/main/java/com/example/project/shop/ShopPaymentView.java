@@ -7,10 +7,10 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
-import com.example.project.payment.Payment;
-import com.example.project.payment.PaymentRules;
-import com.example.project.payment.PaymentStatus;
-import com.example.project.payment.PaymentType;
+import com.example.project.payment.model.Payment;
+import com.example.project.payment.service.PaymentRules;
+import com.example.project.payment.model.PaymentStatus;
+import com.example.project.payment.model.PaymentType;
 
 /**
  * สรุปการชำระของการจอง 1 รายการ ในมุมของร้านค้า (ไม่มี I/O — ทดสอบได้ตรง ๆ)

@@ -24,7 +24,7 @@ public class MockCurrentUserProvider implements CurrentUserProvider {
         "CUS-001", new CurrentUser("CUS-001", "คุณพิมพ์ชนก วงศ์สุวรรณ", Set.of(Role.CUSTOMER), null),
         "CUS-002", new CurrentUser("CUS-002", "คุณมานพ ทองดี", Set.of(Role.CUSTOMER), null),
         "ADM-001", new CurrentUser("ADM-001", "คุณธนวัฒน์ ใจดี", Set.of(Role.ADMIN), null),
-        "OWN-001", new CurrentUser("OWN-001", "คุณอรอนงค์ ศรีสุข", Set.of(Role.OWNER), null),
+        "OWN-001", new CurrentUser("OWN-001", "คุณอรอนงค์ ศรีสุข", Set.of(Role.ADMIN), null),
         "SHOPREP-01", new CurrentUser("SHOPREP-01", "คุณวรรณิศา สุขใจ", Set.of(Role.SHOP), "SHP-01")
     );
 
