@@ -8,13 +8,13 @@ import { PetInsightsComponent } from './pet-insights.component';
   standalone: true,
   imports: [RouterLink, PetInsightsComponent],
   template: `
-    <section class="wrap">
+    <section class="content-page form-page">
       @if (notFound()) {
         <p class="msg err" role="alert">ไม่พบสัตว์เลี้ยง</p>
         <a routerLink="/my-pets">กลับไปรายการสัตว์เลี้ยง</a>
       } @else if (detail(); as d) {
         <a class="back" routerLink="/my-pets">← สัตว์เลี้ยงของฉัน</a>
-        <h2>{{ d.pet.name }}</h2>
+        <h1>{{ d.pet.name }}</h1>
         <p class="muted">{{ d.pet.species }}@if (d.pet.breed) { · {{ d.pet.breed }} }@if (d.pet.sex) { · {{ d.pet.sex }} }</p>
         @if (d.ageYears !== null) { <p>อายุ {{ d.ageYears }} ปี {{ d.ageMonths }} เดือน</p> }
         @if (d.pet.weightKg) { <p>น้ำหนัก {{ d.pet.weightKg }} กก.</p> }
@@ -71,7 +71,6 @@ import { PetInsightsComponent } from './pet-insights.component';
     </section>
   `,
   styles: [`
-    .wrap { max-width: 560px; margin: 0 auto; padding: 24px 16px; color: var(--bark, #453A30); }
     h3 { font-size: 16px; margin: 24px 0 8px; } h4 { font-size: 14px; margin: 16px 0 4px; }
     label { display: block; margin: 12px 0 4px; font-size: 14px; }
     input, select { width: 100%; font: inherit; padding: 10px 12px; border: 1px solid #E9DFCF; border-radius: 12px; background: #fff; color: inherit; }

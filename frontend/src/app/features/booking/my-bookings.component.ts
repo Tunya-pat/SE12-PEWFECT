@@ -6,8 +6,8 @@ import { Pet, PetApiService } from '../../core/api/pet.service';
   selector: 'app-my-bookings',
   standalone: true,
   template: `
-    <section class="wrap">
-      <h2>การจองของฉัน</h2>
+    <section class="content-page form-page">
+      <h1>การจองของฉัน</h1>
       @if (bookings().length === 0) { <p class="muted">ยังไม่มีการจอง</p> }
       @for (b of bookings(); track b.id) {
         <article class="card">
@@ -31,7 +31,6 @@ import { Pet, PetApiService } from '../../core/api/pet.service';
     </section>
   `,
   styles: [`
-    .wrap { max-width: 560px; margin: 0 auto; padding: 24px 16px; color: var(--bark, #453A30); }
     .card { background: #fff; border: 1px solid #E9DFCF; border-radius: 20px; padding: 16px; margin-bottom: 12px; box-shadow: 0 6px 18px rgba(69,58,48,.08); }
     header { display: flex; justify-content: space-between; align-items: center; }
     .badge { border-radius: 999px; padding: 4px 12px; font-size: 13px; font-weight: 600; color: #2B2621; }

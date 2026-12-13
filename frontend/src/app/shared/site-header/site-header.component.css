@@ -76,6 +76,7 @@
   align-items: center;
   gap: 12px;
   flex: none;
+  margin-inline-start: auto;
 }
 
 .notification-button {
@@ -87,6 +88,12 @@
   border-radius: 50%;
   background: var(--color-bg);
 }
+
+.topbar.shop-topbar {
+  min-height: 64px;
+  padding-block: 8px;
+}
+
 
 @media (max-width: 1100px) {
   .topbar {
@@ -132,4 +139,5 @@
     padding: 8px;
     font-size: 13px;
   }
+
 }

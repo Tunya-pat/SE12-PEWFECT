@@ -6,7 +6,7 @@ import { HomeComponent } from './features/home/home.component';
 import { NotFoundComponent } from './features/not-found/not-found.component';
 import { ServicesComponent } from './features/services/services.component';
 import { DemoLayoutComponent } from './shared/demo-layout.component';
-import { adminPaths, pagePaths } from './page-paths';
+import { adminPaths } from './page-paths';
 
 const loadTracking = () => import('./features/tracking/tracking.component').then(module => module.TrackingComponent);
 const trackingRoutes: Routes = [
@@ -42,8 +42,6 @@ export const routes: Routes = [
       { path: 'owner', redirectTo: 'owner/overview', pathMatch: 'full' },
       { path: 'owner/:view', loadComponent: loadFinanceConsole, data: { role: 'owner' }, title: 'Pawfect | เดโมเจ้าของแพลตฟอร์ม' },
       { path: 'shop', redirectTo: 'shop/shop-payments', pathMatch: 'full' },
-      { path: pagePaths.shopPayments.slice('/demo/'.length), component: AppComponent, title: 'Pawfect | ติดตามการชำระเงิน' },
-      { path: pagePaths.shopPayouts.slice('/demo/'.length), component: AppComponent, title: 'Pawfect | รายได้และประวัติจ่ายเงิน' },
       { path: 'shop/:view', loadComponent: loadFinanceConsole, data: { role: 'shop' }, title: 'Pawfect | เดโมการเงินร้านค้า' },
       { path: '**', component: NotFoundComponent }
     ]
@@ -103,9 +101,9 @@ export const routes: Routes = [
     ]
   },
   {
-    // อยู่ใต้ role ร้าน เพื่อให้ header, footer และแชทเป็นของร้าน ไม่ใช่ของลูกค้า
     path: 'shop-admin',
     component: DemoLayoutComponent,
+    data: { shopAdminPage: true },
     providers: [{ provide: TRACKING_ROLE, useValue: 'STAFF' }, CurrentUserService],
     loadChildren: () => import('./features/shop-admin/shop-admin.routes').then(m => m.SHOP_ADMIN_ROUTES)
   },

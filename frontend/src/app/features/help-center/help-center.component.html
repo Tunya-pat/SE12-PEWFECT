@@ -58,7 +58,7 @@
 
 <section class="help-center chat-page" *ngIf="current as ticket">
   <header class="chat-page-heading">
-    <div><button class="chat-link" type="button" (click)="current = undefined">← กลับไปศูนย์ช่วยเหลือ</button><h1>แชทโต้ตอบกับเจ้าหน้าที่ส่วนกลาง</h1></div>
+    <div><button class="chat-link" type="button" (click)="closeChat()">← กลับไปศูนย์ช่วยเหลือ</button><h1>แชทโต้ตอบกับเจ้าหน้าที่ส่วนกลาง</h1></div>
     <button class="chat-outline" type="button" (click)="openTicketForm()">⊕ เปิด Ticket ใหม่</button>
   </header>
   <div class="chat-layout">
@@ -75,12 +75,11 @@
       <header class="conversation-heading">
         <div class="conversation-icon" aria-hidden="true"><img src="assets/figma-dashboard/imgContainer10.svg" alt=""></div>
         <div><div class="chat-heading ticket-tags"><small class="ticket-id">{{ ticket.id }}</small><small class="ticket-status">{{ labels[ticket.status] || ticket.status }}</small></div><h2>{{ ticket.subject }}</h2></div>
-        <button type="button" class="chat-outline" [disabled]="loadingMessages" (click)="refreshChat()">โหลดข้อความล่าสุด</button>
       </header>
       <div class="messages" aria-live="polite">
         <p *ngIf="loadingMessages">กำลังโหลดข้อความ…</p>
-        <p *ngIf="messageError">{{ messageError }}</p>
-        <article *ngFor="let message of messages" [class.own]="message.own">
+        <p *ngIf="messageError">{{ messageError }} <button type="button" class="chat-link" (click)="refreshChat()">ลองใหม่</button></p>
+        <article *ngFor="let message of messages; trackBy: trackMessage" [class.own]="message.own">
           <div class="message-bubble">{{ message.text }}</div>
           <small>{{ message.own ? 'คุณ' : 'เจ้าหน้าที่' }} · {{ message.sentAt | date:'dd/MM HH:mm' }}</small>
         </article>

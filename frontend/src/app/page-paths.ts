@@ -1,7 +1,7 @@
 import type { AuthScreen } from './features/auth/auth-flow.component';
 import { adminGroups } from './features/admin-pages/admin-navigation';
 
-export type View = AuthScreen | 'help' | 'customerDispute' | 'myAccount' | 'dashboard' | 'account' | 'shopDetails' | 'verify' | 'admin' | 'shopPayments' | 'shopPayouts';
+export type View = AuthScreen | 'help' | 'customerDispute' | 'myAccount' | 'dashboard' | 'account' | 'shopDetails' | 'verify' | 'admin' | 'shopPayments' | 'shopPayouts' | 'staff';
 
 export const pagePaths: Record<View, string> = {
   dashboard: '/',
@@ -19,9 +19,10 @@ export const pagePaths: Record<View, string> = {
   account: '/account/settings',
   shopDetails: '/shop/details',
   verify: '/shop/verification',
-  shopPayments: '/demo/shop/shop-payments',
-  shopPayouts: '/demo/shop/shop-payouts',
-  admin: '/admin'
+  shopPayments: '/shop/payments',
+  shopPayouts: '/shop/payouts',
+  admin: '/admin',
+  staff: '/staff/support'
 };
 
 export const shopDashboardPath = '/shop/dashboard';

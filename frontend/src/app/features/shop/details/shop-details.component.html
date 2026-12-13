@@ -1,25 +1,52 @@
 <header class="details-heading">
   <h1>จัดการข้อมูลร้านค้า</h1>
-  <button class="button-light" type="button" (click)="verify.emit()">ดูรายละเอียดเพิ่มเติมและยืนยันร้านค้า</button>
+  <div class="details-links">
+    @if (shopId(); as id) {
+      <a class="button-light" [routerLink]="['/shops', id]">ดูหน้าร้านของลูกค้า</a>
+    }
+    <button class="button-light" type="button" (click)="verify.emit()">ยืนยันร้านค้า</button>
+  </div>
 </header>
 
+@if (loading()) {
+  <p role="status">กำลังโหลดข้อมูลร้านค้า…</p>
+} @else if (loadFailed()) {
+  <p class="error" role="alert">โหลดข้อมูลร้านค้าไม่สำเร็จ</p>
+  <button class="button-light" type="button" (click)="load()">ลองอีกครั้ง</button>
+} @else {
 <form class="details-form" (ngSubmit)="save()" (input)="status.set(null)">
   <section class="details-card" aria-labelledby="shop-basic-title">
     <h2 id="shop-basic-title">ข้อมูลพื้นฐานของร้าน</h2>
     <label>ชื่อร้านค้า *
       <input name="name" [(ngModel)]="name" maxlength="120" required placeholder="เช่น Happy Paws Grooming &amp; Spa">
     </label>
-    <label>คำอธิบายร้าน *
-      <textarea name="description" [(ngModel)]="description" rows="3" maxlength="1200" required
+    <label>คำอธิบายร้าน
+      <textarea name="description" [(ngModel)]="description" rows="3" maxlength="1500"
         placeholder="แนะนำร้านและบริการของคุณ"></textarea>
     </label>
     <label>ที่อยู่ร้านค้า *
       <textarea name="address" [(ngModel)]="address" rows="2" maxlength="400" required
         placeholder="ระบุที่อยู่สำหรับลูกค้าที่ต้องการเดินทางมาร้าน"></textarea>
     </label>
+    <div class="details-fields">
+      <label>เบอร์โทรร้านค้า
+        <input name="phone" [(ngModel)]="phone" type="tel" maxlength="40">
+      </label>
+      <label>เวลาทำการ
+        <input name="openingHours" [(ngModel)]="openingHours" maxlength="120" placeholder="เช่น ทุกวัน 09:00–19:00">
+      </label>
+      @if (shopId()) {
+        <label>สถานะร้าน
+          <select name="shopStatus" [(ngModel)]="shopStatus">
+            <option value="OPEN">เปิดให้บริการ</option>
+            <option value="CLOSED">ปิดชั่วคราว</option>
+          </select>
+        </label>
+      }
+    </div>
     <div class="map-row">
-      <label>ลิงก์แผนที่ (Google Maps) *
-        <input type="url" name="mapLink" [(ngModel)]="mapLink" maxlength="600" required placeholder="https://maps.app.goo.gl/…"
+      <label>ลิงก์แผนที่ (Google Maps)
+        <input type="url" name="mapLink" [(ngModel)]="mapLink" maxlength="500" placeholder="https://maps.app.goo.gl/…"
           [attr.data-pawfect-error]="mapLink.trim() && !mapUrl ? 'กรุณาระบุลิงก์ Google Maps ที่ถูกต้อง' : null">
       </label>
       @if (mapUrl; as url) {
@@ -29,13 +56,11 @@
       }
     </div>
     <fieldset>
-      <legend>บริการของร้าน (เลือกได้มากกว่า 1 รายการ) *</legend>
+      <legend>ประเภทบริการของร้าน (เลือกได้หลายรายการ)</legend>
       <div class="services">
         @for (service of serviceOptions; track service) {
           <label class="service">
-            <input #option type="checkbox" [checked]="services.includes(service)"
-              [attr.data-pawfect-error]="$first && !services.length ? 'กรุณาเลือกบริการของร้านอย่างน้อย 1 รายการ' : null"
-              (change)="toggleService(service, option.checked)">
+            <input #option type="checkbox" [checked]="services.includes(service)" (change)="toggleService(service, option.checked)">
             {{ service }}
           </label>
         }
@@ -45,6 +70,9 @@
 
   <section class="details-card" aria-labelledby="shop-photo-title">
     <h2 id="shop-photo-title">รูปหน้าร้าน</h2>
+    <label>ลิงก์รูปปกที่แสดงให้ลูกค้าเห็น
+      <input name="imageUrl" [(ngModel)]="imageUrl" type="url" maxlength="500" placeholder="https://…">
+    </label>
     <div class="photo-grid">
       @if (photo(); as selected) {
         <div class="photo-preview">
@@ -72,10 +100,18 @@
   </section>
 
   <div class="details-actions">
-    <small>ข้อมูลชุดนี้จะบันทึกในเบราว์เซอร์ที่ใช้งาน</small>
-    <button class="button-primary" type="submit" [disabled]="readingPhoto()">บันทึกข้อมูลร้านค้า</button>
+    <button class="button-primary" type="submit" [disabled]="readingPhoto() || saving()">{{ saving() ? 'กำลังบันทึก…' : 'บันทึกข้อมูลร้านค้า' }}</button>
   </div>
   @if (status(); as message) {
     <p [class.error]="message.error" [attr.role]="message.error ? 'alert' : 'status'">{{ message.text }}</p>
   }
 </form>
+@if (shopId(); as id) {
+  <div class="details-catalog">
+    <app-service-catalog-panel [shopId]="id" />
+    <app-room-type-panel [shopId]="id" />
+  </div>
+} @else {
+  <p>บันทึกข้อมูลร้านค้าก่อน แล้วจึงเพิ่มรายการบริการและห้องฝากเลี้ยงได้</p>
+}
+}

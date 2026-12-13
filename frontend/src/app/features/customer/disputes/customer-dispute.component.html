@@ -27,7 +27,7 @@
       <div class="field-row">
         <label>เลือกรายการจองที่เกี่ยวข้อง *
           <select name="booking" [(ngModel)]="bookingId" required>
-            <option value="">เลือกรายการจองตัวอย่าง</option>
+            <option value="">เลือกรายการจองของคุณ</option>
             @for (item of bookings; track item.id) {
               <option [value]="item.id">#{{ item.id }} · {{ item.shop }} · ฿{{ item.amount | number:'1.2-2' }}</option>
             }
@@ -39,7 +39,7 @@
         <dl class="booking-summary">
           <div><dt>ร้านค้า</dt><dd>{{ selected.shop }}</dd></div>
           <div><dt>สัตว์เลี้ยง</dt><dd>{{ selected.pet }}</dd></div>
-          <div><dt>รหัสชำระเงิน</dt><dd>#{{ selected.payment }} · ฿{{ selected.amount | number:'1.2-2' }}</dd></div>
+          <div><dt>รหัสชำระเงิน</dt><dd>{{ selected.payments[0]?.id || "ยังไม่มีข้อมูลชำระเงิน" }} · ฿{{ selected.amount | number:'1.2-2' }}</dd></div>
         </dl>
       }
       <label>หัวข้อเรื่อง *<input name="subject" [(ngModel)]="subject" maxlength="160" required placeholder="เช่น ขอคืนเงินมัดจำจากการยกเลิกคิว"></label>
@@ -78,11 +78,26 @@
           }
         </ul>
       }
-      @if (submitted()) { <p role="status" class="result">ตรวจแบบฟอร์มตัวอย่างสำเร็จ ข้อมูลและไฟล์ยังอยู่ในหน้านี้เท่านั้น</p> }
+      @if (submitted()) { <p role="status" class="result">ส่งคำร้องและหลักฐานแล้ว</p> }
       <div class="report-actions">
         <button type="button" class="button-light" (click)="back.emit()">ยกเลิก</button>
-      <button type="submit" class="button-primary">ทดสอบส่งคำร้อง</button>
+      <button type="submit" class="button-primary" [disabled]="saving || !bookings.length">ส่งคำร้อง</button>
       </div>
     </section>
   </form>
+  @if (error) { <p role="alert">{{ error }}</p> }
+  <section class="report-card">
+    <h2>ติดตามข้อพิพาทของฉัน</h2>
+    @for (item of cases; track item.caseData.id) {
+      <article>
+        <h3>{{ item.details?.subject || item.caseData.bookingId }}</h3>
+        <p>{{ item.caseData.status }} · {{ item.caseData.bookingId }}</p>
+        @if (item.details?.shopResponse) { <p>คำชี้แจงร้านค้า {{ item.details?.shopResponse }}</p> }
+        @if (item.caseData.decision) { <p>ผลพิจารณา {{ item.caseData.decision }}</p> }
+        @for (file of item.evidence; track file.id) {
+          <p><a [href]="api.caseDocument(item.caseData.id, file.id)">{{ file.name }}</a></p>
+        }
+      </article>
+    } @empty { <p>ยังไม่มีคำร้อง</p> }
+  </section>
 </main>

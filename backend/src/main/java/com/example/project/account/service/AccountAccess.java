@@ -54,6 +54,7 @@ public class AccountAccess {
                 .filter(Objects::nonNull).map(value -> value.toUpperCase(Locale.ROOT)).toList();
         if (roles.stream().anyMatch(List.of("ADMIN", "SUPER_ADMIN", "SUPERADMIN")::contains)) return "admin";
         if (roles.stream().anyMatch(List.of("SHOP", "SHOP_OWNER", "MERCHANT", "OWNER")::contains)) return "shop";
+        if (roles.contains("SUPPORT_STAFF")) return "staff";
         return "customer";
     }
 

@@ -9,8 +9,8 @@ type Mode = 'grooming' | 'boarding';
   selector: 'app-booking-page',
   standalone: true,
   template: `
-    <section class="wrap">
-      <h2>จองบริการสัตว์เลี้ยง</h2>
+    <section class="content-page form-page">
+      <h1>จองบริการสัตว์เลี้ยง</h1>
 
       <div class="chips">
         <button class="chip" [class.on]="mode() === 'grooming'" (click)="setMode('grooming')">อาบน้ำ/ตัดขน</button>
@@ -76,7 +76,6 @@ type Mode = 'grooming' | 'boarding';
     </section>
   `,
   styles: [`
-    .wrap { max-width: 560px; margin: 0 auto; padding: 24px 16px; color: var(--bark, #453A30); }
     h3 { font-size: 16px; margin: 20px 0 8px; }
     .chips, .slots, .dates { display: flex; flex-wrap: wrap; gap: 8px; }
     .dates label { flex: 1; display: block; }
