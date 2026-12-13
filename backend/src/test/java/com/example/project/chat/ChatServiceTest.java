@@ -68,6 +68,20 @@ class ChatServiceTest {
     }
 
     @Test
+    void customerCanSendPhotoWithoutCaption() {
+        ChatMessage sent = service.sendMedia("r1", "c1", "/api/media/a.jpg", null);
+        assertThat(sent.getMessageType()).isEqualTo(MessageType.IMAGE);
+        assertThat(sent.getMediaUrl()).isEqualTo("/api/media/a.jpg");
+        assertThat(sent.getContent()).isEmpty();
+        assertThat(service.sendMedia("r1", "c1", "/api/media/b.mp4", "วิดีโอ").getMessageType()).isEqualTo(MessageType.VIDEO);
+    }
+
+    @Test
+    void otherCustomersCannotSendPhotos() {
+        assertThatThrownBy(() -> service.sendMedia("r1", "x1", "/api/media/a.jpg", "")).isInstanceOf(ResponseStatusException.class);
+    }
+
+    @Test
     void otherCustomersCannotSend() {
         assertThatThrownBy(() -> service.send("r1", "x1", "hi")).isInstanceOf(ResponseStatusException.class);
     }

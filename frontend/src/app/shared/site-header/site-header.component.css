@@ -65,13 +65,6 @@
   color: var(--color-primary-strong);
 }
 
-.primary-nav button.unavailable {
-  border: 0;
-  color: var(--color-text-muted);
-  background: transparent;
-  opacity: .65;
-}
-
 .login-link {
   display: inline-block;
   font-size: 14px;

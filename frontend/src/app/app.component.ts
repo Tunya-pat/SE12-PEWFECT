@@ -1,3 +1,5 @@
+import { ChatDockComponent } from './shared/chat-dock/chat-dock.component';
+import { StaffChatDockComponent } from './shared/chat-dock/staff-chat-dock.component';
 import { finalize, Observable, timeout } from 'rxjs';
 import { CommonModule, Location } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -45,7 +47,8 @@ const googleErrors: Record<string, string> = {
   selector: 'app-account-portal',
   standalone: true,
   imports: [CommonModule, FormsModule, AdminPagesComponent, AuthFlowComponent, HelpCenterComponent,
-    CustomerDashboardComponent, CustomerDisputeComponent, AdminSupportComponent, SiteHeaderComponent, SiteFooterComponent, ShopDetailsComponent, AdminConsoleComponent],
+    CustomerDashboardComponent, CustomerDisputeComponent, AdminSupportComponent, SiteHeaderComponent, SiteFooterComponent,
+    ShopDetailsComponent, AdminConsoleComponent, ChatDockComponent, StaffChatDockComponent],
   templateUrl: './app.component.html',
   styleUrl: './app.component.css'
 })
@@ -431,7 +434,7 @@ export class AppComponent {
   notice(message: string): void {
     window.clearTimeout(this.toastTimer);
     this.toast = message;
-    this.toastTimer = window.setTimeout(() => this.toast = '', 4500);
+    this.toastTimer = window.setTimeout(() => this.toast = '', 3000);
   }
 
   logout(): void {

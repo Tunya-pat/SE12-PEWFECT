@@ -28,9 +28,7 @@
     } @else {
       <nav class="primary-nav" aria-label="เมนูหลักลูกค้า">
         @for (item of customerServiceMenu; track item.label) {
-          @if (item.kind === 'unavailable') {
-            <button class="unavailable" type="button" disabled>{{ item.label }}</button>
-          } @else if (item.kind === 'route') {
+          @if (item.kind === 'route') {
             <a [routerLink]="item.path" routerLinkActive="active" ariaCurrentWhenActive="page">{{ item.label }}</a>
           } @else {
             <a [href]="item.path" [class.active]="homeActive && item.path === '/'" [attr.aria-current]="homeActive && item.path === '/' ? 'page' : null">{{ item.label }}</a>
@@ -38,7 +36,6 @@
         }
         <a routerLink="/shops" routerLinkActive="active" ariaCurrentWhenActive="page">ร้านค้า</a>
         <a routerLink="/store" routerLinkActive="active" ariaCurrentWhenActive="page">สินค้า</a>
-        <a routerLink="/shop-admin" routerLinkActive="active" ariaCurrentWhenActive="page">จัดการร้านค้า</a>
         <a [href]="customerHelpLink.path" [class.active]="helpActive" [attr.aria-current]="helpActive ? 'page' : null">{{ customerHelpLink.label }}</a>
       </nav>
       <a class="login-link" [href]="customerAccountLink.path">{{ customerAccountLink.label }}</a>

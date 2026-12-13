@@ -6,10 +6,11 @@ import { Announcement, Audit, BookingRow, ClosureRequest, Dispute, Incident, Ove
 import { apiError } from '../../core/api/api-http';
 import { AdminSupportComponent } from './admin-support.component';
 import { AdminUsersComponent } from './admin-users.component';
+import { AdminContentReportsComponent } from '../review/admin-content-reports.component';
 
 @Component({
   selector: 'app-admin-pages',
-  imports: [CommonModule, FormsModule, AdminSupportComponent, AdminUsersComponent],
+  imports: [CommonModule, FormsModule, AdminSupportComponent, AdminUsersComponent, AdminContentReportsComponent],
   templateUrl: './admin-pages.component.html',
   styleUrl: './admin-pages.component.css'
 })
@@ -41,6 +42,8 @@ export class AdminPagesComponent implements OnChanges {
   busy = false;
   loading = false;
   showPayoutSummary = false;
+  pendingTrackingReviews = 0;
+  pendingEvaluations = 0;
   draft = { title: '', content: '', audience: 'all', scheduled: '' };
   employee = { name: '', email: '', phone: '', password: '', active: true, permissions: [] as string[] };
   readonly permissions = [{ key: 'tickets', label: 'Support Tickets' }, { key: 'faq', label: 'จัดการ FAQ' }];
@@ -56,7 +59,9 @@ export class AdminPagesComponent implements OnChanges {
   get pendingShops() { return this.shops.filter(row => row.verification?.status === 'PENDING').length; }
   get pendingDisputes() { return this.disputes.filter(row => row.caseData.status === 'OPEN').length; }
   get urgentIncidents() { return this.incidents.filter(row => row.incident.status === 'OPEN').length; }
-  get pendingReviews() { return this.reviews.filter(row => row.report.status !== 'RESOLVED').length; }
+  get pendingReviews() {
+    return this.pendingTrackingReviews + this.reviews.filter(row => row.report.status !== 'RESOLVED').length;
+  }
   get filteredLogs() {
     const q = this.filter.trim().toLowerCase();
     return this.logs.filter(log => [log.action, log.targetType, log.targetId, log.actorId, log.metadata?.actorName]

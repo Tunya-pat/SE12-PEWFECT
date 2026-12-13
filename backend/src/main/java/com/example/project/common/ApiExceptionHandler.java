@@ -15,6 +15,7 @@ import org.springframework.web.server.ResponseStatusException;
 @RestControllerAdvice(basePackages = {
     "com.example.project.chat",
     "com.example.project.diary",
+    "com.example.project.review",
     "com.example.project.servicestatus"
 })
 public class ApiExceptionHandler {

@@ -186,6 +186,7 @@
           <span *ngSwitchCase="'รายงานเหตุการณ์สัตว์เลี้ยง'" class="admin-heading-badge critical">เคสเร่งด่วน {{ adminPages.urgentIncidents }} รายการ</span>
           <button *ngSwitchCase="'จัดการ FAQ'" class="pill admin-secondary" (click)="go('help')">ดูหน้าศูนย์ช่วยเหลือ →</button>
           <span *ngSwitchCase="'รีวิวที่ถูกรายงาน'" class="admin-heading-badge warn">รอตรวจสอบ {{ adminPages.pendingReviews }} รายการ</span>
+          <span *ngSwitchCase="'ผลประเมินที่ถูกรายงาน'" class="admin-heading-badge warn">รอตรวจสอบ {{ adminPages.pendingEvaluations }} รายการ</span>
           <button *ngSwitchCase="'การจองและธุรกรรม'" class="pill admin-secondary" (click)="adminPages.togglePayouts()">{{ adminPages.showPayoutSummary ? '← กลับรายการธุรกรรม' : 'ดูรายการจ่ายเงินให้ร้านค้า' }}</button>
         </ng-container></div></div>
 
@@ -387,6 +388,7 @@
   @let shopFooter = shopFooterVisible;
   <app-site-footer *ngIf="customerFooterVisible || shopFooter" class="portal-footer"
     [shop]="shopFooter" (shopNavigate)="navigateShop($event)" (notify)="notice($event)" />
+  @if (customerFooterVisible) { <app-chat-dock /> } @else if (shopFooter) { <app-staff-chat-dock /> }
 </div>
 
   <ng-template #accountReviews>

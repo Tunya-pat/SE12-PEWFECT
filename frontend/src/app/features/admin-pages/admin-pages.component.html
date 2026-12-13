@@ -131,7 +131,10 @@
   </div>
 
   <section *ngSwitchCase="'รีวิวที่ถูกรายงาน'" class="page-stack">
-    <p *ngIf="!loading && !reviews.length">ยังไม่มีรีวิวที่ถูกรายงาน</p>
+    <h2>รายงานจากหน้ารีวิวร้าน</h2>
+    <app-admin-content-reports type="REVIEW" (notify)="notify.emit($event)" (pendingChange)="pendingTrackingReviews = $event" />
+    <h2>รายงานจากหน้าบัญชีร้านค้า</h2>
+    <p *ngIf="!loading && !reviews.length">ยังไม่มีรีวิวที่ถูกรายงานจากหน้าบัญชีร้านค้า</p>
     <section class="card" *ngFor="let item of reviews">
       <h2>รีวิว {{ item.report.reviewId }}</h2>
       <blockquote *ngIf="item.review as review">{{ review.rating }} / 5 · {{ review.content }}</blockquote>
@@ -143,6 +146,9 @@
       </div>
     </section>
   </section>
+
+  <app-admin-content-reports *ngSwitchCase="'ผลประเมินที่ถูกรายงาน'" type="EVALUATION"
+    (notify)="notify.emit($event)" (pendingChange)="pendingEvaluations = $event" />
 
   <div *ngSwitchCase="'การจองและธุรกรรม'">
     <section class="card" *ngIf="showPayoutSummary; else transactionSearch">
