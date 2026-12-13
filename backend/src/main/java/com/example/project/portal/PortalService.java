@@ -13,6 +13,7 @@ import com.example.project.domain.payment.Payment;
 import com.example.project.domain.payment.PaymentRepository;
 import com.example.project.domain.payment.PaymentStatus;
 import com.example.project.shop.Shop;
+import com.example.project.shop.ShopService;
 import jakarta.validation.constraints.*;
 import java.io.IOException;
 import java.math.BigDecimal;
@@ -33,18 +34,24 @@ public class PortalService {
     private final MongoTemplate mongo;
     private final BookingRepository bookings;
     private final PaymentRepository payments;
+    private final ShopService shops;
 
-    public PortalService(MongoTemplate mongo, BookingRepository bookings, PaymentRepository payments) {
+    public PortalService(MongoTemplate mongo, BookingRepository bookings, PaymentRepository payments, ShopService shops) {
         this.mongo = mongo;
         this.bookings = bookings;
         this.payments = payments;
+        this.shops = shops;
     }
 
     @org.springframework.data.mongodb.core.mapping.Document("account_shop_profiles")
-    public record ShopProfile(@Id String id, @NotBlank @Size(max=120) String name,
-            @NotBlank @Size(max=1500) String description, @NotBlank @Size(max=400) String address,
-            @NotBlank @Pattern(regexp="https://[^ ]+") @Size(max=500) String mapLink,
-            @NotEmpty @Size(max=20) List<@NotBlank @Size(max=120) String> services, @jakarta.validation.Valid Photo photo) {}
+    public record ShopProfile(@Id String id, String name, String description, String address,
+            String mapLink, List<String> services, Photo photo) {}
+    public record ShopEditor(String id, @NotBlank @Size(max=120) String name,
+            @Size(max=1500) String description, @NotBlank @Size(max=400) String address,
+            @Pattern(regexp="(?:https://[^\\s]+)?") @Size(max=500) String mapLink,
+            @Size(max=20) List<@NotBlank @Size(max=120) String> services, @jakarta.validation.Valid Photo photo,
+            @Size(max=40) String phone, @Size(max=120) String openingHours, Shop.Status status,
+            @Size(max=500) String imageUrl) {}
     public record Photo(@NotBlank @Size(max=255) String name,
             @NotBlank @Pattern(regexp="data:image/(png|jpeg);base64,[A-Za-z0-9+/=]+") @Size(max=2800000) String url) {}
     public record BookingRow(String id, String shopId, String shop, String customer, String pet,
@@ -81,32 +88,42 @@ public class PortalService {
         if (!AccountAccess.role(user).equals(expected)) throw new ResponseStatusException(HttpStatus.FORBIDDEN);
     }
 
-    public ShopProfile shopProfile(User user) {
+    public ShopEditor shopProfile(User user) {
         role(user, "shop");
-        return mongo.findById(user.id(), ShopProfile.class);
+        return shopEditor(shops.findOwnedShop(user.id()).orElse(null), mongo.findById(user.id(), ShopProfile.class));
     }
 
-    public ShopProfile saveShopProfile(User user, ShopProfile p) {
+    public ShopEditor saveShopProfile(User user, ShopEditor p) {
         role(user, "shop");
-        ShopProfile saved = mongo.save(new ShopProfile(user.id(), p.name().trim(), p.description().trim(),
-                p.address().trim(), p.mapLink(), p.services(), p.photo()));
-        Shop shop = mongo.findById(user.id(), Shop.class);
-        if (shop == null) {
-            shop = new Shop();
-            ShopVerification verification = mongo.findById(user.id(), ShopVerification.class);
-            boolean approved = verification != null && "APPROVED".equals(verification.status());
-            var requirement = mongo.findById("shopVerificationRequired", com.example.project.admin.platform.model.PlatformSetting.class);
-            boolean verificationRequired = requirement == null || Boolean.parseBoolean(requirement.settingValue());
-            shop.setStatus(approved || !verificationRequired ? Shop.Status.OPEN : Shop.Status.CLOSED);
-        }
-        shop.setId(user.id());
+        var existing = shops.findOwnedShop(user.id());
+        Shop shop = existing.orElseGet(Shop::new);
+        ShopProfile profile = new ShopProfile(user.id(), p.name().trim(),
+                p.description() == null ? "" : p.description().trim(), p.address().trim(), p.mapLink(),
+                p.services() == null ? List.of() : p.services(), p.photo());
         shop.setOwnerId(user.id());
-        shop.setName(saved.name());
-        shop.setDescription(saved.description());
-        shop.setAddress(saved.address());
+        shop.setName(profile.name());
+        shop.setDescription(profile.description());
+        shop.setAddress(profile.address());
+        if (p.phone() != null) shop.setPhone(p.phone().trim());
+        if (p.openingHours() != null) shop.setOpeningHours(p.openingHours().trim());
+        if (p.imageUrl() != null) shop.setImageUrl(p.imageUrl().trim());
+        if (existing.isPresent() && p.status() != null) shop.setStatus(p.status());
         if (shop.getCreatedAt() == null) shop.setCreatedAt(Instant.now());
-        mongo.save(shop);
-        return saved;
+        Shop saved = existing.isPresent() ? shops.replaceExisting(shop) : shops.create(user, shop);
+        return shopEditor(saved, mongo.save(profile));
+    }
+
+    private ShopEditor shopEditor(Shop shop, ShopProfile profile) {
+        if (shop == null && profile == null) return null;
+        String mapLink = profile == null ? "" : profile.mapLink();
+        List<String> services = profile == null || profile.services() == null ? List.of() : profile.services();
+        Photo photo = profile == null ? null : profile.photo();
+        if (shop == null) {
+            return new ShopEditor(null, profile.name(), profile.description(), profile.address(), mapLink,
+                    services, photo, null, null, null, null);
+        }
+        return new ShopEditor(shop.getId(), shop.getName(), shop.getDescription(), shop.getAddress(), mapLink,
+                services, photo, shop.getPhone(), shop.getOpeningHours(), shop.getStatus(), shop.getImageUrl());
     }
 
     public List<Pet> pets(User user) {

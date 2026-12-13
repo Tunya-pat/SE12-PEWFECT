@@ -1,19 +1,24 @@
 import { Component, inject, OnInit, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 
 import { PortalApi, ShopDetails } from '../../../core/api/portal-api.service';
 import { apiError } from '../../../core/api/api-http';
 import { finalize } from 'rxjs';
+import { RoomTypePanelComponent, ServiceCatalogPanelComponent } from '../../shop-admin/catalog-panels.component';
 
 @Component({
   selector: 'app-shop-details',
-  imports: [FormsModule],
+  imports: [FormsModule, RouterLink, RoomTypePanelComponent, ServiceCatalogPanelComponent],
   templateUrl: './shop-details.component.html',
   styleUrl: './shop-details.component.css'
 })
 export class ShopDetailsComponent implements OnInit {
   private readonly api = inject(PortalApi);
   readonly saving = signal(false);
+  readonly loading = signal(true);
+  readonly loadFailed = signal(false);
+  readonly shopId = signal<string | null>(null);
   readonly verify = output<void>();
   readonly serviceOptions = ['อาบน้ำสัตว์เลี้ยง', 'ตัดขน / แต่งทรง', 'สปาและบำรุงขน',
     'ตัดเล็บและเช็ดหู', 'รับฝากเลี้ยงรายวัน', 'รับฝากเลี้ยงค้างคืน'];
@@ -25,21 +30,36 @@ export class ShopDetailsComponent implements OnInit {
   name = '';
   description = '';
   address = '';
+  phone = '';
+  openingHours = '';
+  shopStatus: ShopDetails['status'] = null;
+  imageUrl = '';
   mapLink = '';
   services: string[] = [];
 
   ngOnInit(): void {
-    this.api.shop().subscribe({
+    this.load();
+  }
+
+  load(): void {
+    this.loading.set(true);
+    this.loadFailed.set(false);
+    this.api.shop().pipe(finalize(() => this.loading.set(false))).subscribe({
       next: details => {
         if (!details) return;
         this.name = details.name;
-        this.description = details.description;
+        this.description = details.description ?? '';
         this.address = details.address;
-        this.mapLink = details.mapLink;
-        this.services = details.services;
+        this.phone = details.phone ?? '';
+        this.openingHours = details.openingHours ?? '';
+        this.shopStatus = details.status ?? null;
+        this.imageUrl = details.imageUrl ?? '';
+        this.mapLink = details.mapLink ?? '';
+        this.services = details.services ?? [];
         this.photo.set(details.photo);
+        this.shopId.set(details.id ?? null);
       },
-      error: error => this.status.set({ text: apiError(error, 'โหลดข้อมูลร้านค้าไม่สำเร็จ'), error: true })
+      error: () => this.loadFailed.set(true)
     });
   }
 
@@ -93,18 +113,23 @@ export class ShopDetailsComponent implements OnInit {
 
   save(): void {
     const mapLink = this.mapUrl;
-    if (!this.name.trim() || !this.description.trim() || !this.address.trim() || !mapLink || !this.services.length) {
-      this.status.set({ text: 'กรอกข้อมูลที่จำเป็น เลือกบริการอย่างน้อยหนึ่งรายการ และระบุลิงก์ Google Maps ให้ถูกต้อง', error: true });
+    if (this.saving() || this.loading() || this.loadFailed() || this.readingPhoto()) return;
+    if (!this.name.trim() || !this.address.trim() || (this.mapLink.trim() && !mapLink)) {
+      this.status.set({ text: 'กรอกชื่อร้านและที่อยู่ และตรวจสอบลิงก์ Google Maps หากระบุไว้', error: true });
       return;
     }
     const details: ShopDetails = {
       name: this.name.trim(), description: this.description.trim(), address: this.address.trim(),
-      mapLink, services: this.services, photo: this.photo()
+      mapLink: mapLink ?? '', services: this.services, photo: this.photo(), phone: this.phone.trim(),
+      openingHours: this.openingHours.trim(), status: this.shopStatus, imageUrl: this.imageUrl.trim()
     };
-    if (this.saving()) return;
     this.saving.set(true);
     this.api.saveShop(details).pipe(finalize(() => this.saving.set(false))).subscribe({
-      next: () => this.status.set({ text: 'บันทึกข้อมูลร้านค้าแล้ว', error: false }),
+      next: saved => {
+        this.shopId.set(saved.id ?? null);
+        this.shopStatus = saved.status ?? null;
+        this.status.set({ text: 'บันทึกข้อมูลร้านค้าแล้ว', error: false });
+      },
       error: error => this.status.set({ text: apiError(error, 'บันทึกข้อมูลร้านค้าไม่สำเร็จ'), error: true })
     });
   }

@@ -19,6 +19,8 @@ import { CustomerDisputeComponent } from './features/customer/disputes/customer-
 import { SiteHeaderComponent } from './shared/site-header/site-header.component';
 import { ShopNavigationDestination } from './shared/shop-navigation';
 import { SiteFooterComponent } from './shared/site-footer/site-footer.component';
+import { ShopSidebarComponent } from './shared/shop-sidebar/shop-sidebar.component';
+import { RememberMenuGroupDirective } from './shared/remember-menu-group.directive';
 import { ShopDetailsComponent } from './features/shop/details/shop-details.component';
 import { AdminConsoleComponent } from './features/console/admin-console.component';
 
@@ -48,6 +50,7 @@ const googleErrors: Record<string, string> = {
   standalone: true,
   imports: [CommonModule, FormsModule, AdminPagesComponent, AuthFlowComponent, HelpCenterComponent,
     CustomerDashboardComponent, CustomerDisputeComponent, AdminSupportComponent, SiteHeaderComponent, SiteFooterComponent,
+    ShopSidebarComponent, RememberMenuGroupDirective,
     ShopDetailsComponent, AdminConsoleComponent, ChatDockComponent, StaffChatDockComponent],
   templateUrl: './app.component.html',
   styleUrl: './app.component.css'
@@ -76,6 +79,7 @@ export class AppComponent {
   changedPassword = '';
   accountBusy = false;
   adminTab = defaultAdminTab;
+  adminMenuExpanded = false;
   adminFinanceView: AdminFinanceView | null = null;
   adminPayoutId = '';
   toast = '';
@@ -169,8 +173,6 @@ export class AppComponent {
   reviews: Review[] = [];
   reviewBooking = '';
   reviewDraft = { rating: 5, content: '' };
-  reportedReview = '';
-  reviewReason = '';
   get reviewableBookings() {
     return this.accountHistory.filter(booking => booking.status === 'COMPLETED' && !this.reviews.some(review => review.id === booking.id));
   }
@@ -185,13 +187,6 @@ export class AppComponent {
     }, 'ส่งรีวิวไม่สำเร็จ');
   }
 
-  sendReviewReport(): void {
-    if (!this.reportedReview || !this.reviewReason.trim()) return;
-    this.performAccountAction(this.portal.reportReview(this.reportedReview, this.reviewReason), () => {
-      this.reportedReview = this.reviewReason = '';
-      this.notice('ส่งรายงานรีวิวแล้ว');
-    }, 'ส่งรายงานรีวิวไม่สำเร็จ');
-  }
   pets: Pet[] = [];
   petEditor = false;
   petEditId = '';
@@ -215,8 +210,7 @@ export class AppComponent {
   get adminSubtitle(): string { return adminSubtitles[this.adminTab] ?? ''; }
 
   navigateShop(destination: ShopNavigationDestination): void {
-    if (destination === 'reviews') this.openAccountSection('account-reviews');
-    else this.go(destination);
+    this.go(destination);
   }
 
   openAccountSection(id: string): void {
@@ -299,14 +293,15 @@ export class AppComponent {
   reloadAccountData(): void {
     if (!this.profile) return;
     this.accountDataError = '';
-    if (this.view === 'myAccount' || (this.view === 'account' && this.role !== 'customer')) {
+    if (this.view === 'myAccount' || (this.view === 'account' && this.role !== 'customer' && this.role !== 'shop')) {
       this.loadAccountData(this.portal.history(), value => this.accountHistory = value);
+    }
+    if (this.view === 'myAccount') {
       this.loadAccountData(this.portal.myReviews(), value => this.reviews = value);
       if (this.role === 'customer') this.loadAccountData(this.portal.pets(), value => this.pets = value);
     }
     if (this.view === 'account') {
       this.loadAccountData(this.portal.closure(), value => this.closure = value);
-      if (this.role === 'shop') this.loadAccountData(this.portal.verification(), value => this.applyVerification(value));
     }
     if (this.view === 'shopPayments') this.loadAccountData(this.portal.history(), value => this.accountHistory = value);
     if (this.view === 'shopPayouts') this.loadAccountData(this.portal.shopPayouts(), value => this.shopTransfers = value);

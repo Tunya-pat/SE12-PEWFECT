@@ -76,6 +76,7 @@
   align-items: center;
   gap: 12px;
   flex: none;
+  margin-inline-start: auto;
 }
 
 .notification-button {
@@ -93,13 +94,6 @@
   padding-block: 8px;
 }
 
-.shop-topbar .primary-nav :is(a, button) {
-  padding: 8px clamp(6px, .65vw, 12px);
-  font-size: 14px;
-  line-height: 1.4;
-  text-align: center;
-  white-space: nowrap;
-}
 
 @media (max-width: 1100px) {
   .topbar {
@@ -146,7 +140,4 @@
     font-size: 13px;
   }
 
-  .shop-topbar .primary-nav :is(a, button) {
-    font-size: 13px;
-  }
 }

@@ -14,13 +14,12 @@ import { Shop } from '../../models/shop-admin.model';
     <div class="sa-head">
       <div>
         <h2>ร้านค้าและบริการ</h2>
-        <p class="sa-muted">เพิ่ม แก้ไข หรือลบร้านค้า และตั้งค่าบริการอาบน้ำตัดขน/ห้องฝากเลี้ยงของแต่ละร้านได้ในหน้าแก้ไขร้าน</p>
+        <p class="sa-muted">ดูและแก้ไขข้อมูลร้านค้า บริการ และห้องฝากเลี้ยง</p>
       </div>
       <div class="sa-toolbar">
         <label class="sa-field">ค้นหาร้านค้า
           <input name="q" [(ngModel)]="q" (ngModelChange)="load()" placeholder="ชื่อหรือที่อยู่">
         </label>
-        <a class="button-primary" routerLink="/shop-admin/shops/new">+ เพิ่มร้านค้า</a>
       </div>
     </div>
 
@@ -28,7 +27,7 @@ import { Shop } from '../../models/shop-admin.model';
 
     <div class="sa-card">
       @if (!shops().length) {
-        <p class="sa-empty">ยังไม่มีร้านค้า กด “เพิ่มร้านค้า” เพื่อเริ่มต้น</p>
+        <p class="sa-empty">ไม่พบร้านค้า</p>
       } @else {
         <div class="sa-table-wrap">
           <table class="sa-table">

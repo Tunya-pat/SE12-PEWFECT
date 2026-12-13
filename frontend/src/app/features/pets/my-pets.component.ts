@@ -7,8 +7,8 @@ import { Pet, PetApiService, errorText } from '../../core/api/pet.service';
   standalone: true,
   imports: [RouterLink],
   template: `
-    <section class="wrap">
-      <h2>สัตว์เลี้ยงของฉัน</h2>
+    <section class="content-page form-page">
+      <h1>สัตว์เลี้ยงของฉัน</h1>
 
       @if (pets().length === 0) { <p class="muted">ยังไม่มีสัตว์เลี้ยง</p> }
       @for (p of pets(); track p.id) {
@@ -50,7 +50,6 @@ import { Pet, PetApiService, errorText } from '../../core/api/pet.service';
     </section>
   `,
   styles: [`
-    .wrap { max-width: 560px; margin: 0 auto; padding: 24px 16px; color: var(--bark, #453A30); }
     h3 { font-size: 16px; margin: 24px 0 8px; }
     label { display: block; margin: 12px 0 4px; font-size: 14px; }
     input, select { width: 100%; font: inherit; padding: 10px 12px; border: 1px solid #E9DFCF; border-radius: 12px; background: #fff; color: inherit; }

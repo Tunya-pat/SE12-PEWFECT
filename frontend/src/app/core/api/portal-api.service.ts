@@ -7,8 +7,10 @@ export interface BookingRow {
   amount: number; status: string; payments: { id: string; amount: number; status: string }[];
 }
 export interface ShopDetails {
+  id?: string | null;
   name: string; description: string; address: string; mapLink: string;
   services: string[]; photo: { name: string; url: string } | null;
+  phone?: string | null; openingHours?: string | null; status?: 'OPEN' | 'CLOSED' | null; imageUrl?: string | null;
 }
 export interface Closure { openBookings: number; openCases: number; openPayments: number; status: string }
 export interface Evidence { id: string; name: string }

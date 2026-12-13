@@ -9,6 +9,10 @@ export interface Shop {
   address: string;
   phone: string;
   openingHours: string;
+  category?: 'grooming' | 'boarding';
+  maxQueue?: number;
+  openTime?: string;
+  endTime?: string;
   imageUrl?: string;
   status: ShopStatus;
   createdAt?: string;

@@ -65,13 +65,13 @@ public class PortalController {
     }
 
     @GetMapping("/me/shop")
-    ResponseEntity<ShopProfile> shop(HttpServletRequest request) {
-        ShopProfile profile = portal.shopProfile(access.requireUser(request));
+    ResponseEntity<ShopEditor> shop(HttpServletRequest request) {
+        ShopEditor profile = portal.shopProfile(access.requireUser(request));
         return profile == null ? ResponseEntity.noContent().build() : ResponseEntity.ok(profile);
     }
 
     @PutMapping("/me/shop")
-    ShopProfile shop(@Valid @RequestBody ShopProfile input, HttpServletRequest request) {
+    ShopEditor shop(@Valid @RequestBody ShopEditor input, HttpServletRequest request) {
         return portal.saveShopProfile(access.requireUser(request), input);
     }
 

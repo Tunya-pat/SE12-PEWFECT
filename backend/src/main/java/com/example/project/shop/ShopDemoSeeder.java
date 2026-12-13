@@ -132,7 +132,7 @@ public class ShopDemoSeeder implements CommandLineRunner {
 
     private static Shop shop(String id, String name, String desc, String address, String phone, String hours, Instant at) {
         Shop s = new Shop(name);
-        s.setId(id);
+        s.setId(id == null ? Shop.newId() : id);
         s.setDescription(desc);
         s.setAddress(address);
         s.setPhone(phone);

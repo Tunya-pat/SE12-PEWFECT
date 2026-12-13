@@ -13,7 +13,7 @@ import { PRODUCT_CATEGORY_ICONS, Product, RoomType, ServiceOffering, Shop } from
   imports: [RouterLink, DecimalPipe],
   styleUrl: './shop-directory.css',
   template: `
-    <section class="content-page">
+    <section class="content-page sd-detail-page">
       <a class="sd-back" routerLink="/shops">← ร้านค้าทั้งหมด</a>
 
       @if (error()) {

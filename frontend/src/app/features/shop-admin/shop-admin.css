@@ -1,10 +1,5 @@
 /* สไตล์ของ S9 (โหลดเป็น styleUrl ของแต่ละหน้า ไม่แก้ src/styles.css กลาง) ใช้ตัวแปรสีของธีมกลาง Pumpkin & Oat */
 :host { display: block; min-width: 0; }
-.content-page.shop-admin-page {
-  width: min(100% - clamp(28px, 5vw, 64px), 1280px);
-  margin-inline: auto;
-  padding-block: clamp(24px, 4vw, 44px) 56px;
-}
 .shop-admin-page h1 { margin: 0 0 24px; font-size: clamp(24px, 3vw, 32px); }
 
 .sa-card { background: var(--color-card); border: 1px solid var(--color-border); border-radius: var(--radius-card); box-shadow: var(--shadow-card); padding: 20px 22px; min-width: 0; }
@@ -22,7 +17,7 @@
 .sa-field input:focus, .sa-field select:focus, .sa-field textarea:focus { outline: 2px solid var(--color-primary); outline-offset: 1px; }
 .sa-field .sa-err { color: #b3261e; font-weight: 400; }
 .sa-form { display: grid; gap: 14px; }
-.sa-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; }
+.sa-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 14px; }
 .sa-check { display: flex; align-items: center; gap: 8px; font-size: 13px; }
 .sa-check input { width: 16px; height: 16px; accent-color: var(--color-primary); }
 .sa-actions { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
@@ -38,7 +33,7 @@
 .sa-empty { color: var(--color-text-muted); text-align: center; padding: 26px 10px; margin: 0; }
 .sa-muted { color: var(--color-text-muted); font-size: 12px; }
 
-.sa-table-wrap { overflow-x: auto; }
+.sa-table-wrap { max-width: 100%; overflow-x: auto; }
 .sa-table { width: 100%; border-collapse: collapse; font-size: 13px; }
 .sa-table th { text-align: left; font-weight: 600; color: var(--color-text-muted); padding: 8px 10px; border-bottom: 2px solid var(--color-border-strong); white-space: nowrap; }
 .sa-table td { padding: 11px 10px; border-bottom: 1px solid var(--color-border); vertical-align: middle; }

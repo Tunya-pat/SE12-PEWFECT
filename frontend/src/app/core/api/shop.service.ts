@@ -19,7 +19,6 @@ export class ShopApiService {
     return this.http.get<ShopSummary[]>('/api/shops/directory', { params });
   }
   shop(id: string) { return this.http.get<Shop>(`/api/shops/${id}`); }
-  createShop(body: Shop) { return this.http.post<Shop>('/api/shops', body); }
   updateShop(id: string, body: Shop) { return this.http.put<Shop>(`/api/shops/${id}`, body); }
   deleteShop(id: string) { return this.http.delete<void>(`/api/shops/${id}`); }
 

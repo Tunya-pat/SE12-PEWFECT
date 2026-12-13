@@ -5,16 +5,17 @@
     <button class="pill primary" type="button" (click)="restoreSession()">ลองอีกครั้ง</button>
   </ng-container>
 </section>
-<div *ngIf="sessionStatus === 'ready' || publicView" class="app" [class.workspace]="workspaceView"
-  [class.shop-account-layout]="workspaceView && role === 'shop'"
+@let shopPortal = role === 'shop' && (view === 'dashboard' || view === 'help' || view === 'account' || view === 'shopDetails' || view === 'verify' || view === 'shopPayments' || view === 'shopPayouts') ? view : null;
+<div *ngIf="sessionStatus === 'ready' || publicView" class="app" [class.workspace]="workspaceView && !shopPortal"
+  [class.shop-portal]="shopPortal"
   [class.customer-account-layout]="view === 'account' && role === 'customer'">
   <app-customer-dashboard *ngIf="view === 'dashboard' && role === 'customer'" (navigate)="go($event)" (notify)="notice($event)" />
-  <p class="page-width panel" *ngIf="maintenanceNotice" role="status">Pewfect อยู่ระหว่างบำรุงรักษาระบบ</p>
-  <section class="page-width panel" *ngIf="announcements.length && (view === 'dashboard' || view === 'myAccount')">
+  <p class="page-width panel shop-portal-notice" *ngIf="maintenanceNotice" role="status">Pewfect อยู่ระหว่างบำรุงรักษาระบบ</p>
+  <section class="page-width panel shop-portal-notice" *ngIf="announcements.length && (view === 'dashboard' || view === 'myAccount')">
     <h2>ประกาศจาก Pewfect</h2>
     <article class="list-item" *ngFor="let item of announcements"><span><strong>{{ item.title }}</strong><small>{{ item.content }}</small></span></article>
   </section>
-  <p class="page-width" *ngIf="accountDataError" role="alert">{{ accountDataError }} <button class="outline-pill" (click)="reloadAccountData()">ลองอีกครั้ง</button></p>
+  <p class="page-width shop-portal-notice" *ngIf="accountDataError" role="alert">{{ accountDataError }} <button class="outline-pill" (click)="reloadAccountData()">ลองอีกครั้ง</button></p>
   <main class="content-page page-width" *ngIf="view === 'staff'">
     <div class="panel-heading"><h1>พื้นที่เจ้าหน้าที่สนับสนุน</h1><button class="outline-pill" (click)="logout()">ออกจากระบบ</button></div>
     <button class="outline-pill" *ngIf="staffGrants.includes('tickets')" (click)="staffMode = 'tickets'">Support Tickets</button>
@@ -24,8 +25,11 @@
   <div class="toast" role="status" *ngIf="toast">{{ toast }} <button (click)="toast = ''" aria-label="ปิด">×</button></div>
 
   <app-site-header class="customer-portal-header" *ngIf="role === 'customer' && (view === 'myAccount' || view === 'help' || view === 'customerDispute' || view === 'account')" [helpActive]="view === 'help' || view === 'customerDispute'" />
-  @if (role === 'shop' && (view === 'dashboard' || view === 'help' || view === 'account' || view === 'shopDetails' || view === 'verify' || view === 'shopPayments' || view === 'shopPayouts')) {
-    <app-site-header class="customer-portal-header" [shopPage]="view" (shopNavigate)="navigateShop($event)" (notify)="notice($event)" />
+  @if (shopPortal) {
+    <app-site-header class="shop-portal-header" [shopPage]="shopPortal" (notify)="notice($event)" />
+    <app-shop-sidebar [page]="shopPortal" (shopNavigate)="navigateShop($event)" (notify)="notice($event)">
+      <button class="shop-sidebar-logout outline-pill" type="button" (click)="logout()">ออกจากระบบ</button>
+    </app-shop-sidebar>
   }
   @if (role === 'shop' && (view === 'shopPayments' || view === 'shopPayouts')) {
     <main class="content-page page-width shop-finance-page">
@@ -131,11 +135,30 @@
     (homeRequested)="go('dashboard')" (notify)="notice($event)" />
 
   <ng-container *ngIf="workspaceView">
-    <aside class="sidebar" *ngIf="view !== 'account' || role !== 'customer'" [class.admin-sidebar]="view === 'admin'">
+    <aside class="sidebar" *ngIf="!shopPortal && (view !== 'account' || role !== 'customer')" [class.admin-sidebar]="view === 'admin'">
       <button *ngIf="view === 'admin'" class="brand" type="button" aria-label="หน้าแรกหลังบ้าน Pawfect" (click)="go('dashboard')">
         <img src="assets/auth/paw.svg" width="28" height="28" alt=""> Pawfect
       </button>
-      <ng-container *ngIf="view === 'admin'"><div class="nav-group" *ngFor="let group of adminGroups"><small>{{ group.title }}</small><button *ngFor="let item of group.items" [class.active]="activeAdminMenu === item" [attr.aria-current]="activeAdminMenu === item ? 'page' : null" (click)="selectAdminTab(item)"><svg class="admin-nav-icon" aria-hidden="true"><use [attr.href]="'assets/auth/ui-icons.svg#' + adminIcons[item]"></use></svg> {{ item === 'แดชบอร์ด (Analytics)' ? 'ภาพรวมระบบ (Analytics)' : item }}</button></div></ng-container>
+      @if (view === 'admin') {
+        <button class="admin-menu-toggle" type="button" aria-controls="admin-sidebar-menu"
+          [attr.aria-expanded]="adminMenuExpanded" (click)="adminMenuExpanded = !adminMenuExpanded">
+          <span aria-hidden="true">☰</span> เมนูหลังบ้าน
+        </button>
+        <nav id="admin-sidebar-menu" class="admin-menu" aria-label="เมนูหลังบ้าน" [class.expanded]="adminMenuExpanded">
+          @for (group of adminGroups; track group.title) {
+            <details class="portal-menu-group" [appRememberMenuGroup]="'admin.' + group.title">
+              <summary>{{ group.title }}</summary>
+              @for (item of group.items; track item) {
+                <button type="button" [class.active]="activeAdminMenu === item"
+                  [attr.aria-current]="activeAdminMenu === item ? 'page' : null" (click)="selectAdminTab(item); adminMenuExpanded = false">
+                  <svg class="admin-nav-icon" aria-hidden="true"><use [attr.href]="'assets/auth/ui-icons.svg#' + adminIcons[item]"></use></svg>
+                  {{ item === 'แดชบอร์ด (Analytics)' ? 'ภาพรวมระบบ (Analytics)' : item }}
+                </button>
+              }
+            </details>
+          }
+        </nav>
+      }
       <div class="sidebar-footer" *ngIf="view === 'admin'">
         <button class="sidebar-identity" type="button" [class.active]="adminTab === adminAccountTab"
           [attr.aria-current]="adminTab === adminAccountTab ? 'page' : null" (click)="selectAdminTab(adminAccountTab)">
@@ -145,16 +168,12 @@
         <div class="sidebar-footer-actions"><button class="logout" type="button" (click)="logout()"><svg aria-hidden="true"><use href="assets/auth/ui-icons.svg#logout"></use></svg>ออก</button></div>
       </div>
       <ng-container *ngIf="view !== 'admin'">
-        <button *ngIf="role === 'admin'" (click)="go('admin')">← กลับหน้าผู้ดูแลระบบ</button><small class="side-caption">{{ role === 'shop' ? 'เมนูบัญชีเจ้าของร้านค้า' : role === 'customer' ? 'เมนูบัญชีลูกค้า' : 'เมนูบัญชีลูกค้า • ' + name }}</small>
+        <button *ngIf="role === 'admin'" (click)="go('admin')">← กลับหน้าผู้ดูแลระบบ</button><small class="side-caption">{{ role === 'customer' ? 'เมนูบัญชีลูกค้า' : 'เมนูบัญชีลูกค้า • ' + name }}</small>
         <button *ngIf="role === 'customer'" type="button" (click)="go('dashboard')">หน้าแรก</button>
-        <button [class.active]="view === 'account'" (click)="go('account')">{{ role === 'shop' ? 'ข้อมูลเจ้าของร้าน' : 'ข้อมูลส่วนตัว' }} &amp; ความปลอดภัย</button>
-        <ng-container *ngIf="role === 'shop'; else customerSidebar">
-          <button type="button" [class.active]="view === 'shopDetails'" [attr.aria-current]="view === 'shopDetails' ? 'page' : null" (click)="go('shopDetails')">รายละเอียดร้านค้า</button>
-          <button [class.active]="view === 'verify'" (click)="go('verify')">เอกสารยืนยันร้าน &amp; สถานะ</button>
-           <a href="/shop/disputes">ข้อพิพาทของร้านค้า</a>
-        </ng-container>
-        <ng-template #customerSidebar><button (click)="go('myAccount')">ภาพรวมบัญชีของฉัน</button><button (click)="openAccountSection('member-pets-heading')">โปรไฟล์สัตว์เลี้ยงของฉัน</button></ng-template>
-        <button *ngIf="role !== 'shop'" (click)="openAccountSection('account-history')">ประวัติการจองที่เคยจอง</button>
+        <button [class.active]="view === 'account'" (click)="go('account')">ข้อมูลส่วนตัว &amp; ความปลอดภัย</button>
+        <button (click)="go('myAccount')">ภาพรวมบัญชีของฉัน</button>
+        <button (click)="openAccountSection('member-pets-heading')">โปรไฟล์สัตว์เลี้ยงของฉัน</button>
+        <button (click)="openAccountSection('account-history')">ประวัติการจองที่เคยจอง</button>
         <button class="logout" (click)="logout()">ออกจากระบบ</button>
       </ng-container>
     </aside>
@@ -329,20 +348,15 @@
   </form>
   <button type="button" class="outline-pill" (click)="logout()" [disabled]="accountBusy">ออกจากระบบ</button>
 </section></div><div>
-  <section class="panel" *ngIf="role === 'shop'">
-    <div class="panel-heading"><h2>ยืนยันตัวตนร้านค้า</h2><span class="status-chip">{{ verification.verification?.status || 'ยังไม่ส่งเอกสาร' }}</span></div>
-    <button class="pill primary" (click)="go('verify')">เปิดหน้าสถานะและเอกสาร</button>
-  </section>
-  <section class="panel" id="account-history" *ngIf="role !== 'customer'">
-    <h2>{{ role === 'shop' ? 'ประวัติการให้บริการ' : 'ประวัติการจอง' }}</h2>
+  <section class="panel" id="account-history" *ngIf="role !== 'customer' && role !== 'shop'">
+    <h2>ประวัติการจอง</h2>
     <p *ngIf="!accountHistory.length">ยังไม่มีรายการ</p>
     <article class="list-item" *ngFor="let row of accountHistory">
-      <span><strong>{{ role === 'shop' ? row.customer || row.id : row.shop || row.id }}</strong><small>{{ row.id }} · {{ row.date | date:'dd/MM/yyyy HH:mm' }} · {{ row.amount | currency:'THB' }}</small></span>
+      <span><strong>{{ row.shop || row.id }}</strong><small>{{ row.id }} · {{ row.date | date:'dd/MM/yyyy HH:mm' }} · {{ row.amount | currency:'THB' }}</small></span>
       <span class="status-chip">{{ row.status }}</span>
     </article>
   </section>
 
-  <ng-container *ngIf="role === 'shop'"><ng-container *ngTemplateOutlet="accountReviews" /></ng-container>
   <section class="panel danger" *ngIf="(role === 'shop' || role === 'customer') && closure as state">
     <h2>คำขอปิดบัญชี</h2>
     <div class="list-item">การจองที่ยังดำเนินการ <span>{{ state.openBookings }}</span></div>
@@ -393,16 +407,11 @@
 
   <ng-template #accountReviews>
   <section class="panel" id="account-reviews">
-    <h2>{{ role === 'shop' ? 'รีวิวร้านของคุณ' : 'รีวิวของฉัน' }}</h2>
+    <h2>รีวิวของฉัน</h2>
     <p *ngIf="!reviews.length">ยังไม่มีรีวิว</p>
     <div class="list-item" *ngFor="let review of reviews">
       <span><strong>{{ review.rating }} / 5 · {{ review.status }}</strong><small>{{ review.content }}</small></span>
-      <button type="button" class="text-link" *ngIf="role === 'shop' && review.status === 'VISIBLE'" (click)="reportedReview = review.id; reviewReason = ''">รายงาน</button>
     </div>
-    <form *ngIf="role === 'shop' && reportedReview" (ngSubmit)="sendReviewReport()">
-      <label>เหตุผลที่รายงาน<textarea [(ngModel)]="reviewReason" name="reason" maxlength="1000" required></textarea></label>
-      <button class="pill primary" [disabled]="accountBusy">ส่งรายงาน</button>
-    </form>
     <form *ngIf="role === 'customer' && reviewableBookings.length" (ngSubmit)="sendReview()">
       <label>รายการจอง<select [(ngModel)]="reviewBooking" name="booking" required>
         <option value="">เลือกรายการที่ใช้บริการเสร็จแล้ว</option>
