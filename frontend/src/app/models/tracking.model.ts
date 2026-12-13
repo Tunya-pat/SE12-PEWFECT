@@ -21,6 +21,10 @@ export interface StatusStep {
 export interface BookingSummary {
   bookingId: string;
   serviceType: 'GROOMING' | 'BOARDING' | null;
+  /** ชื่อบริการที่จองจริง เช่น "อาบน้ำ", "อาบน้ำ + ตัดขน", "ฝากเลี้ยง" */
+  serviceLabel: string;
+  /** สถานะใบจองของระบบจอง เช่น PENDING, CONFIRMED, CANCELLED, REJECTED */
+  bookingStatus: string | null;
   petName: string;
   petSpecies: string | null;
   customerId: string;
@@ -52,6 +56,8 @@ export interface DiaryUpdate {
   mediaUrl: string | null;
   caption: string;
   createdAt: string;
+  /** null = ยังไม่เคยแก้ไข */
+  editedAt: string | null;
 }
 
 /** Chat_Room */

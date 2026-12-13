@@ -1,5 +1,8 @@
 import { DecimalPipe } from '@angular/common';
-import { Component, output, signal } from '@angular/core';
+import { Component, inject, output, signal } from '@angular/core';
+import { finalize } from 'rxjs';
+import { BookingRow, Dispute, PortalApi } from '../../../core/api/portal-api.service';
+import { apiError } from '../../../core/api/api-http';
 import { FormsModule } from '@angular/forms';
 
 @Component({
@@ -15,10 +18,26 @@ export class CustomerDisputeComponent {
     { id: 'service', label: 'คำร้องเรียนคุณภาพบริการ', description: 'บริการไม่ตรงตามที่ตกลงไว้', icon: 'alert' },
     { id: 'incident', label: 'รายงานเหตุสัตว์เลี้ยง', description: 'บาดเจ็บ แพ้ หรืออาการผิดปกติหลังรับบริการ', icon: 'ticket' }
   ];
-  readonly bookings = [
-    { id: 'BK-261204', shop: 'Paw & Bubbles Studio', pet: 'น้องโมจิ (Golden Retriever)', payment: 'PAY-88438', amount: 850 },
-    { id: 'BK-261180', shop: 'Happy Paws Hotel', pet: 'น้องมีมี่ (Scottish Fold)', payment: 'PAY-88391', amount: 1200 }
-  ];
+  readonly api = inject(PortalApi);
+  bookings: BookingRow[] = [];
+  cases: Dispute[] = [];
+  saving = false;
+  error = '';
+
+  ngOnInit(): void {
+    this.api.history().subscribe({
+      next: rows => this.bookings = rows,
+      error: error => this.error = apiError(error, 'โหลดรายการจองไม่สำเร็จ')
+    });
+    this.loadCases();
+  }
+
+  private loadCases(): void {
+    this.api.disputes().subscribe({
+      next: rows => this.cases = rows,
+      error: error => this.error = apiError(error, 'โหลดข้อพิพาทไม่สำเร็จ')
+    });
+  }
   readonly outcomes = ['คืนเงินมัดจำเต็มจำนวน', 'ขอคืนเงินบางส่วน', 'ให้ตรวจสอบและชี้แจง', 'ขอให้ติดตามอาการสัตว์เลี้ยง'];
   readonly files = signal<File[]>([]);
   readonly fileError = signal('');
@@ -57,6 +76,28 @@ export class CustomerDisputeComponent {
 
   submit(valid: boolean): void {
     if (!valid || !this.booking || !this.subject.trim() || !this.detail.trim()) return;
-    this.submitted.set(true);
+    if (this.saving) return;
+    this.error = '';
+    this.submitted.set(false);
+    const payload = new FormData();
+    payload.set('bookingId', this.bookingId);
+    payload.set('category', this.categoryId);
+    payload.set('subject', this.subject);
+    payload.set('description', this.detail);
+    payload.set('eventDate', this.eventDate);
+    payload.set('outcome', this.outcome);
+    if (this.amount !== null) payload.set('amount', String(this.amount));
+    this.files().forEach(file => payload.append('files', file));
+    this.saving = true;
+    this.api.createDispute(payload).pipe(finalize(() => this.saving = false)).subscribe({
+      next: () => {
+        this.submitted.set(true);
+        this.bookingId = this.eventDate = this.subject = this.detail = this.outcome = '';
+        this.amount = null;
+        this.files.set([]);
+        this.loadCases();
+      },
+      error: error => this.error = apiError(error, 'ส่งคำร้องไม่สำเร็จ')
+    });
   }
 }

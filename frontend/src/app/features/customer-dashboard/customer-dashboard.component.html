@@ -40,7 +40,8 @@
             <div class="shop-image"><span *ngIf="shop.category">{{ shop.category === 'grooming' ? 'อาบน้ำ-ตัดขน' : 'ฝากเลี้ยง / โรงแรม' }}</span></div>
             <div class="shop-body">
               <h3>{{ shop.name }}</h3>
-              <p *ngIf="shop.location">{{ shop.location }}</p>
+              <p *ngIf="shop.address">{{ shop.address }}</p>
+              <p *ngIf="shop.openingHours && !(shop.openTime && shop.endTime)">{{ shop.openingHours }}</p>
               <p *ngIf="shop.openTime && shop.endTime">เวลาเปิด {{ shop.openTime }} – {{ shop.endTime }}</p>
             </div>
           </article>

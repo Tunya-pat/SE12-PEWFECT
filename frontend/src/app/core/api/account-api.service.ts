@@ -1,8 +1,8 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 
-export type Role = 'customer' | 'shop' | 'admin';
-export type SignupRole = Exclude<Role, 'admin'>;
+export type Role = 'customer' | 'shop' | 'admin' | 'staff';
+export type SignupRole = 'customer' | 'shop';
 
 export interface Preferences {
   serviceNotifications: boolean;
@@ -21,6 +21,7 @@ export interface Profile extends ProfileInput {
   email: string;
   createdAt: string;
   preferences: Preferences;
+  profileImageUrl: string | null;
 }
 
 export interface SignupInput {
@@ -50,7 +51,16 @@ export class AccountApi {
   private readonly url = '/api/account';
 
   me() { return this.http.get<Profile>(`${this.url}/me`); }
-  login(email: string, password: string) { return this.http.post<Profile>(`${this.url}/login`, { email, password }); }
+  login(email: string, password: string) { return this.http.post<Profile | { challenge: Challenge }>(`${this.url}/login`, { email, password }); }
+  verifyLoginOtp(code: string) { return this.http.post<Profile>(`${this.url}/login/otp`, { code }); }
+  resendLoginOtp() { return this.http.post<Challenge>(`${this.url}/login/otp/resend`, {}); }
+  loginOtpStatus() { return this.http.get<{ enabled: boolean }>(`${this.url}/me/login-otp`); }
+  requestLoginOtpSetup(password: string) {
+    return this.http.post<Challenge>(`${this.url}/me/login-otp/challenge`, { password, enabled: true });
+  }
+  setLoginOtp(password: string, enabled: boolean, code?: string) {
+    return this.http.put<{ enabled: boolean }>(`${this.url}/me/login-otp`, { password, enabled, code });
+  }
   startGoogle(signup?: { role: SignupRole; consent: boolean; marketingConsent: boolean }) {
     return this.http.post<{ url: string }>(`${this.url}/google/start`, signup ?? {});
   }
@@ -68,6 +78,11 @@ export class AccountApi {
   verifyRecovery(code: string) { return this.http.post<void>(`${this.url}/recovery/verify`, { code }); }
   resetPassword(password: string) { return this.http.post<void>(`${this.url}/recovery/password`, { password }); }
   updateProfile(input: ProfileInput) { return this.http.put<Profile>(`${this.url}/me`, input); }
+  uploadProfileImage(file: File) {
+    const data = new FormData();
+    data.append('file', file);
+    return this.http.put<{ profileImageUrl: string }>(`${this.url}/me/profile-image`, data);
+  }
   updatePreferences(input: Preferences) { return this.http.put<Preferences>(`${this.url}/me/preferences`, input); }
   changePassword(currentPassword: string, password: string) {
     return this.http.put<void>(`${this.url}/me/password`, { currentPassword, password });

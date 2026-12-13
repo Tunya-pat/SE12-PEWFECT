@@ -5,7 +5,8 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { apiError } from '../../core/api/api-http';
-import { Shop, ShopApi } from '../../core/api/shop-api.service';
+import { ShopApiService } from '../../core/api/shop.service';
+import { Shop } from '../../models/shop-admin.model';
 import { SiteHeaderComponent } from '../../shared/site-header/site-header.component';
 
 @Component({
@@ -16,7 +17,7 @@ import { SiteHeaderComponent } from '../../shared/site-header/site-header.compon
   styleUrl: './customer-dashboard.component.css'
 })
 export class CustomerDashboardComponent {
-  private readonly api = inject(ShopApi);
+  private readonly api = inject(ShopApiService);
   private readonly destroyRef = inject(DestroyRef);
   @Output() navigate = new EventEmitter<'help'>();
   @Output() notify = new EventEmitter<string>();
@@ -43,7 +44,7 @@ export class CustomerDashboardComponent {
     if (!this.searched) return this.shops;
     const term = this.searchTerm.trim().toLocaleLowerCase();
     return this.shops.filter(shop => (this.service === 'all' || shop.category === this.service) &&
-      (!term || `${shop.name} ${shop.location ?? ''}`.toLocaleLowerCase().includes(term)));
+      (!term || `${shop.name} ${shop.address ?? ''}`.toLocaleLowerCase().includes(term)));
   }
 
   search(): void {

@@ -33,6 +33,13 @@ public class ChatMessage {
         this.createdAt = createdAt;
     }
 
+    /** ถอนรูป/วิดีโอออกจากข้อความ (เช่น ร้านลบโพสต์ไดอารี่ที่ลงผิด) เหลือเป็นข้อความแจ้งแทน */
+    public void retractMedia(String note) {
+        this.messageType = MessageType.TEXT;
+        this.mediaUrl = null;
+        this.content = note;
+    }
+
     public String getId() { return id; }
     public String getRoomId() { return roomId; }
     public String getSenderId() { return senderId; }

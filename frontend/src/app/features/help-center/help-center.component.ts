@@ -2,7 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, DestroyRef, inject, Input, OnChanges, output } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { finalize, timeout } from 'rxjs';
+import { finalize, Subscription, timeout } from 'rxjs';
 import { apiError } from '../../core/api/api-http';
 import { Faq, Message, SupportApi, Ticket, TicketInput, ticketStatusLabels } from '../../core/api/support-api.service';
 
@@ -16,6 +16,9 @@ export class HelpCenterComponent implements OnChanges {
   private readonly api = inject(SupportApi);
   private readonly destroyRef = inject(DestroyRef);
   private submittedDraft?: TicketInput;
+  private updates?: Subscription;
+  private ticketRequest?: Subscription;
+  private messageRequest?: Subscription;
   @Input() signedIn = false;
   @Input() sessionReady = true;
   @Input() customerReportsVisible = false;
@@ -49,11 +52,19 @@ export class HelpCenterComponent implements OnChanges {
   constructor() { this.loadFaqs(); }
 
   ngOnChanges(): void {
-    if (this.signedIn) this.loadTickets();
-    else {
+    if (this.signedIn) {
+      if (!this.updates || this.updates.closed) {
+        this.loadTickets();
+        this.updates = this.api.ticketChanges().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+          this.loadTickets(false);
+          this.refreshChat(false);
+        });
+      }
+    } else {
+      this.updates?.unsubscribe();
+      this.ticketRequest?.unsubscribe();
       this.tickets = [];
-      this.current = undefined;
-      this.messages = [];
+      this.closeChat();
     }
   }
 
@@ -81,50 +92,71 @@ export class HelpCenterComponent implements OnChanges {
     });
   }
 
-  loadTickets(): void {
-    this.loadingTickets = true;
-    this.ticketError = '';
+  loadTickets(showLoading = true): void {
+    if (!showLoading && this.ticketRequest && !this.ticketRequest.closed) return;
+    this.ticketRequest?.unsubscribe();
+    if (showLoading) {
+      this.loadingTickets = true;
+      this.ticketError = '';
+    }
     const knownIds = new Set(this.tickets.map(ticket => ticket.id));
-    this.api.tickets().pipe(takeUntilDestroyed(this.destroyRef), finalize(() => this.loadingTickets = false)).subscribe({
+    this.ticketRequest = this.api.tickets().pipe(timeout(10000), takeUntilDestroyed(this.destroyRef),
+      finalize(() => this.loadingTickets = false)).subscribe({
       next: tickets => {
         if (!this.signedIn) return;
+        this.ticketError = '';
         const fetchedIds = new Set(tickets.map(ticket => ticket.id));
         const createdWhileLoading = this.tickets.filter(ticket => !knownIds.has(ticket.id) && !fetchedIds.has(ticket.id));
         this.tickets = [...createdWhileLoading, ...tickets];
         if (this.current) this.current = tickets.find(item => item.id === this.current?.id) ?? this.current;
       },
-      error: error => this.ticketError = apiError(error, 'โหลด Ticket ไม่สำเร็จ')
+      error: error => {
+        if (showLoading || !this.tickets.length) this.ticketError = apiError(error, 'โหลด Ticket ไม่สำเร็จ');
+      }
     });
   }
 
   openTicketForm(): void {
-    this.current = undefined;
+    this.closeChat();
     requestAnimationFrame(() => document.getElementById('new-support-ticket')?.scrollIntoView({ behavior: 'smooth' }));
   }
 
   openChat(ticket: Ticket): void {
+    if (this.current?.id === ticket.id) return;
+    this.closeChat();
     this.current = ticket;
-    this.messages = [];
-    this.draft = '';
     this.refreshChat();
   }
 
-  refreshChat(): void {
+  closeChat(): void {
+    this.messageRequest?.unsubscribe();
+    this.current = undefined;
+    this.messages = [];
+    this.draft = '';
+    this.loadingMessages = false;
+    this.messageError = '';
+  }
+
+  trackMessage(_: number, message: Message): string { return message.id; }
+
+  refreshChat(showLoading = true): void {
     const ticket = this.current;
     if (!ticket) return;
-    this.loadingMessages = true;
-    this.messageError = '';
-    this.loadTickets();
-    this.api.messages(ticket.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    this.messageRequest?.unsubscribe();
+    if (showLoading) {
+      this.loadingMessages = true;
+      this.messageError = '';
+    }
+    this.messageRequest = this.api.messages(ticket.id).pipe(timeout(10000), takeUntilDestroyed(this.destroyRef),
+      finalize(() => this.loadingMessages = false)).subscribe({
       next: messages => {
         if (this.current?.id !== ticket.id) return;
         this.messages = messages;
-        this.loadingMessages = false;
+        this.messageError = '';
       },
       error: error => {
         if (this.current?.id !== ticket.id) return;
-        this.messageError = apiError(error, 'โหลดข้อความไม่สำเร็จ');
-        this.loadingMessages = false;
+        if (showLoading || !this.messages.length) this.messageError = apiError(error, 'โหลดข้อความไม่สำเร็จ');
       }
     });
   }
@@ -137,8 +169,9 @@ export class HelpCenterComponent implements OnChanges {
     this.api.send(ticket.id, text).pipe(takeUntilDestroyed(this.destroyRef), finalize(() => this.sending = false)).subscribe({
       next: message => {
         if (this.current?.id !== ticket.id) return;
-        this.messages = [...this.messages, message];
-        this.draft = '';
+        if (!this.messages.some(item => item.id === message.id)) this.messages = [...this.messages, message];
+        if (this.draft.trim() === text) this.draft = '';
+        this.refreshChat(false);
       },
       error: error => this.notify.emit(apiError(error, 'ส่งข้อความไม่สำเร็จ'))
     });

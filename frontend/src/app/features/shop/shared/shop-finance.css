@@ -34,8 +34,8 @@
 .part-note.err{background:#ffdad6;color:#410002}
 .small-text{font-size:11px;text-align:right}
 
-@media(max-width:1220px){.filters{grid-template-columns:1fr 1fr}}
-@media(max-width:1220px){.filters{grid-template-columns:1fr}.status-pair{grid-template-columns:1fr}}
+@media(max-width:1220px){.filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){.filters,.status-pair{grid-template-columns:minmax(0,1fr)}}
 
 /* ---------- หน้ารายได้และประวัติจ่ายเงิน ---------- */
 .activity.warn-box{background:#fff0e0;color:#5c3008}

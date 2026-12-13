@@ -30,14 +30,13 @@
           <button type="button" [class.chosen]="internal" (click)="internal = true; reply = ''">บันทึกภายใน</button>
         </div>
         <div class="chat" aria-live="polite">
-          <div *ngFor="let message of visibleMessages" [class.staff-message]="message.own">
+          <div *ngFor="let message of visibleMessages; trackBy: trackMessage" [class.staff-message]="message.own">
             <small>{{ message.sentAt | date:'dd/MM HH:mm' }}</small><p>{{ message.text }}</p>
           </div>
           <p *ngIf="loadingMessages">กำลังโหลดข้อความ…</p>
-          <p *ngIf="messageError">{{ messageError }}</p>
+          <p *ngIf="messageError">{{ messageError }} <button type="button" class="subtle" (click)="loadMessages()">ลองใหม่</button></p>
           <p *ngIf="!loadingMessages && !messageError && !visibleMessages.length">ยังไม่มีข้อความ</p>
         </div>
-        <button type="button" class="subtle" [disabled]="loadingMessages" (click)="loadMessages()">โหลดข้อความล่าสุด</button>
         <form *ngIf="internal || ticket.status !== 'RESOLVED'" (ngSubmit)="send()">
           <label>{{ internal ? 'บันทึกภายใน' : 'ข้อความตอบกลับ' }}<textarea name="reply" [(ngModel)]="reply" rows="3" maxlength="4000" required></textarea></label>
         <div class="button-row"><button class="action" [disabled]="saving || loadingMessages">{{ internal ? 'บันทึกข้อความ' : 'ส่งข้อความตอบกลับ' }}</button></div>

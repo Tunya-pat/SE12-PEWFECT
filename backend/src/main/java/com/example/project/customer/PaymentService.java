@@ -108,7 +108,7 @@ public class PaymentService {
     public List<CustomerBookingPayment> myBookings(CurrentUser user) {
         user.require(Role.CUSTOMER);
         return bookings.findByCustomerId(user.userId()).stream()
-            .sorted(Comparator.comparing(BookingInfo::appointmentAt))
+            .sorted(Comparator.comparing(BookingInfo::appointmentAt, Comparator.nullsLast(Comparator.naturalOrder())))
             .map(b -> {
                 BookingPaymentSummary s = summaryOf(b);
                 String shopName = shops.findById(b.shopId()).map(ShopInfo::name).orElse(b.shopId());
