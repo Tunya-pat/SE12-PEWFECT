@@ -1,6 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { BookingApiService, DEMO, RoomNight, TimeSlot, fmtDate } from '../../core/api/booking.service';
+import { Pet, PetApiService } from '../../core/api/pet.service';
 
 type Mode = 'grooming' | 'boarding';
 
@@ -33,8 +34,9 @@ type Mode = 'grooming' | 'boarding';
       }
 
       <h3>2. เลือกสัตว์เลี้ยง</h3>
+      @if (pets().length === 0) { <p class="muted">ยังไม่มีสัตว์เลี้ยง กรุณาเพิ่มที่เมนู "สัตว์เลี้ยง" ก่อน</p> }
       <select (change)="petId.set($any($event.target).value)">
-        @for (p of pets; track p.id) { <option [value]="p.id">{{ p.name }}</option> }
+        @for (p of pets(); track p.id) { <option [value]="p.id">{{ p.name }}</option> }
       </select>
 
       @if (mode() === 'grooming') {
@@ -95,12 +97,13 @@ export class BookingPageComponent {
   private api = inject(BookingApiService);
   readonly services = DEMO.services;
   readonly rooms = DEMO.rooms;
-  readonly pets = DEMO.pets;
+  private petApi = inject(PetApiService);
+  pets = signal<Pet[]>([]);
   readonly fmt = fmtDate;
   readonly today = new Date().toISOString().slice(0, 10);
 
   mode = signal<Mode>('grooming');
-  petId = signal(DEMO.pets[0].id);
+  petId = signal('');
   note = signal('');
   loading = signal(false);
   message = signal<{ type: 'ok' | 'err'; text: string } | null>(null);
@@ -129,9 +132,9 @@ export class BookingPageComponent {
   });
 
   total = computed(() => (this.mode() === 'grooming' ? this.service().price : this.room().pricePerNight * this.nights()));
-  canSubmit = computed(() => (this.mode() === 'grooming' ? !!this.slotId() : this.roomOk()));
+  canSubmit = computed(() => !!this.petId() && (this.mode() === 'grooming' ? !!this.slotId() : this.roomOk()));
 
-  constructor() { this.loadSlots(); }
+  constructor() { this.loadSlots(); this.loadPets(); }
 
   setMode(m: Mode) { this.mode.set(m); this.message.set(null); }
 
@@ -139,6 +142,13 @@ export class BookingPageComponent {
   pickRoom(id: string) { this.roomId.set(id); this.checkRoom(); }
   setCheckIn(v: string) { this.checkIn.set(v); this.checkRoom(); }
   setCheckOut(v: string) { this.checkOut.set(v); this.checkRoom(); }
+
+  loadPets() {
+    this.petApi.list().subscribe({
+      next: (p) => { this.pets.set(p); if (p.length > 0 && !this.petId()) this.petId.set(p[0].id); },
+      error: () => this.message.set({ type: 'err', text: 'โหลดรายชื่อสัตว์เลี้ยงไม่สำเร็จ' }),
+    });
+  }
 
   loadSlots() {
     this.api.slots(DEMO.shopId, this.serviceId()).subscribe({

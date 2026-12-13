@@ -9,6 +9,7 @@ export const customerServiceMenu: readonly CustomerMenuItem[] = [
   { label: 'บริการ', kind: 'link', path: '/#pet-services' },
   { label: 'จองคิว', kind: 'route', path: '/booking' },
   { label: 'รายการจอง', kind: 'route', path: '/my-bookings' },
+  { label: 'สัตว์เลี้ยง', kind: 'route', path: '/my-pets' },
   { label: 'ชำระเงิน', kind: 'route', path: '/my-payments' },
   { label: 'สินค้า', kind: 'unavailable' },
   { label: 'ติดตามและแชท', kind: 'route', path: '/tracking' }
