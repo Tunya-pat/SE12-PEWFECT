@@ -1,0 +1,10 @@
+<section class="content-page tracking-page page-width">
+  <h1>โปรไฟล์สัตว์เลี้ยง</h1>
+  <p class="page-subtitle">ข้อมูลน้องและผลประเมินพฤติกรรม ความเป็นมิตร และสุขภาพจากร้านที่เคยใช้บริการ</p>
+
+  @if (petId) {
+    <app-pet-insights [petId]="petId" />
+  } @else {
+    <p class="tracking-empty">เลือกการจองจากหน้า "สถานะบริการ" แล้วกด "ดูโปรไฟล์" เพื่อดูผลประเมินของน้อง</p>
+  }
+</section>

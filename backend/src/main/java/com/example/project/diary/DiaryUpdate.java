@@ -15,6 +15,7 @@ public class DiaryUpdate {
     private String mediaUrl;    // /api/media/<ไฟล์> หรือ null ถ้าเป็นข้อความอย่างเดียว
     private String caption;
     private Instant createdAt;
+    private Instant editedAt;   // null = ยังไม่เคยแก้ไขข้อความ
 
     public DiaryUpdate() {}
 
@@ -30,4 +31,11 @@ public class DiaryUpdate {
     public String getMediaUrl() { return mediaUrl; }
     public String getCaption() { return caption; }
     public Instant getCreatedAt() { return createdAt; }
+    public Instant getEditedAt() { return editedAt; }
+
+    /** ร้านแก้ข้อความบรรยาย (รูป/วิดีโอเดิมคงไว้) */
+    public void editCaption(String caption, Instant at) {
+        this.caption = caption;
+        this.editedAt = at;
+    }
 }

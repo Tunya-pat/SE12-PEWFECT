@@ -27,6 +27,22 @@ export class StatusTrackerComponent implements OnChanges {
     }
   }
 
+  /** เวลาที่เข้าขั้นนี้ (จากประวัติสถานะ ถ้าเคยเข้าหลายครั้งใช้ครั้งล่าสุด) */
+  stepTime(status: ServiceStatus): string | null {
+    for (let i = this.logs.length - 1; i >= 0; i--) {
+      if (this.logs[i].statusName === status) return this.logs[i].updatedAt;
+    }
+    return null;
+  }
+
+  /** วันนี้แสดงแค่เวลา เช่น "10:15 น." วันอื่นแสดงวันที่ด้วย เช่น "11 ธ.ค. 10:15 น." */
+  stepTimeText(iso: string): string {
+    const d = new Date(iso);
+    const time = d.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) + ' น.';
+    if (d.toDateString() === new Date().toDateString()) return time;
+    return d.toLocaleDateString('th-TH', { day: 'numeric', month: 'short' }) + ' ' + time;
+  }
+
   stepState(index: number): 'done' | 'current' | 'todo' {
     const current = this.booking.steps.findIndex(s => s.status === this.booking.currentStatus);
     if (current < 0) return 'todo';

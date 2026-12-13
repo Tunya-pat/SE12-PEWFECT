@@ -24,4 +24,13 @@ export class ChatService {
   send(roomId: string, senderId: string, content: string): Observable<ChatMessage> {
     return this.http.post<ChatMessage>(`/api/chat-rooms/${roomId}/messages`, { senderId, content });
   }
+
+  /** ส่งรูป (JPG/PNG) หรือวิดีโอ (MP4) พร้อมคำบรรยายไม่บังคับ */
+  sendMedia(roomId: string, senderId: string, file: File, caption: string): Observable<ChatMessage> {
+    const form = new FormData();
+    form.append('senderId', senderId);
+    form.append('file', file);
+    form.append('caption', caption);
+    return this.http.post<ChatMessage>(`/api/chat-rooms/${roomId}/media`, form);
+  }
 }

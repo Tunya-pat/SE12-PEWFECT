@@ -109,6 +109,7 @@
           <span *ngSwitchCase="'รายงานเหตุการณ์สัตว์เลี้ยง'" class="admin-heading-badge critical">เคสเร่งด่วน {{ adminPages.urgentIncidents }} รายการ</span>
           <button *ngSwitchCase="'จัดการ FAQ'" class="pill admin-secondary" (click)="go('help')">ดูหน้าศูนย์ช่วยเหลือ →</button>
           <span *ngSwitchCase="'รีวิวที่ถูกรายงาน'" class="admin-heading-badge warn">รอตรวจสอบ {{ adminPages.pendingReviews }} รายการ</span>
+          <span *ngSwitchCase="'ผลประเมินที่ถูกรายงาน'" class="admin-heading-badge warn">รอตรวจสอบ {{ adminPages.pendingEvaluations }} รายการ</span>
           <button *ngSwitchCase="'การจองและธุรกรรม'" class="pill admin-secondary" (click)="adminPages.showPayoutSummary = !adminPages.showPayoutSummary">{{ adminPages.showPayoutSummary ? '← กลับรายการธุรกรรม' : 'ไปหน้าสรุปการโอนเงินร้านค้า →' }}</button>
         </ng-container></div></div>
       <ng-container *ngIf="adminTab === 'แดชบอร์ด (Analytics)'"><div class="stat-grid"><article><small>ผู้ใช้งานทั้งหมด</small><strong>3,840 คน</strong><span class="green">+12% จากเดือนก่อน</span></article><article><small>ร้านค้ารออนุมัติ</small><strong class="brown">4 ร้าน</strong><span>พร้อมตรวจเอกสาร</span></article><article><small>ข้อพิพาท / Incident</small><strong class="red">3 เคส</strong><span>เร่งด่วน 1 เคส</span></article><article><small>ยอดธุรกรรมรวม</small><strong>฿482,900</strong><span class="green">1,120 การจองสำเร็จ</span></article></div>
@@ -239,4 +240,6 @@
   @let shopFooter = shopFooterVisible;
   <app-site-footer *ngIf="customerFooterVisible || shopFooter" class="portal-footer"
     [shop]="shopFooter" (shopNavigate)="go($event)" (notify)="notice($event)" />
+  <!-- กล่องแชทมุมขวาล่าง: แสดงทุกหน้าของลูกค้าและร้านค้า (หน้าใน /tracking, /shop/** มีอยู่แล้วใน DemoLayout) -->
+  @if (customerFooterVisible) { <app-chat-dock /> } @else if (shopFooter) { <app-staff-chat-dock /> }
 </div>

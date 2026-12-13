@@ -2,10 +2,14 @@ import { Component, ElementRef, EventEmitter, Input, OnChanges, OnDestroy, Outpu
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ChatService } from '../../../core/api/chat.service';
+import { ChatLiveService } from '../../../core/api/chat-live.service';
 import { ChatMessage, ChatRoom, PlaceholderUser, apiErrorMessage, isVideo } from '../../../models/tracking.model';
 import { MediaViewerComponent } from '../media-viewer/media-viewer.component';
 
-const POLL_MS = 4000;
+/** สำรองไว้เผื่อการเชื่อมต่อเรียลไทม์หลุด (ปกติข้อความเข้าทันทีผ่าน ChatLiveService) */
+const POLL_MS = 15000;
+const MEDIA_EXTENSIONS = ['jpg', 'jpeg', 'png', 'mp4'];
+const MAX_MEDIA_MB = 20;
 /** ถ้าอยู่ห่างจากล่างสุดไม่เกินเท่านี้ (px) ถือว่ากำลังดูข้อความล่าสุดอยู่ */
 const NEAR_BOTTOM_PX = 80;
 /** ข้อความห่างกันเกินเท่านี้ ให้ขึ้นเส้นวันเวลาคั่น (แบบ Messenger) */
@@ -17,7 +21,7 @@ export type ChatViewMessage = ChatMessage & { localState?: 'sending' | 'failed' 
 /**
  * U4 Send Chat Message — ห้องแชทของรายการจอง
  * ใช้ 2 ที่: การ์ดในหน้าติดตามสถานะ และหน้าต่างแชทมุมขวาล่าง (compact)
- * ดึงข้อความใหม่ทุก 4 วินาที (polling) แทน WebSocket เพื่อไม่ต้องเพิ่ม dependency
+ * ข้อความใหม่เข้าทันทีผ่าน Server-Sent Events (ChatLiveService) และส่งรูป/วิดีโอได้
  */
 @Component({ selector: 'app-chat-box', standalone: true, imports: [CommonModule, FormsModule, MediaViewerComponent], templateUrl: './chat-box.component.html' })
 export class ChatBoxComponent implements OnChanges, OnDestroy {
@@ -32,6 +36,13 @@ export class ChatBoxComponent implements OnChanges, OnDestroy {
   @ViewChild('scroller') scroller?: ElementRef<HTMLElement>;
 
   private readonly api = inject(ChatService);
+  private readonly liveSub = inject(ChatLiveService).events.subscribe(roomId => {
+    if (this.bookingId && (roomId === '*' || !this.room || roomId === this.room.id)) this.refresh();
+  });
+  @ViewChild('fileInput') fileInput?: ElementRef<HTMLInputElement>;
+  /** รูป/วิดีโอที่เลือกไว้ รอกดส่ง */
+  pendingFile: File | null = null;
+  pendingPreview: string | null = null;
   private timer: ReturnType<typeof setInterval> | null = null;
   readonly isVideo = isVideo;
 
@@ -61,7 +72,31 @@ export class ChatBoxComponent implements OnChanges, OnDestroy {
     }
   }
 
-  ngOnDestroy(): void { this.stop(); }
+  ngOnDestroy(): void {
+    this.stop();
+    this.liveSub.unsubscribe();
+    this.clearFile();
+  }
+
+  pickFile(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    const ext = file.name.split('.').pop()?.toLowerCase() ?? '';
+    if (!MEDIA_EXTENSIONS.includes(ext)) { this.error = 'ส่งได้เฉพาะรูป JPG, PNG หรือวิดีโอ MP4'; return; }
+    if (file.size > MAX_MEDIA_MB * 1024 * 1024) { this.error = `ไฟล์ใหญ่เกิน ${MAX_MEDIA_MB} MB`; return; }
+    this.clearFile();
+    this.error = '';
+    this.pendingFile = file;
+    this.pendingPreview = URL.createObjectURL(file);
+  }
+
+  clearFile(): void {
+    if (this.pendingPreview) URL.revokeObjectURL(this.pendingPreview);
+    this.pendingFile = null;
+    this.pendingPreview = null;
+  }
 
   /**
    * ผูกแต่ละข้อความกับ id เพื่อให้ Angular ใช้ของเดิมบนหน้าจอซ้ำตอนดึงข้อความใหม่ทุก 4 วินาที
@@ -119,19 +154,24 @@ export class ChatBoxComponent implements OnChanges, OnDestroy {
 
   send(): void {
     const text = this.draft.trim();
-    if (!text || !this.room || this.sending) return;
+    const file = this.pendingFile;
+    if ((!text && !file) || !this.room || this.sending) return;
     this.sending = true;
     this.error = '';
     // แสดงข้อความทันทีพร้อมสถานะ "กำลังส่ง…" แล้วค่อยแทนด้วยข้อความจริงเมื่อ Backend บันทึกแล้ว
     const temp: ChatViewMessage = {
       id: 'tmp-' + Date.now(), roomId: this.room.id, senderId: this.user.id,
-      senderType: this.user.role === 'STAFF' ? 'STAFF' : 'CUSTOMER', messageType: 'TEXT',
-      content: text, mediaUrl: null, isRead: false, createdAt: new Date().toISOString(), localState: 'sending'
+      senderType: this.user.role === 'STAFF' ? 'STAFF' : 'CUSTOMER', messageType: file ? (isVideo(file.name) ? 'VIDEO' : 'IMAGE') : 'TEXT',
+      content: text, mediaUrl: this.pendingPreview, isRead: false, createdAt: new Date().toISOString(), localState: 'sending'
     };
     this.draft = '';
+    // ไม่ revoke รูปตัวอย่างตอนนี้ เพราะข้อความชั่วคราวยังใช้แสดงอยู่ระหว่างอัปโหลด
+    this.pendingFile = null;
+    this.pendingPreview = null;
     this.messages = [...this.messages, temp];
     this.scrollToEnd();
-    this.api.send(this.room.id, this.user.id, text).subscribe({
+    const request = file ? this.api.sendMedia(this.room.id, this.user.id, file, text) : this.api.send(this.room.id, this.user.id, text);
+    request.subscribe({
       next: msg => {
         this.sending = false;
         // แทนข้อความชั่วคราวด้วยข้อความจริง (ถ้าการดึงข้อความรอบล่าสุดได้ข้อความนี้มาแล้ว ไม่ต้องใส่ซ้ำ)
@@ -160,7 +200,7 @@ export class ChatBoxComponent implements OnChanges, OnDestroy {
           if (bookingId !== this.bookingId) return;
           // ข้อความที่ยังรอส่ง/ส่งไม่สำเร็จ เก็บไว้ท้ายรายการ ยกเว้นที่ Backend บันทึกแล้ว (มีในรายการที่ดึงมา)
           const pending = this.messages.filter(m => m.localState && !list.some(s =>
-            s.senderId === m.senderId && s.content === m.content
+            s.senderId === m.senderId && s.content === m.content && s.messageType === m.messageType
             && new Date(s.createdAt).getTime() >= new Date(m.createdAt).getTime() - 5000));
           const confirmed = this.messages.length - pending.length;
           const grew = list.length > confirmed;
