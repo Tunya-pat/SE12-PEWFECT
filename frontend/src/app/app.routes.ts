@@ -91,6 +91,10 @@ export const routes: Routes = [
       { path: 'tracking', title: 'Pawfect | ติดตามสัตว์เลี้ยงของฉัน', children: trackingRoutes },
       { path: 'booking', loadComponent: () => import('./features/booking/booking-page.component').then(module => module.BookingPageComponent), title: 'Pawfect | จองคิว' },
       { path: 'my-bookings', loadComponent: () => import('./features/booking/my-bookings.component').then(module => module.MyBookingsComponent), title: 'Pawfect | การจองของฉัน' },
+      { path: 'my-pets', loadComponent: () => import('./features/pets/my-pets.component').then(module => module.MyPetsComponent), title: 'Pawfect | สัตว์เลี้ยงของฉัน' },
+      { path: 'my-pets/:id', loadComponent: () => import('./features/pets/pet-detail.component').then(module => module.PetDetailComponent), title: 'Pawfect | โปรไฟล์สัตว์เลี้ยง' },
+      { path: 'my-pets', loadComponent: () => import('./features/pets/my-pets.component').then(module => module.MyPetsComponent), title: 'Pawfect | สัตว์เลี้ยงของฉัน' },
+      { path: 'my-pets/:id', loadComponent: () => import('./features/pets/pet-detail.component').then(module => module.PetDetailComponent), title: 'Pawfect | โปรไฟล์สัตว์เลี้ยง' },
       { path: 'my-payments', loadComponent: () => import('./features/customer/my-bookings/my-bookings.component').then(module => module.MyBookingsComponent), title: 'Pawfect | การชำระเงิน' },
       { path: 'shops', loadChildren: () => import('./features/shop-directory/shop-directory.routes').then(m => m.SHOP_DIRECTORY_ROUTES) },
       { path: 'store', loadChildren: () => import('./features/store/store.routes').then(m => m.STORE_ROUTES) }
