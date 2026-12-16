@@ -6,17 +6,19 @@ import { PaymentReviewComponent } from '../admin/payment-review/payment-review.c
 import { PayoutPrepareComponent } from '../admin/payout-prepare/payout-prepare.component';
 import { PayoutRecordComponent } from '../admin/payout-record/payout-record.component';
 import { PayoutHistoryComponent } from '../admin/payout-history/payout-history.component';
-import { OwnerPolicyComponent, PolicyTab } from '../owner/owner-policy/owner-policy.component';
-import { ShopsOverviewComponent } from '../admin/shops-overview/shops-overview.component';
+import { OwnerPolicyComponent, PolicyTab } from '../admin/policy/owner-policy.component';
 import { FREQUENCY_TEXT } from '../finance-shared/finance.model';
 import { ShopPaymentTrackingComponent } from '../shop/payment-tracking/shop-payment-tracking.component';
 import { ShopPayoutsComponent } from '../shop/payouts/shop-payouts.component';
 import { ShopPaymentService } from '../shop/shared/shop-payment.service';
 import type { AdminFinanceView } from '../../page-paths';
+import { PromotionReviewComponent } from '../admin/promotion-review/promotion-review.component';
+import { LoyaltyRulesComponent } from '../admin/loyalty-rules/loyalty-rules.component';
 
-export type ConsoleRole = 'admin' | 'owner' | 'shop';
+export type ConsoleRole = 'admin' | 'shop';
 export type AdminView = 'overview' | 'review' | 'prepare' | 'record' | 'history'
-  | 'policy' | 'policy-schedule' | 'policy-history' | 'shop-payments' | 'shop-payouts';
+  | 'policy' | 'policy-schedule' | 'policy-history' | 'shop-payments' | 'shop-payouts'
+  | 'promotions' | 'loyalty-rules';
 
 /** group = หัวข้อกลุ่มเมนู (ใช้ในเมนูร้านค้า) */
 /** views = หน้าย่อยที่อยู่ใต้เมนูนี้ (แสดงเป็นแท็บ) */
@@ -26,7 +28,8 @@ interface NavItem { view: AdminView; label: string; icon: string; group?: string
 const PAYOUT_TABS: { view: AdminView; label: string; icon: string }[] = [
   { view: 'prepare', label: 'เตรียมรายการจ่ายเงิน', icon: '☑' },
   { view: 'record', label: 'บันทึกการจ่ายเงิน', icon: '🧾' },
-  { view: 'history', label: 'ประวัติการจ่ายเงิน', icon: '↺' }
+  { view: 'history', label: 'ประวัติการจ่ายเงิน', icon: '↺' },
+  
 ];
 
 /** แท็บของเมนู "นโยบายการเงิน" (Owner) */
@@ -38,12 +41,10 @@ const NAV: Record<ConsoleRole, NavItem[]> = {
   admin: [
     { view: 'overview', label: 'ภาพรวมระบบ', icon: '▦' },
     { view: 'review', label: 'ตรวจสอบการชำระเงิน', icon: '☑' },
-    PAYOUT_NAV
-  ],
-  owner: [
-    { view: 'overview', label: 'ภาพรวมระบบ', icon: '▦' },
+    PAYOUT_NAV,
     { view: 'policy', label: 'นโยบายการเงิน', icon: '%', views: ['policy', 'policy-schedule', 'policy-history'] },
-    PAYOUT_NAV
+    { view: 'promotions', label: 'ตรวจสอบโปรโมชั่น', icon: '☑' },
+    { view: 'loyalty-rules', label: 'กติกาแต้มสะสม', icon: '★' }
   ],
   shop: [
     { view: 'shop-payments', label: 'ติดตามการชำระเงิน', icon: '🧾', group: 'การเงินและการชำระเงิน' },
@@ -53,7 +54,6 @@ const NAV: Record<ConsoleRole, NavItem[]> = {
 
 const ROLE_TEXT: Record<ConsoleRole, { th: string; side: string; title: string }> = {
   admin: { th: 'ผู้ดูแลระบบ', side: 'ผู้ดูแลระบบ (Admin)', title: 'Platform Admin' },
-  owner: { th: 'เจ้าของแพลตฟอร์ม', side: 'เจ้าของแพลตฟอร์ม (Owner)', title: 'Platform Owner' },
   shop: { th: 'ร้านค้า', side: 'ผู้แทนร้านค้า (Shop)', title: 'Shop Representative' }
 };
 
@@ -62,7 +62,8 @@ const ROLE_TEXT: Record<ConsoleRole, { th: string; side: string; title: string }
   selector: 'app-admin-console',
   standalone: true,
   imports: [CommonModule, RouterLink, PaymentReviewComponent, PayoutPrepareComponent,
-    PayoutRecordComponent, PayoutHistoryComponent, OwnerPolicyComponent, ShopPaymentTrackingComponent, ShopPayoutsComponent, ShopsOverviewComponent],
+    PayoutRecordComponent, PayoutHistoryComponent, OwnerPolicyComponent, ShopPaymentTrackingComponent, ShopPayoutsComponent,
+    PromotionReviewComponent, LoyaltyRulesComponent],
   templateUrl: './admin-console.component.html',
   styleUrls: ['../finance-shared/admin.css']
 })
@@ -75,7 +76,7 @@ export class AdminConsoleComponent implements OnChanges {
   readonly store = inject(FinanceStore);
   readonly shopService = inject(ShopPaymentService);
   private readonly router = inject(Router);
-  readonly roles: ConsoleRole[] = ['admin', 'owner', 'shop'];
+  readonly roles: ConsoleRole[] = ['admin', 'shop'];
   /** หน้าย่อยที่เปิดอยู่ — มาจาก :view ใน URL เช่น /admin/review */
   @Input() view: AdminView = 'overview';
   /** ShopPayout ที่เลือกไว้เมื่อกดไปหน้าบันทึก/ประวัติ — มาจาก ?payoutId= ใน URL */
@@ -120,7 +121,7 @@ export class AdminConsoleComponent implements OnChanges {
   get text() { return ROLE_TEXT[this.role]; }
   roleText(r: ConsoleRole) { return ROLE_TEXT[r]; }
   get userName(): string {
-    return this.role === 'owner' ? this.store.ownerName : this.role === 'shop' ? this.shopService.representative.name : this.store.adminName;
+    return  this.role === 'shop' ? this.shopService.representative.name : this.store.adminName;
   }
   get userTitle(): string {
     return this.role === 'shop' ? `${this.text.title} • ${this.shopService.shop.name}` : this.text.title;
@@ -131,7 +132,7 @@ export class AdminConsoleComponent implements OnChanges {
       // เปลี่ยนบทบาทโดยไม่ได้ระบุหน้า → ไปหน้าแรกของบทบาทนั้น (ถ้ามาจาก URL จะมี view มาด้วย)
       if (!changes['view']) this.view = this.role === 'shop' ? 'shop-payments' : 'overview';
       // ร้านค้าดูได้เฉพาะนโยบายปัจจุบัน ส่วน admin/owner ดูประวัติได้ด้วย
-      this.store.refreshPolicies(!this.embedded && this.role !== 'shop');
+      this.store.refreshPolicies(this.role !== 'shop');
     }
     // URL ชี้ไปหน้าที่บทบาทนี้ไม่มีสิทธิ์ (เช่น /shop/review) → กลับหน้าแรกของบทบาท
     if (!this.nav.some(n => n.view === this.view || n.views?.includes(this.view))) this.view = this.nav[0].view;
@@ -142,7 +143,9 @@ export class AdminConsoleComponent implements OnChanges {
   go(view: AdminView, payoutId?: string): void {
     if (!this.nav.some(n => n.view === view || n.views?.includes(view))) return;
     if (this.embedded) {
-      if (view === 'review' || view === 'prepare' || view === 'record' || view === 'history') {
+      if (view === 'review' || view === 'prepare' || view === 'record' || view === 'history'
+        || view === 'policy' || view === 'policy-schedule' || view === 'policy-history' 
+        || view === 'promotions' || view === 'loyalty-rules') {
         this.financeNavigate.emit({ view, payoutId });
       }
       return;

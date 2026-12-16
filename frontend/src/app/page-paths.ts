@@ -1,7 +1,8 @@
 import type { AuthScreen } from './features/auth/auth-flow.component';
 import { adminGroups } from './features/admin-pages/admin-navigation';
 
-export type View = AuthScreen | 'help' | 'customerDispute' | 'myAccount' | 'dashboard' | 'account' | 'shopDetails' | 'verify' | 'admin' | 'shopPayments' | 'shopPayouts' | 'staff';
+export type View = AuthScreen | 'help' | 'customerDispute' | 'myAccount' | 'dashboard' | 'account' | 'shopDetails' | 'verify' | 'admin' | 'shopPayments' | 'shopPayouts' | 'staff' | 'shopPromotions'
+;
 
 export const pagePaths: Record<View, string> = {
   dashboard: '/',
@@ -22,6 +23,7 @@ export const pagePaths: Record<View, string> = {
   shopPayments: '/shop/payments',
   shopPayouts: '/shop/payouts',
   admin: '/admin',
+  shopPromotions: '/shop/promotions',
   staff: '/staff/support'
 };
 
@@ -33,7 +35,12 @@ export const adminFinancePaths = {
   review: '/admin/finance/review',
   prepare: '/admin/finance/prepare',
   record: '/admin/finance/record',
-  history: '/admin/finance/history'
+  history: '/admin/finance/history',
+  policy: '/admin/finance/policy',
+  'policy-schedule': '/admin/finance/policy/schedule',
+  'policy-history': '/admin/finance/policy/history',
+  promotions: '/admin/promotions',
+  'loyalty-rules': '/admin/loyalty-rules'
 };
 export type AdminFinanceView = keyof typeof adminFinancePaths;
 
@@ -55,7 +62,10 @@ export const adminPaths: Record<string, string> = {
   'Audit Logs': '/admin/audit-logs',
   'ประกาศส่วนกลาง': '/admin/announcements',
   'ตั้งค่าระบบ (Platform)': '/admin/settings',
-  [adminAccountTab]: '/admin/account'
+  [adminAccountTab]: '/admin/account',
+  'ค่าธรรมเนียม & รอบจ่าย': adminFinancePaths.policy,
+  'ตรวจสอบโปรโมชั่น': adminFinancePaths.promotions,
+  'กติกาแต้มสะสม': adminFinancePaths['loyalty-rules'],
 };
 
 export function resolvePage(path: string): View | undefined {

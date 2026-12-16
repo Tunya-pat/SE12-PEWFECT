@@ -1,0 +1,201 @@
+<header class="page-head">
+  <div>
+    <h1>จัดการโปรโมชั่น</h1>
+    <p>สร้างโค้ดส่วนลดให้ลูกค้าใช้ตอนชำระเงิน — ระบบตรวจเกณฑ์ให้ทันที ถ้าผ่านทุกข้อจะอนุมัติอัตโนมัติ ไม่อย่างนั้นจะรอแอดมินตรวจสอบ</p>
+  </div>
+  <div class="head-actions">
+    <span class="badge sand pill-lg" *ngIf="shopName">🏪 {{ shopName }}</span>
+    <button type="button" class="btn-sm primary pill-lg" (click)="openCreate()" [disabled]="loading || !!error">+ สร้างโปรโมชั่น</button>
+  </div>
+</header>
+
+<div class="console-toast" role="status" *ngIf="toast">{{ toast }}<button type="button" (click)="toast = ''" aria-label="ปิดข้อความ">×</button></div>
+
+<div class="alert err" role="alert" *ngIf="error && !loading">
+  <span aria-hidden="true">!</span>
+  <div class="row-between" style="flex:1">{{ error }} <button type="button" class="btn-sm" (click)="load()">ลองใหม่</button></div>
+</div>
+
+<section class="stats" [class.is-loading]="loading" aria-label="สรุปโปรโมชั่นของร้าน">
+  <article class="stat-card">
+    <div class="label"><span>โปรโมชั่นทั้งหมด</span><span aria-hidden="true">%</span></div>
+    <strong class="num">{{ count('ALL') }}</strong>
+    <small>รวมทุกสถานะการตรวจ</small>
+  </article>
+  <article class="stat-card accent">
+    <div class="label"><span>ลูกค้าใช้ได้ตอนนี้</span><span aria-hidden="true">✓</span></div>
+    <strong class="num">{{ liveCount }}</strong>
+    <small>อนุมัติแล้ว • เปิดใช้งาน • อยู่ในช่วงวันที่</small>
+  </article>
+  <article class="stat-card">
+    <div class="label"><span>รอแอดมินตรวจสอบ</span><span aria-hidden="true">⏱</span></div>
+    <strong class="num text-warn">{{ count('PENDING') }}</strong>
+    <small>ลูกค้ายังไม่เห็นจนกว่าจะอนุมัติ</small>
+  </article>
+  <article class="stat-card">
+    <div class="label"><span>ไม่อนุมัติ</span><span aria-hidden="true">!</span></div>
+    <strong class="num text-err">{{ count('REJECTED') }}</strong>
+    <small>แก้ไขตามความเห็นแล้วส่งตรวจใหม่ได้</small>
+  </article>
+</section>
+
+<section class="table-card" [class.is-loading]="loading">
+  <div class="promo-toolbar">
+    <div class="chips" role="tablist" aria-label="กรองตามสถานะการตรวจ">
+      <button type="button" role="tab" *ngFor="let f of filters" [class.active]="filter === f.value"
+        [attr.aria-selected]="filter === f.value" (click)="filter = f.value">{{ f.label }} ({{ count(f.value) }})</button>
+    </div>
+    <input class="field-select promo-search" type="search" [(ngModel)]="query" placeholder="ค้นหาโค้ดหรือชื่อโปรโมชั่น" aria-label="ค้นหาโปรโมชั่น">
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr><th>โค้ด / ชื่อโปรโมชั่น</th><th>ส่วนลด</th><th>ยอดขั้นต่ำ</th><th>ช่วงเวลา</th><th>ใช้ไปแล้ว</th><th>การตรวจ</th><th>เปิดใช้งาน</th><th></th></tr>
+      </thead>
+      <tbody>
+        <ng-container *ngFor="let p of visible; trackBy: trackPromo">
+          <tr>
+            <td class="shop-cell">
+              <strong class="mono">{{ p.code }}</strong>
+              <span>{{ p.promotionName }}</span>
+              <small class="muted block">{{ serviceNames(p) }}</small>
+            </td>
+            <td class="num">{{ discountText(p) }}</td>
+            <td class="num">{{ p.minSpend ? '฿' + (p.minSpend | number) : 'ไม่มี' }}</td>
+            <td class="num">{{ p.startDate | thDate }} – {{ p.endDate | thDate }}</td>
+            <td class="num">{{ usageText(p) }}</td>
+            <td>
+              <span class="badge" [ngClass]="approvalTone[p.approvalStatus]">{{ approvalText[p.approvalStatus] }}</span>
+              <small class="block text-ok" *ngIf="isLive(p)">ลูกค้าใช้ได้</small>
+            </td>
+            <td>
+              <label class="switch" [class.is-loading]="busyId === p.promotionId">
+                <input type="checkbox" [checked]="p.status === 'ACTIVE'" (change)="toggleStatus(p)" [disabled]="!!busyId"
+                  [attr.aria-label]="(p.status === 'ACTIVE' ? 'ปิด' : 'เปิด') + 'ใช้งาน ' + p.code">
+                <span>{{ statusText[p.status] }}</span>
+              </label>
+            </td>
+            <td class="row-actions">
+              <button type="button" class="btn-sm" (click)="openEdit(p)">แก้ไข</button>
+              <button type="button" class="link-btn" (click)="historyOf = historyOf === p ? null : p">{{ historyOf === p ? 'ซ่อนประวัติ' : 'ประวัติการตรวจ' }}</button>
+            </td>
+          </tr>
+          <tr class="detail-row" *ngIf="p.approvalStatus === 'REJECTED' && p.reviewNote">
+            <td colspan="8"><div class="alert err"><span aria-hidden="true">!</span><div><strong>ความเห็นจากแอดมิน:</strong> {{ p.reviewNote }} — แก้ไขแล้วกดบันทึกเพื่อส่งตรวจใหม่</div></div></td>
+          </tr>
+          <tr class="detail-row" *ngIf="historyOf === p">
+            <td colspan="8">
+              <ol class="review-timeline">
+                <li *ngFor="let log of p.reviewHistory">
+                  <strong>{{ actionText[log.action] }}</strong>
+                  <small class="muted">{{ log.by }} • {{ log.at | thDate:true }}</small>
+                  <span *ngIf="log.note">“{{ log.note }}”</span>
+                </li>
+              </ol>
+            </td>
+          </tr>
+        </ng-container>
+        <tr *ngIf="!loading && !visible.length">
+          <td colspan="8" class="empty">{{ promotions.length ? 'ไม่พบโปรโมชั่นที่ตรงกับตัวกรอง' : 'ยังไม่มีโปรโมชั่น — กด “+ สร้างโปรโมชั่น” เพื่อเริ่มต้น' }}</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ฟอร์มสร้าง/แก้ไข -->
+<div class="modal-backdrop" *ngIf="formOpen" (click)="closeForm()">
+  <form class="modal wide form" (click)="$event.stopPropagation()" (ngSubmit)="save()" role="dialog" aria-modal="true" aria-labelledby="promo-form-title">
+    <div class="row-between">
+      <h2 id="promo-form-title">{{ editing ? 'แก้ไขโปรโมชั่น ' + editing.code : 'สร้างโปรโมชั่นใหม่' }}</h2>
+      <button type="button" class="icon-round" (click)="closeForm()" aria-label="ปิด">×</button>
+    </div>
+    <div class="alert warn" *ngIf="editing && editing.approvalStatus !== 'PENDING'">
+      <span aria-hidden="true">i</span>
+      <div>การแก้ไขโปรโมชั่นที่{{ editing.approvalStatus === 'APPROVED' ? 'อนุมัติแล้ว' : 'ไม่อนุมัติ' }} จะส่งตรวจใหม่ — ระหว่างรอ ลูกค้าจะยังใช้โปรโมชั่นนี้ไม่ได้ (ยกเว้นผ่านเกณฑ์ทุกข้อ ระบบจะอนุมัติให้ทันที)</div>
+    </div>
+
+    <div class="form-grid">
+      <label>ชื่อโปรโมชั่น *
+        <input name="promotionName" [(ngModel)]="form.promotionName" (ngModelChange)="changed()" maxlength="100" required placeholder="เช่น ต้อนรับสมาชิกใหม่">
+      </label>
+      <label>โค้ดส่วนลด
+        <input name="code" class="mono" [(ngModel)]="form.code" (ngModelChange)="changed()" maxlength="20" pattern="[A-Za-z0-9]*" placeholder="เว้นว่างให้ระบบสร้างให้">
+        <span class="hint">A-Z และ 0-9 ไม่เกิน 20 ตัว — ลูกค้าใช้โค้ดนี้ตอนชำระเงิน</span>
+      </label>
+    </div>
+    <label>คำอธิบาย
+      <textarea name="description" rows="2" [(ngModel)]="form.description" (ngModelChange)="changed()" maxlength="500" placeholder="เงื่อนไขที่ลูกค้าเห็น เช่น ส่วนลด 10% สำหรับอาบน้ำตัดขน ยอดขั้นต่ำ ฿500"></textarea>
+    </label>
+
+    <div class="form-grid">
+      <label>ประเภทส่วนลด *
+        <select class="field-select square" name="discountType" [(ngModel)]="form.discountType" (ngModelChange)="changed()">
+          <option value="PERCENT">ลดเป็นเปอร์เซ็นต์ (%)</option>
+          <option value="FIXED">ลดเป็นจำนวนเงิน (฿)</option>
+        </select>
+      </label>
+      <label>มูลค่าส่วนลด *
+        <span class="rate-input">
+          <input type="number" name="discountValue" [(ngModel)]="form.discountValue" (ngModelChange)="changed()" min="0.01" step="0.01" required>
+          <span>{{ form.discountType === 'PERCENT' ? '%' : '฿' }}</span>
+        </span>
+      </label>
+      <label>ยอดใช้จ่ายขั้นต่ำ (บาท)
+        <input type="number" name="minSpend" [(ngModel)]="form.minSpend" (ngModelChange)="changed()" min="0" step="1">
+      </label>
+      <label *ngIf="form.discountType === 'PERCENT'">ส่วนลดสูงสุด (บาท)
+        <input type="number" name="maxDiscount" [(ngModel)]="form.maxDiscount" (ngModelChange)="changed()" min="1" step="1" placeholder="ไม่จำกัด">
+      </label>
+      <label>วันที่เริ่มต้น *
+        <input type="date" name="startDate" [(ngModel)]="form.startDate" (ngModelChange)="changed()" required>
+      </label>
+      <label>วันที่สิ้นสุด *
+        <input type="date" name="endDate" [(ngModel)]="form.endDate" (ngModelChange)="changed()" [min]="form.startDate" required>
+      </label>
+      <label>จำนวนสิทธิ์ทั้งหมด
+        <input type="number" name="usageLimit" [(ngModel)]="form.usageLimit" (ngModelChange)="changed()" min="1" step="1" placeholder="ไม่จำกัด">
+      </label>
+      <label>สถานะ
+        <select class="field-select square" name="status" [(ngModel)]="form.status" (ngModelChange)="changed()">
+          <option value="ACTIVE">เปิดใช้งาน</option>
+          <option value="INACTIVE">ปิดใช้งาน (บันทึกไว้ก่อน)</option>
+        </select>
+      </label>
+    </div>
+
+    <fieldset class="service-picks">
+      <legend>บริการที่เข้าร่วม *</legend>
+      <label class="service-pick" *ngFor="let s of services" [class.active]="form.eligibleServiceIds.includes(s.serviceId)">
+        <input type="checkbox" [checked]="form.eligibleServiceIds.includes(s.serviceId)" (change)="toggleService(s.serviceId, $any($event.target).checked)">
+        {{ s.serviceName }}
+      </label>
+      <p class="muted" *ngIf="!services.length">ร้านยังไม่มีบริการในระบบ</p>
+    </fieldset>
+
+    <section class="precheck" *ngIf="precheck as pc" aria-live="polite">
+      <div class="row-between">
+        <strong>ผลตรวจเกณฑ์: <span class="badge" [ngClass]="verdictTone[pc.verdict]">{{ verdictText[pc.verdict] }}</span></strong>
+        <small class="muted">{{ pc.message }}</small>
+      </div>
+      <table class="data-table light">
+        <thead><tr><th>เกณฑ์</th><th>ที่กำหนด</th><th>ของโปรนี้</th><th>ผล</th></tr></thead>
+        <tbody>
+          <tr *ngFor="let c of pc.checks">
+            <td>{{ c.criterion }}<small class="block muted" *ngIf="c.note">{{ c.note }}</small></td>
+            <td>{{ c.expected }}</td>
+            <td>{{ c.actual }}</td>
+            <td><span class="badge" [ngClass]="checkTone[c.result]">{{ checkText[c.result] }}</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <p class="form-error" role="alert" *ngIf="formError">{{ formError }}</p>
+    <div class="form-actions">
+      <button type="button" class="btn-sm" (click)="closeForm()" [disabled]="saving">ยกเลิก</button>
+      <button type="button" class="btn-sm" (click)="runPrecheck()" [disabled]="checking || saving">{{ checking ? 'กำลังตรวจ...' : 'ตรวจเกณฑ์ก่อนบันทึก' }}</button>
+      <button type="submit" class="btn-sm primary" [disabled]="saving">{{ saving ? 'กำลังบันทึก...' : (editing ? 'บันทึกและส่งตรวจ' : 'สร้างโปรโมชั่น') }}</button>
+    </div>
+  </form>
+</div>

@@ -1,0 +1,53 @@
+/* เพิ่มเติมเฉพาะหน้าโปรโมชั่นและแต้มสะสม (พื้นฐานใช้ admin.css — โทนเดียวกับหน้าการเงิน) */
+
+/* ---------- แถบกรอง + ค้นหา ---------- */
+.promo-toolbar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;padding:16px;border-bottom:1px solid #eadfd0}
+.promo-search{max-width:320px}
+.row-actions{white-space:nowrap;text-align:right}
+.row-actions .link-btn{margin-left:10px}
+
+/* ---------- สวิตช์เปิด/ปิด ---------- */
+.switch{display:inline-flex;align-items:center;gap:8px;font-size:12px;cursor:pointer;white-space:nowrap}
+.switch input{appearance:none;position:relative;flex:none;width:36px;height:20px;margin:0;border-radius:999px;background:#d9c6a6;cursor:pointer;transition:background .15s}
+.switch input::after{content:'';position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px #453a3040;transition:transform .15s}
+.switch input:checked{background:#2e6b47}
+.switch input:checked::after{transform:translateX(16px)}
+.switch input:focus-visible{outline:2px solid #d98345;outline-offset:2px}
+.switch input:disabled{cursor:not-allowed;opacity:.6}
+
+/* ---------- ประวัติการตรวจ ---------- */
+.review-timeline{list-style:none;margin:0;padding:0 0 0 14px;display:flex;flex-direction:column;gap:10px;border-left:2px solid #d9c6a6}
+.review-timeline li{position:relative;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;font-size:13px}
+.review-timeline li::before{content:'';position:absolute;left:-20px;top:5px;width:10px;height:10px;border-radius:50%;background:#d98345}
+
+/* ---------- ฟอร์ม ---------- */
+.form select{font-weight:400}
+.service-picks{display:flex;flex-wrap:wrap;gap:8px;border:0;margin:0;padding:0;min-width:0}
+.service-picks legend{font-size:12px;font-weight:600;margin-bottom:6px;padding:0}
+.service-pick{display:inline-flex!important;flex-direction:row!important;align-items:center;gap:8px!important;border:1px solid #d9c6a6;background:#faf7f1;border-radius:999px;padding:8px 14px;font-weight:500!important;cursor:pointer}
+.service-pick.active{background:#ffede4;border-color:#d98345;color:#502400}
+.service-pick input{width:16px!important;height:16px;accent-color:#a05212;padding:0!important}
+.precheck{display:flex;flex-direction:column;gap:10px;background:#faf7f1;border:1px solid #e6d6c3;border-radius:14px;padding:14px}
+
+/* ---------- หน้าตรวจโปรโมชั่น (แอดมิน) ---------- */
+.review-list{display:flex;flex-direction:column;gap:8px;max-height:720px;overflow-y:auto}
+.review-item{display:flex;flex-direction:column;gap:4px;width:100%;text-align:left;border:1px solid #d9c6a6;background:#faf7f1;border-radius:16px;padding:12px 14px;color:#453a30;font:inherit;cursor:pointer}
+.review-item:hover{background:#f4ede2}
+.review-item.active{background:#ffede4;border:2px solid #d98345;padding:11px 13px}
+.review-item .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.review-item strong{font-size:14px}
+.decision-form textarea{min-height:80px}
+.decision-buttons{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px}
+.btn-approve{border:0;border-radius:12px;padding:13px 22px;font-weight:600;font-size:13px;background:#2e6b47;color:#fff}
+.btn-approve:hover{background:#245a3b}
+.btn-approve:disabled,.btn-danger:disabled{opacity:.5;cursor:not-allowed}
+
+/* ---------- กติกาแต้มสะสม (แอดมิน) ---------- */
+.rule-example{display:flex;flex-direction:column;gap:4px;background:#ffede4;border:1px solid #e6c8b0;border-radius:14px;padding:14px 16px;font-size:13px;color:#502400}
+.rule-example strong{font-size:15px}
+
+@media(max-width:640px){
+  .promo-search{max-width:none;width:100%}
+}
+.text-plain{color:#453a30}
+.block{display:block;margin-top:4px}

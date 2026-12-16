@@ -1,5 +1,6 @@
-export type ShopNavigationDestination = 'account' | 'shopDetails' | 'verify' | 'shopPayments' | 'shopPayouts' | 'help';
+export type ShopNavigationDestination = 'account' | 'shopDetails' | 'verify' | 'shopPayments' | 'shopPayouts' | 'shopPromotions' | 'help';
 export type ShopPage = ShopNavigationDestination | 'dashboard' | 'tracking' | 'management';
+
 
 type ShopMenuItem =
   | { kind: 'route'; label: string; path: string }
@@ -24,7 +25,7 @@ const serviceGroups: ReadonlyArray<{ title: string; items: readonly ShopMenuItem
     { kind: 'destination', label: 'เอกสารยืนยันร้านและสถานะ', destination: 'verify' },
     { kind: 'route', label: 'สินค้า', path: '/shop-admin/products' },
     { kind: 'route', label: 'คำสั่งซื้อสินค้า', path: '/shop-admin/orders' },
-    { kind: 'notice', label: 'โปรโมชั่น', message: 'หน้าจัดการโปรโมชั่นกำลังเตรียมเปิดให้ใช้งาน' }
+    { kind: 'destination', label: 'โปรโมชั่น', destination: 'shopPromotions' }
   ] },
   { title: 'รีวิวและข้อพิพาท', items: [
     { kind: 'route', label: 'ข้อพิพาท', path: '/shop/disputes' },

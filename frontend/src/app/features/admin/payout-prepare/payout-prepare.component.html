@@ -1,15 +1,13 @@
 <div class="toolbar">
-  <select class="field-select" style="width:auto" [(ngModel)]="periodStart" (ngModelChange)="changePeriod()" aria-label="เลือกรอบการโอนเงิน">
-    <option *ngFor="let p of periods; let i = index" [value]="p.start">รอบ {{ label(p) }}{{ i === 0 ? ' (รอบปัจจุบัน)' : '' }}</option>
-  </select>
-  <button type="button" class="button-primary" [disabled]="!pendingCount || preparing || loading" (click)="prepareAll()">{{ preparing ? 'กำลังเตรียมรายการ...' : '☑ เตรียมรายการจ่ายเงิน' }}</button>
+  <span class="muted">ยอดที่ยืนยันแล้วและยังไม่ได้โอน ช่วง {{ label(period) }}</span>
+  <button type="button" class="button-primary" [disabled]="!pendingCount || preparing || loading" (click)="prepareAll()">{{ preparing ? 'กำลังเตรียมรายการ...'
+    : selected.size ? '☑ เตรียมรายการที่เลือก (' + selected.size + ' ร้าน)' : '☑ เตรียมรายการทั้งหมด' }}</button>
 </div>
 
 <div class="strip">
   <span><strong>สรุปรอบโอนเงิน:</strong> {{ freqText[store.activeSchedule.frequency] }} ({{ scheduleDetail(store.activeSchedule) }}) •
     อัตราค่าธรรมเนียมแพลตฟอร์ม <strong>{{ store.activePolicy.feeRate }}%</strong></span>
-  <strong class="text-brand" *ngIf="isCurrent">กำหนดโอน: {{ store.activeSchedule.nextPayoutDate | thDate }}</strong>
-  <strong class="text-brand" *ngIf="!isCurrent">รอบที่ผ่านมาแล้ว</strong>
+  <strong class="text-brand">กำหนดโอน: {{ store.activeSchedule.nextPayoutDate | thDate }}</strong>
 </div>
 
 <div class="alert err" role="alert" *ngIf="error">
@@ -45,12 +43,24 @@
     <div class="table-wrap">
       <table class="data-table">
         <thead>
-          <tr><th>ชื่อร้านค้า</th><th>ยอดรวม (Gross)</th><th>ค่าธรรมเนียม</th><th>ยอดโอนสุทธิ (Net)</th><th>จำนวนรายการ</th><th>สถานะการจ่าย</th><th></th></tr>
+          <tr>
+            <th class="check-cell">
+              <input type="checkbox" aria-label="เลือกทุกร้านที่รอเตรียมรายการ" [disabled]="!selectableIds.length"
+                [checked]="allSelected" [indeterminate]="selected.size > 0 && !allSelected"
+                (change)="toggleSelectAll($any($event.target).checked)" />
+            </th>
+            <th>ชื่อร้านค้า</th><th>ยอดรวม (Gross)</th><th>ค่าธรรมเนียม</th><th>ยอดโอนสุทธิ (Net)</th><th>จำนวนรายการ</th><th>สถานะการจ่าย</th><th></th></tr>
         </thead>
         <tbody>
-          <ng-container *ngFor="let r of rows">
+          <ng-container *ngFor="let r of rows; trackBy: trackRow">
             <tr class="selectable" [class.active]="expanded.has(key(r))" tabindex="0"
               [attr.aria-expanded]="expanded.has(key(r))" (click)="toggle(r)" (keydown.enter)="toggle(r)">
+              <td class="check-cell" (click)="$event.stopPropagation()" (keydown.enter)="$event.stopPropagation()">
+                <input type="checkbox" [attr.aria-label]="'เลือก ' + (r.name || r.shopId)"
+                  [disabled]="!canSelect(r)" [title]="selectHint(r)"
+                  [checked]="r.status !== 'PENDING' || selected.has(r.shopId)"
+                  (change)="toggleSelect(r, $any($event.target).checked)" />
+              </td>
               <td class="shop-cell">
                 <span class="text-brand" aria-hidden="true">{{ expanded.has(key(r)) ? '▾' : '▸' }}</span>
                 <strong style="display:inline">{{ r.name }}</strong><br />
@@ -68,7 +78,7 @@
               </td>
             </tr>
             <tr class="detail-row" *ngIf="expanded.has(key(r))">
-              <td colspan="7">
+              <td colspan="8">
                 <div class="stack" style="gap:8px">
                   <div class="row-between">
                     <strong style="font-size:12px">รายการชำระเงินที่รวมในรอบนี้ — {{ r.name }} ({{ r.count }} รายการ)</strong>
@@ -90,7 +100,7 @@
               </td>
             </tr>
           </ng-container>
-          <tr *ngIf="!rows.length"><td colspan="7" class="empty">{{ loading ? 'กำลังโหลด...' : 'ไม่มีรายการชำระเงินที่ยืนยันแล้วในรอบนี้' }}</td></tr>
+          <tr *ngIf="!rows.length"><td colspan="8" class="empty">{{ loading ? 'กำลังโหลด...' : 'ไม่มีรายการชำระเงินที่ยืนยันแล้วในรอบนี้' }}</td></tr>
         </tbody>
       </table>
     </div>

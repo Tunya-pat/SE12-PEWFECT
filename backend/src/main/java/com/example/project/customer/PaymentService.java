@@ -20,22 +20,22 @@ import com.example.project.common.ApiException;
 import com.example.project.external.booking.BookingGateway;
 import com.example.project.external.booking.BookingInfo;
 import com.example.project.external.auth.CurrentUser;
-import com.example.project.domain.payment.Payment;
-import com.example.project.domain.payment.PaymentEvents;
-import com.example.project.domain.payment.PaymentProof;
-import com.example.project.domain.payment.PaymentRepository;
-import com.example.project.domain.payment.PaymentRules;
-import com.example.project.domain.payment.PaymentStatus;
-import com.example.project.domain.payment.PaymentType;
 import com.example.project.external.pricing.PricingService;
 import com.example.project.external.auth.Role;
 import com.example.project.external.shop.ShopGateway;
 import com.example.project.external.shop.ShopInfo;
-import com.example.project.domain.payment.SlipChecker;
-import com.example.project.domain.payment.SlipReferenceRegistry;
-import com.example.project.domain.payment.SlipStorage;
-import com.example.project.domain.payment.VerificationOutcome;
-import com.example.project.domain.payment.VerificationStatus;
+import com.example.project.payment.model.Payment;
+import com.example.project.payment.event.PaymentEvents;
+import com.example.project.payment.model.PaymentProof;
+import com.example.project.payment.repository.PaymentRepository;
+import com.example.project.payment.service.PaymentRules;
+import com.example.project.payment.model.PaymentStatus;
+import com.example.project.payment.model.PaymentType;
+import com.example.project.payment.service.SlipChecker;
+import com.example.project.payment.service.SlipReferenceRegistry;
+import com.example.project.payment.service.SlipStorage;
+import com.example.project.payment.model.VerificationOutcome;
+import com.example.project.payment.model.VerificationStatus;
 
 @Service
 public class PaymentService {
@@ -69,7 +69,7 @@ public class PaymentService {
 
     /** ลูกค้าเห็นเฉพาะการจองของตัวเอง, ร้านเห็นเฉพาะการจองของร้าน, admin/owner เห็นทั้งหมด */
     static boolean canView(CurrentUser user, String customerId, String shopId) {
-        if (user.hasAnyRole(Role.ADMIN, Role.OWNER)) return true;
+        if (user.hasAnyRole(Role.ADMIN)) return true;
         if (user.hasAnyRole(Role.CUSTOMER) && user.userId().equals(customerId)) return true;
         return user.hasAnyRole(Role.SHOP) && user.shopId() != null && user.shopId().equals(shopId);
     }
@@ -132,7 +132,7 @@ public class PaymentService {
     /** รูปสลิป: ลูกค้าเจ้าของ และ admin/owner เท่านั้น (ร้านค้าไม่เห็นสลิป เห็นแค่ผลการตรวจ) */
     public SlipFile slip(CurrentUser user, String paymentId, String proofId) {
         Payment p = viewablePayment(user, paymentId);
-        if (user.hasAnyRole(Role.SHOP) && !user.hasAnyRole(Role.ADMIN, Role.OWNER)) throw ApiException.forbidden("ร้านค้าไม่สามารถดูรูปสลิปได้");
+        if (user.hasAnyRole(Role.SHOP) && !user.hasAnyRole(Role.ADMIN)) throw ApiException.forbidden("ร้านค้าไม่สามารถดูรูปสลิปได้");
         PaymentProof proof = p.getProofs().stream().filter(x -> x.getProofId().equals(proofId)).findFirst()
             .orElseThrow(() -> ApiException.notFound("ไม่พบสลิป " + proofId));
         return slips.open(proof.getSlipFileId()).map(in -> new SlipFile(in, proof.getSlipContentType()))
