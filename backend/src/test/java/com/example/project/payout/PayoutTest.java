@@ -19,6 +19,7 @@ import com.example.project.admin.payout.model.PayoutStatus;
 import com.example.project.admin.payout.model.PayoutItemStatus;
 import com.example.project.admin.payout.service.TransferProofStorage;
 
+/** S5 ShopPayout — คำนวณและบันทึกการจ่ายเงินร้าน */
 class PayoutTest {
     private static final Instant NOW = Instant.parse("2026-12-07T03:00:00Z");
     private static final LocalDate TODAY = LocalDate.of(2026, 12, 7);
@@ -35,14 +36,14 @@ class PayoutTest {
             List.of(item("1", "401.00"), item("2", "400.00"), item("3", "295.00")), "ADM-001", NOW);
     }
 
-    @Test
+    @Test //ค่าธรรมเนียมคิดทีละงวด ปัดครึ่งขึ้นที่ 2 ตำแหน่ง (401×8.5% = 34.085 → 34.09)
     void feeIsRoundedHalfUpPerPayment() {
         assertThat(PayoutCalculator.feeOf(new BigDecimal("401"), RATE)).isEqualByComparingTo("34.09");   // 34.085
         assertThat(PayoutCalculator.feeOf(new BigDecimal("295"), RATE)).isEqualByComparingTo("25.08");   // 25.075
         assertThat(PayoutCalculator.feeOf(new BigDecimal("590"), new BigDecimal("10"))).isEqualByComparingTo("59.00");
     }
 
-    @Test
+    @Test //รวมรอบ gross 1,096 − fee 93.17 = net 1,002.83, สถานะ PREPARED, เก็บเลขบัญชีร้านไว้
     void prepareSumsItemsAndSnapshotsBankAccount() {
         ShopPayout o = prepared();
         assertThat(o.getGrossAmount()).isEqualByComparingTo("1096.00");
@@ -54,7 +55,7 @@ class PayoutTest {
         assertThat(o.getItems().get(0).getNetAmount()).isEqualByComparingTo("366.91");
     }
 
-    @Test
+    @Test //โอนล้มเหลว → FAILED, โอนใหม่ → PAID / บันทึกการโอนซ้ำหรือ FAILED หลังจ่ายแล้วไม่ได้
     void failedPayoutCanBeTransferredAgain() {
         ShopPayout o = prepared();
         o.markFailed("บัญชีปลายทางถูกปิด", "ADM-001", NOW);
@@ -71,7 +72,7 @@ class PayoutTest {
         assertThatThrownBy(() -> o.markFailed("โอนแล้ว", "ADM-001", NOW)).isInstanceOf(ApiException.class);
     }
 
-    @Test
+    @Test //ช่วงรอบต้อง เริ่ม ≤ สิ้นสุด, ไม่เกินวันนี้, ไม่เกิน 31 วัน
     void periodRules() {
         PayoutCalculator.validatePeriod(TODAY.minusDays(30), TODAY, TODAY);
         assertThatThrownBy(() -> PayoutCalculator.validatePeriod(TODAY, TODAY.minusDays(1), TODAY)).hasMessageContaining("วันเริ่ม");
@@ -79,7 +80,7 @@ class PayoutTest {
         assertThatThrownBy(() -> PayoutCalculator.validatePeriod(TODAY.minusDays(31), TODAY, TODAY)).hasMessageContaining("31");
     }
 
-    @Test
+    @Test // ไฟล์หลักฐานการโอนรับ PDF / JPEG ไม่รับ GIF และแสดงเลขบัญชีแบบปิด (•••• 7890)
     void proofTypeDetectedFromContentAndAccountMasked() {
         assertThat(TransferProofStorage.detectContentType("%PDF-1.7".getBytes())).isEqualTo("application/pdf");
         assertThat(TransferProofStorage.detectContentType(new byte[] {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, 0})).isEqualTo("image/jpeg");

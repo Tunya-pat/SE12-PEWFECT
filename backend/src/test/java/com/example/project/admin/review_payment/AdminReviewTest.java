@@ -1,4 +1,4 @@
-package com.example.project.admin.review;
+package com.example.project.admin.review_payment;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -16,6 +16,7 @@ import com.example.project.payment.model.ReviewStatus;
 import com.example.project.payment.model.VerificationOutcome;
 import com.example.project.payment.model.VerificationStatus;
 
+/** S5 Payment — Admin ตรวจสลิปด้วยตนเอง */
 class AdminReviewTest {
     private static final Instant NOW = Instant.parse("2026-12-07T03:00:00Z");
 
@@ -26,7 +27,7 @@ class AdminReviewTest {
         return p;
     }
 
-    @Test
+    @Test // Admin ยืนยันสลิปที่รอตรวจ → CONFIRMED (ที่มา=ADMIN) และบันทึกผู้ยืนยันกับหลักฐาน statement
     void adminConfirmMarksPaymentConfirmedByAdmin() {
         Payment p = awaitingReview();
         p.approveByAdmin("ADM-001", "Statement KBank ref 0012345", "ตรวจกับ statement แล้ว", NOW);
@@ -38,7 +39,7 @@ class AdminReviewTest {
         assertThat(p.latestProof().getAdminEvidence()).isEqualTo("Statement KBank ref 0012345");
     }
 
-    @Test
+    @Test // Admin ปฏิเสธพร้อมเหตุผล → REJECTED แล้วลูกค้าส่งสลิปใหม่ได้ (กลับเป็น PENDING, มี 2 หลักฐาน)
     void adminRejectLetsCustomerResubmit() {
         Payment p = awaitingReview();
         p.rejectByAdmin("ADM-001", "ภาพสลิปไม่ชัด กรุณาส่งใหม่", null, NOW);
@@ -50,7 +51,7 @@ class AdminReviewTest {
         assertThat(p.getProofs()).hasSize(2);
     }
 
-    @Test
+    @Test // ตัดสินซ้ำไม่ได้ และรายการที่ระบบตัดสินอัตโนมัติแล้ว (MISMATCH) Admin เข้าไปยืนยันไม่ได้
     void cannotDecideTwiceOrDecideAutoConfirmedPayment() {
         Payment p = awaitingReview();
         p.approveByAdmin("ADM-001", "ref", null, NOW);
