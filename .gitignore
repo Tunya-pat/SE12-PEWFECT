@@ -6,3 +6,4 @@ backend/target/
 .idea/
 .vscode/
 backend/uploads/
+e2e/
