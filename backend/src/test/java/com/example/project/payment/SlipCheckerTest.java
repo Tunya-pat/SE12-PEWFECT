@@ -17,7 +17,7 @@ import com.example.project.payment.model.PaymentStatus;
 import com.example.project.payment.model.PaymentType;
 import com.example.project.payment.model.ReviewStatus;
 
-
+/** S5 Payment — ตรวจสอบสลิป */
 class SlipCheckerTest {
     private static final String PAWFECT = "1234567890";
     private static final BigDecimal DUE = new BigDecimal("401");
@@ -26,14 +26,16 @@ class SlipCheckerTest {
         return new SlipReadResult(true, "TEST", "REF123", new BigDecimal(amount), account, "Pawfect", LocalDateTime.now(), null);
     }
 
+    // ยอด 401 ตรงกับยอดที่ต้องจ่าย และโอนเข้าบัญชี Pawfect → VERIFIED พร้อมเก็บเลขอ้างอิง
     @Test
-    void verifiedWhenAmountAndAccountMatch() {
+    void verifiedWhenAmountAndAccountMatch() { 
         var o = SlipChecker.decide(read("401.00", "xxx-x-x6789-x"), DUE, PAWFECT);
         assertThat(o.status()).isEqualTo(VerificationStatus.VERIFIED);
         assertThat(o.result().destinationVerified()).isTrue();
         assertThat(o.transactionReference()).isEqualTo("REF123");
     }
-
+    
+    // ยอดในสลิป 391 ไม่ตรงกับ 401 → MISMATCH และเหตุผลระบุทั้งสองยอด
     @Test
     void mismatchWhenAmountDiffers() {
         var o = SlipChecker.decide(read("391", "xxx-x-x6789-x"), DUE, PAWFECT);
@@ -41,14 +43,14 @@ class SlipCheckerTest {
         assertThat(o.rejectionReason()).contains("391").contains("401");
     }
 
-    @Test
+    @Test // ยอดถูก แต่โอนเข้าบัญชีอื่น (x5555) → MISMATCH และบัญชีปลายทางไม่ถูกต้อง
     void mismatchWhenPaidToAnotherAccount() {
         var o = SlipChecker.decide(read("401", "xxx-x-x5555-x"), DUE, PAWFECT);
         assertThat(o.status()).isEqualTo(VerificationStatus.MISMATCH);
         assertThat(o.result().destinationVerified()).isFalse();
     }
 
-    @Test
+    @Test // อ่าน QR ไม่ได้ หรือสลิปไม่มีเลขอ้างอิง → INCONCLUSIVE (ส่งให้ Admin ตรวจ)
     void inconclusiveWhenUnreadableOrMissingReference() {
         assertThat(SlipChecker.decide(SlipReadResult.unreadable("TEST", "ไม่พบ QR"), DUE, PAWFECT).status())
             .isEqualTo(VerificationStatus.INCONCLUSIVE);
@@ -56,7 +58,7 @@ class SlipCheckerTest {
         assertThat(SlipChecker.decide(noRef, DUE, PAWFECT).status()).isEqualTo(VerificationStatus.INCONCLUSIVE);
     }
 
-    @Test
+    @Test // เทียบเลขบัญชีที่ปิดบางหลัก: ตรงทุกหลักที่เห็น = ตรง, เห็นน้อยกว่า 4 หลักหรือความยาวไม่เท่า = ไม่ตรง
     void accountMatchingHandlesMaskedDigits() {
         assertThat(SlipChecker.accountMatches(PAWFECT, "123-4-56789-0")).isTrue();
         assertThat(SlipChecker.accountMatches(PAWFECT, "xxx-x-x6789-x")).isTrue();
@@ -65,7 +67,7 @@ class SlipCheckerTest {
         assertThat(SlipChecker.accountMatches(PAWFECT, "xxx-x-x6789")).isFalse();      // ความยาวไม่เท่ากัน
     }
 
-    @Test
+    @Test // ผลตรวจ → สถานะ: VERIFIED=CONFIRMED, MISMATCH=REJECTED, INCONCLUSIVE/ERROR=PENDING_REVIEW (รอ Admin)
     void paymentStatusFollowsVerificationOutcome() {
         Instant now = Instant.parse("2026-12-07T03:00:00Z");
         var cases = new Object[][]{

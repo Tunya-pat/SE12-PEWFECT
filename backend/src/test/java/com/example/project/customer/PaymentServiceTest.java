@@ -4,11 +4,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.Set;
 import org.junit.jupiter.api.Test;
+
 import com.example.project.external.auth.CurrentUser;
 import com.example.project.external.auth.Role;
 
+/** S5 Payment — สิทธิ์ดูข้อมูลการชำระตาม role */
 class PaymentServiceTest {
-    @Test
+    @Test // ลูกค้าเห็นแค่ของตัวเอง / ร้านเห็นแค่ของร้านตัวเอง / Admin เห็นทุกรายการ
     void viewPermissionsByRole() {
         var customer = new CurrentUser("CUS-001", "c", Set.of(Role.CUSTOMER), null);
         var other = new CurrentUser("CUS-002", "o", Set.of(Role.CUSTOMER), null);

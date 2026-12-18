@@ -1,5 +1,5 @@
 <div class="toolbar">
-  <span class="muted">ยอดที่ยืนยันแล้วและยังไม่ได้โอน ช่วง {{ label(period) }}</span>
+  <span class="muted"></span>
   <button type="button" class="button-primary" [disabled]="!pendingCount || preparing || loading" (click)="prepareAll()">{{ preparing ? 'กำลังเตรียมรายการ...'
     : selected.size ? '☑ เตรียมรายการที่เลือก (' + selected.size + ' ร้าน)' : '☑ เตรียมรายการทั้งหมด' }}</button>
 </div>
