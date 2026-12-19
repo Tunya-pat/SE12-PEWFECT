@@ -30,6 +30,7 @@ class GoogleSignupTest {
     private final GoogleOAuth.Identity identity = new GoogleOAuth.Identity("subject", "test@example.com", true, "Test");
     private final MockHttpServletRequest request = new MockHttpServletRequest();
 
+    // Account TC-06 (U1, U2) ผู้สมัครผ่าน Google ต้องยืนยัน OTP และส่งข้อมูลบัญชีก่อนสร้างบัญชี
     @Test
     void createsAnAccountOnlyAfterOtpAndDetails() {
         var code = new AtomicReference<String>();
@@ -61,6 +62,7 @@ class GoogleSignupTest {
         verify(access).signIn(request, user);
     }
 
+    // Account TC-07 (U3) บัญชี Google เดิมที่ใช้งานได้เข้าสู่ระบบได้โดยไม่ต้องทำขั้นตอน OTP สำหรับสมัครใหม่
     @Test
     void existingGoogleAccountCanStillSignInWithoutSignupOtp() {
         var user = activeUser("customer");
