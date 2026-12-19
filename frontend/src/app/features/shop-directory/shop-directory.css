@@ -3,7 +3,7 @@
 
 /* ---------- แถบค้นหา/กรอง ---------- */
 .sd-tools { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; margin: 4px 0 14px; }
-.sd-search { flex: 1 1 280px; position: relative; }
+.sd-search { flex: 1 1 280px; min-width: 0; position: relative; }
 .sd-search input { width: 100%; border: 1px solid var(--color-border-strong); border-radius: var(--radius-button); padding: 12px 18px; background: var(--color-card); color: var(--color-text); font-size: 14px; }
 .sd-search input:focus { outline: 2px solid var(--color-primary); outline-offset: 1px; }
 .sd-check { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; }
@@ -17,7 +17,7 @@
 .sd-notice { padding: 10px 14px; border-radius: 12px; margin-bottom: 14px; font-size: 13px; background: #fdecea; color: #b3261e; }
 
 /* ---------- การ์ดร้านค้า ---------- */
-.sd-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 22px; }
+.sd-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: clamp(14px, 2vw, 22px); }
 .sd-card { position: relative; display: flex; flex-direction: column; background: var(--color-card); border: 1px solid var(--color-border); border-radius: var(--radius-card); box-shadow: var(--shadow-card); overflow: hidden; transition: transform .18s ease, box-shadow .18s ease; }
 .sd-card:hover { transform: translateY(-4px); box-shadow: 0 14px 28px #453a3022; }
 .sd-cover { position: relative; height: 150px; display: grid; place-items: center; overflow: hidden; background: linear-gradient(135deg, #FBEFE2, #F1E8D8); }
@@ -41,27 +41,28 @@
 .sd-go { margin-top: 4px; color: var(--color-primary-strong); font-weight: 700; font-size: 13px; }
 
 /* ---------- รายละเอียดร้าน ---------- */
+.sd-detail-page { --page-max-width: 1120px; }
 .sd-back { display: inline-block; margin: 0 0 14px; color: var(--color-primary-strong); font-weight: 700; font-size: 13px; text-decoration: none; }
 .sd-back:hover { text-decoration: underline; }
-.sd-detail { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 24px; align-items: start; }
-.sd-hero { position: relative; border-radius: var(--radius-card); overflow: hidden; height: 240px; display: grid; place-items: center; background: linear-gradient(135deg, #FBEFE2, #F1E8D8); border: 1px solid var(--color-border); }
+.sd-detail { display: grid; grid-template-columns: minmax(0, 1fr) minmax(240px, 28%); gap: clamp(16px, 2.5vw, 28px); align-items: start; }
+.sd-hero { position: relative; border-radius: var(--radius-card); overflow: hidden; width: 100%; aspect-ratio: 3 / 1; min-height: 150px; display: grid; place-items: center; background: linear-gradient(135deg, #FBEFE2, #F1E8D8); border: 1px solid var(--color-border); }
 .sd-hero[data-tone='1'] { background: linear-gradient(135deg, #F7E6D6, #D9C6A6); }
 .sd-hero[data-tone='2'] { background: linear-gradient(135deg, #F1E8D8, #EBC9A4); }
 .sd-hero[data-tone='3'] { background: linear-gradient(135deg, #FAF0DE, #E7D2B0); }
-.sd-hero img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.sd-hero .sd-emoji { font-size: 84px; }
+.sd-hero img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.sd-hero .sd-emoji { font-size: clamp(46px, 7vw, 72px); }
 .sd-title { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 18px 0 6px; }
-.sd-title h1 { margin: 0; font-size: 28px; }
+.sd-detail-page .sd-title h1 { min-width: 0; margin: 0; font-size: clamp(22px, 3vw, 28px); overflow-wrap: anywhere; }
 .sd-about { color: var(--color-text-muted); white-space: pre-line; margin: 0; }
 .sd-section { margin-top: 28px; }
 .sd-section h2 { font-size: 20px; margin: 0 0 14px; }
-.sd-offer-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
+.sd-offer-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 14px; }
 .sd-offer-card { background: var(--color-card); border: 1px solid var(--color-border); border-radius: var(--radius-card); padding: 16px 18px; display: grid; gap: 6px; box-shadow: var(--shadow-card); align-content: start; }
 .sd-offer-card h3 { font-size: 15px; margin: 0; }
-.sd-price { font-family: var(--font-heading); font-weight: 600; font-size: 20px; }
+.sd-price { margin: 4px 0 0; font-family: var(--font-heading); font-weight: 600; font-size: 20px; }
 .sd-price small { font-family: var(--font-body); font-weight: 400; font-size: 12px; color: var(--color-text-muted); }
 .sd-muted { color: var(--color-text-muted); font-size: 12px; margin: 0; }
-.sd-products { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; }
+.sd-products { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 175px), 1fr)); gap: 14px; }
 .sd-mini { position: relative; background: var(--color-card); border: 1px solid var(--color-border); border-radius: var(--radius-card); overflow: hidden; box-shadow: var(--shadow-card); display: flex; flex-direction: column; transition: transform .18s ease; }
 .sd-mini:hover { transform: translateY(-3px); }
 .sd-mini .thumb { aspect-ratio: 4 / 3; background: var(--color-secondary-soft); display: grid; place-items: center; font-size: 40px; }
@@ -72,13 +73,16 @@
 .sd-info h2 { font-size: 17px; margin: 0; }
 .sd-info dl { margin: 0; display: grid; gap: 12px; }
 .sd-info dt { font-size: 11px; font-weight: 700; color: var(--color-text-muted); }
-.sd-info dd { margin: 2px 0 0; font-size: 14px; }
+.sd-info dd { margin: 2px 0 0; font-size: 14px; overflow-wrap: anywhere; }
 .sd-info a { color: var(--color-primary-strong); font-weight: 600; }
 
 @media (prefers-reduced-motion: reduce) {
   .sd-card, .sd-mini { transition: none; }
   .sd-card:hover, .sd-mini:hover { transform: none; }
 }
-@media (max-width: 900px) { .sd-detail { grid-template-columns: 1fr; } .sd-info { position: static; } }
+@media (max-width: 760px) {
+  .sd-detail { grid-template-columns: minmax(0, 1fr); }
+  .sd-info { position: static; }
+}
 .sd-status-inline { border-radius: 20px; padding: 4px 12px; font-size: 11px; font-weight: 700; background: #dff0d8; color: #3d6b2f; }
 .sd-status-inline.closed { background: #fdecea; color: #b3261e; }

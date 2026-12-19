@@ -53,6 +53,47 @@ class ServiceStatusServiceTest {
     }
 
     @Test
+    void stepsDependOnBookedServices() {
+        java.util.Map<String, String> names = java.util.Map.of("svc-bath", "อาบน้ำ", "svc-cut", "ตัดขน", "svc-x", "บริการพิเศษ");
+        Booking bathOnly = TestBookings.of("c1", "p1", "s1", ServiceType.GROOMING, Instant.now());
+        bathOnly.items.get(0).serviceId = "svc-bath";
+        assertThat(StatusFlow.stepsFor(bathOnly, names::get)).containsExactly(
+                ServiceStatus.WAITING, ServiceStatus.BATHING, ServiceStatus.COMPLETED);
+
+        Booking bathAndCut = TestBookings.of("c1", "p1", "s1", ServiceType.GROOMING, Instant.now());
+        bathAndCut.items.get(0).serviceId = "svc-cut";
+        var second = new com.example.project.booking.BookingItem();
+        second.petId = "p1";
+        second.bookingType = "grooming";
+        second.serviceId = "svc-bath";
+        bathAndCut.items.add(second);
+        assertThat(StatusFlow.stepsFor(bathAndCut, names::get)).containsExactly(
+                ServiceStatus.WAITING, ServiceStatus.BATHING, ServiceStatus.GROOMING, ServiceStatus.COMPLETED);
+        assertThat(StatusFlow.serviceLabel(StatusFlow.stepsFor(bathAndCut, names::get))).isEqualTo("อาบน้ำ + ตัดขน");
+
+        Booking unknown = TestBookings.of("c1", "p1", "s1", ServiceType.GROOMING, Instant.now());
+        unknown.items.get(0).serviceId = "svc-x";
+        assertThat(StatusFlow.stepsFor(unknown, names::get)).containsExactly(
+                ServiceStatus.WAITING, ServiceStatus.BATHING, ServiceStatus.GROOMING, ServiceStatus.COMPLETED);
+
+        Booking boarding = TestBookings.of("c1", "p1", "s1", ServiceType.BOARDING, Instant.now());
+        assertThat(StatusFlow.stepsFor(boarding, names::get)).containsExactly(
+                ServiceStatus.WAITING, ServiceStatus.BOARDING, ServiceStatus.COMPLETED);
+    }
+
+    @Test
+    void bathOnlyBookingGoesFromBathingToCompleted() {
+        Booking bathOnly = TestBookings.of("c1", "p1", "s1", ServiceType.GROOMING, Instant.now());
+        bathOnly.items.get(0).serviceId = "svc-bath";
+        when(bookings.findById("b1")).thenReturn(Optional.of(bathOnly));
+        currentIs(ServiceStatus.BATHING);
+        assertThatThrownBy(() -> service.updateStatus("b1", ServiceStatus.GROOMING))
+                .isInstanceOf(ResponseStatusException.class);
+        service.updateStatus("b1", ServiceStatus.COMPLETED);
+        verify(chat).startGracePeriod("b1");
+    }
+
+    @Test
     void checkInOpensChatRoom() {
         currentIs(null);
         service.updateStatus("b1", ServiceStatus.WAITING);

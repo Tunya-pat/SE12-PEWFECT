@@ -1,5 +1,7 @@
 package com.example.project.shop;
 
+import com.example.project.account.service.AccountAccess;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.http.HttpStatus;
@@ -19,8 +21,12 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/shops")
 public class ShopController {
     private final ShopService service;
+    private final AccountAccess access;
 
-    public ShopController(ShopService service) { this.service = service; }
+    public ShopController(ShopService service, AccountAccess access) {
+        this.service = service;
+        this.access = access;
+    }
 
     @GetMapping
     public List<Shop> list(@RequestParam(required = false) String q,
@@ -40,12 +46,16 @@ public class ShopController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public Shop create(@Valid @RequestBody Shop shop) { return service.create(shop); }
+    public Shop create(@Valid @RequestBody Shop shop, HttpServletRequest request) {
+        return service.create(access.requireUser(request), shop);
+    }
 
     @PutMapping("/{id}")
-    public Shop update(@PathVariable String id, @Valid @RequestBody Shop shop) { return service.update(id, shop); }
+    public Shop update(@PathVariable String id, @Valid @RequestBody Shop shop, HttpServletRequest request) {
+        return service.update(access.requireUser(request), id, shop);
+    }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void delete(@PathVariable String id) { service.delete(id); }
+    public void delete(@PathVariable String id, HttpServletRequest request) { service.delete(access.requireUser(request), id); }
 }

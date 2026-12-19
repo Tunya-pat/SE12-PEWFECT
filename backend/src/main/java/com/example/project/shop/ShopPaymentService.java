@@ -13,12 +13,12 @@ import com.example.project.common.ApiException;
 import com.example.project.external.booking.BookingGateway;
 import com.example.project.external.booking.BookingInfo;
 import com.example.project.external.auth.CurrentUser;
-import com.example.project.domain.payment.Payment;
-import com.example.project.domain.payment.PaymentRepository;
 import com.example.project.external.pricing.PricingService;
 import com.example.project.external.auth.Role;
 import com.example.project.external.shop.ShopGateway;
 import com.example.project.external.shop.ShopInfo;
+import com.example.project.payment.model.Payment;
+import com.example.project.payment.repository.PaymentRepository;
 
 /**
  * หน้าติดตามการชำระเงินของร้านค้า (อ่านอย่างเดียว)
@@ -39,8 +39,8 @@ public class ShopPaymentService {
     }
 
     private ShopInfo requireShop(CurrentUser user, String shopId) {
-        user.require(Role.SHOP, Role.ADMIN, Role.OWNER);
-        if (!user.hasAnyRole(Role.ADMIN, Role.OWNER) && !shopId.equals(user.shopId())) {
+        user.require(Role.SHOP, Role.ADMIN);
+        if (!user.hasAnyRole(Role.ADMIN) && !shopId.equals(user.shopId())) {
             throw ApiException.forbidden("ดูข้อมูลได้เฉพาะร้านของตัวเอง");
         }
         return shops.findById(shopId).orElseThrow(() -> ApiException.notFound("ไม่พบร้าน " + shopId));

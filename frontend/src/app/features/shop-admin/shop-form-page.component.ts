@@ -1,13 +1,13 @@
 import { Component, Input, OnInit, inject, signal } from '@angular/core';
 import { FormsModule, NgForm } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { apiError } from '../../core/api/api-error';
 import { ShopApiService } from '../../core/api/shop.service';
 import { UiStateService } from '../../core/ui-state.service';
 import { Shop } from '../../models/shop-admin.model';
 import { RoomTypePanelComponent, ServiceCatalogPanelComponent } from './catalog-panels.component';
 
-/** เพิ่ม/แก้ไขร้านค้า (/shop-admin/shops/new และ /shop-admin/shops/:id) ตอนแก้ไขจะมีส่วนตั้งค่าบริการและห้องฝากเลี้ยงด้านล่าง */
+/** หน้าแก้ไขร้านจากรายการจัดการร้านค้า */
 @Component({
   selector: 'app-shop-form-page',
   standalone: true,
@@ -15,7 +15,7 @@ import { RoomTypePanelComponent, ServiceCatalogPanelComponent } from './catalog-
   styleUrl: './shop-admin.css',
   template: `
     <div class="sa-head">
-      <h2>{{ id ? 'แก้ไขร้านค้า' : 'เพิ่มร้านค้า' }}</h2>
+      <h2>แก้ไขร้านค้า</h2>
       <div class="sa-row-actions">
         @if (id) { <a class="button-light sa-btn-sm" [routerLink]="['/shops', id]">ดูหน้าร้านของลูกค้า</a> }
         <a class="button-light sa-btn-sm" routerLink="/shop-admin/shops">← กลับรายการร้านค้า</a>
@@ -65,17 +65,14 @@ import { RoomTypePanelComponent, ServiceCatalogPanelComponent } from './catalog-
         <app-service-catalog-panel [shopId]="shopId" />
         <app-room-type-panel [shopId]="shopId" />
       </div>
-    } @else {
-      <p class="sa-muted" style="margin-top:14px">บันทึกร้านค้าก่อน แล้วจะตั้งค่าบริการอาบน้ำตัดขนและห้องฝากเลี้ยงของร้านได้</p>
     }
   `
 })
 export class ShopFormPageComponent implements OnInit {
   private readonly api = inject(ShopApiService);
-  private readonly router = inject(Router);
   private readonly ui = inject(UiStateService);
 
-  /** มาจาก :id ใน URL (ผูกอัตโนมัติด้วย withComponentInputBinding) ว่างเมื่อเพิ่มร้านใหม่ */
+  /** มาจาก :id ใน URL (ผูกอัตโนมัติด้วย withComponentInputBinding) */
   @Input() id?: string;
 
   shop: Shop = { name: '', description: '', address: '', phone: '', openingHours: '', status: 'OPEN' };
@@ -92,15 +89,13 @@ export class ShopFormPageComponent implements OnInit {
   }
 
   save(f: NgForm): void {
-    if (f.invalid) return;
+    if (f.invalid || !this.id || this.saving()) return;
     this.saving.set(true);
     this.error.set('');
-    const request = this.id ? this.api.updateShop(this.id, this.shop) : this.api.createShop(this.shop);
-    request.subscribe({
-      next: saved => {
+    this.api.updateShop(this.id, this.shop).subscribe({
+      next: () => {
         this.saving.set(false);
-        this.ui.notify(this.id ? 'บันทึกร้านค้าแล้ว' : 'เพิ่มร้านค้าแล้ว ตั้งค่าบริการและห้องของร้านได้ด้านล่าง');
-        if (!this.id) this.router.navigate(['/shop-admin/shops', saved.id]);
+        this.ui.notify('บันทึกร้านค้าแล้ว');
       },
       error: e => {
         this.saving.set(false);

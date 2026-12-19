@@ -6,7 +6,10 @@ import org.springframework.http.CacheControl;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -36,6 +39,19 @@ public class DiaryController {
                             @RequestParam(required = false) String caption) {
         return service.post(bookingId, file, caption);
     }
+
+    /** ร้านแก้ข้อความบรรยาย: { staffId, caption } (PLACEHOLDER: staffId จาก body จนกว่าจะมีระบบ login) */
+    @PutMapping("/bookings/{bookingId}/diary/{diaryId}")
+    public DiaryUpdate edit(@PathVariable String bookingId, @PathVariable String diaryId, @RequestBody EditCaption request) {
+        return service.editCaption(bookingId, diaryId, request.staffId(), request.caption());
+    }
+
+    @DeleteMapping("/bookings/{bookingId}/diary/{diaryId}")
+    public void delete(@PathVariable String bookingId, @PathVariable String diaryId, @RequestParam String staffId) {
+        service.delete(bookingId, diaryId, staffId);
+    }
+
+    public record EditCaption(String staffId, String caption) {}
 
     @GetMapping("/media/{fileName:.+}")
     public ResponseEntity<Resource> media(@PathVariable String fileName) {

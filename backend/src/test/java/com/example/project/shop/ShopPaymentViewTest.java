@@ -6,12 +6,14 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import org.junit.jupiter.api.Test;
-import com.example.project.domain.payment.Payment;
-import com.example.project.domain.payment.PaymentProof;
-import com.example.project.domain.payment.PaymentType;
-import com.example.project.domain.payment.VerificationOutcome;
-import com.example.project.domain.payment.VerificationStatus;
 
+import com.example.project.payment.model.Payment;
+import com.example.project.payment.model.PaymentProof;
+import com.example.project.payment.model.PaymentType;
+import com.example.project.payment.model.VerificationOutcome;
+import com.example.project.payment.model.VerificationStatus;
+
+/** S5 Payment — สถานะการชำระที่ร้านค้าเห็น */
 class ShopPaymentViewTest {
     private static final Instant T0 = Instant.parse("2026-12-07T03:00:00Z");
     private static final BigDecimal NET = new BigDecimal("801");
@@ -26,7 +28,7 @@ class ShopPaymentViewTest {
         return p;
     }
 
-    @Test
+    @Test // ยังไม่มีการจ่าย → มัดจำ 401 และคงเหลือ 400 รอชำระ, ค้างชำระ 801
     void noPaymentsMeansBothPartsPending() {
         ShopPaymentView.Result r = ShopPaymentView.of(NET, List.of());
         assertThat(r.deposit().amount()).isEqualByComparingTo("401");
@@ -36,7 +38,7 @@ class ShopPaymentViewTest {
         assertThat(r.partiallyPaid()).isFalse();
     }
 
-    @Test
+    @Test // มัดจำยืนยันแล้ว → ชำระบางส่วน (จ่าย 401 ค้าง 400) ยังไม่ถือว่าครบ
     void confirmedDepositIsPartiallyPaidNotFullyPaid() {
         ShopPaymentView.Result r = ShopPaymentView.of(NET, List.of(payment("D", PaymentType.DEPOSIT, "401", VerificationStatus.VERIFIED, T0)));
         assertThat(r.deposit().status()).isEqualTo(ShopPayStatus.CONFIRMED);
@@ -48,7 +50,7 @@ class ShopPaymentViewTest {
         assertThat(r.lastConfirmedAt()).isEqualTo(T0);
     }
 
-    @Test
+    @Test // งวด BALANCE ตรวจไม่ได้ (INCONCLUSIVE) → ร้านเห็นสถานะ "รอตรวจสอบ"
     void balanceUnderReviewShowsReview() {
         ShopPaymentView.Result r = ShopPaymentView.of(NET, List.of(
             payment("D", PaymentType.DEPOSIT, "401", VerificationStatus.VERIFIED, T0),
@@ -57,7 +59,7 @@ class ShopPaymentViewTest {
         assertThat(r.overall()).isEqualTo(ShopPayStatus.PENDING_REVIEW);
     }
 
-    @Test
+    @Test // จ่าย FULL ยืนยันแล้ว → ครอบคลุมทั้งมัดจำและคงเหลือ ค้างชำระ 0
     void fullPaymentCoversBothParts() {
         ShopPaymentView.Result r = ShopPaymentView.of(NET, List.of(payment("F", PaymentType.FULL, "801", VerificationStatus.VERIFIED, T0)));
         assertThat(r.deposit().viaFull()).isTrue();
@@ -66,7 +68,7 @@ class ShopPaymentViewTest {
         assertThat(r.outstandingAmount()).isEqualByComparingTo("0");
     }
 
-    @Test
+    @Test // FULL ถูกปฏิเสธ แล้วจ่ายมัดจำใหม่ → ใช้สถานะของมัดจำใหม่ ไม่ค้างเป็น REJECTED จากรายการเก่า
     void rejectedFullThenNewDepositFollowsDepositTrack() {
         ShopPaymentView.Result r = ShopPaymentView.of(NET, List.of(
             payment("F", PaymentType.FULL, "801", VerificationStatus.MISMATCH, T0),

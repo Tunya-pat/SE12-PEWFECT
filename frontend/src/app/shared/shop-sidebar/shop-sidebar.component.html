@@ -1,0 +1,26 @@
+<aside aria-label="แถบด้านข้างร้านค้า">
+  <button class="menu-toggle" type="button" aria-controls="shop-sidebar-menu" [attr.aria-expanded]="expanded"
+    (click)="expanded = !expanded">
+    <span aria-hidden="true">☰</span> เมนูร้านค้า
+  </button>
+  <nav id="shop-sidebar-menu" aria-label="เมนูร้านค้า" [class.expanded]="expanded">
+    @for (group of groups; track group.title) {
+      <details class="portal-menu-group" [appRememberMenuGroup]="'shop.' + group.title">
+        <summary>{{ group.title }}</summary>
+        @for (item of group.items; track item.label) {
+          @if (item.kind === 'route') {
+            <a [routerLink]="item.path" routerLinkActive="active" ariaCurrentWhenActive="page"
+              (click)="expanded = false">{{ item.label }}</a>
+          } @else if (item.kind === 'destination') {
+            <button type="button" [class.active]="page === item.destination"
+              [attr.aria-current]="page === item.destination ? 'page' : null"
+              (click)="navigate(item.destination)">{{ item.label }}</button>
+          } @else {
+            <button type="button" (click)="notify.emit(item.message)">{{ item.label }}</button>
+          }
+        }
+      </details>
+    }
+    <ng-content />
+  </nav>
+</aside>

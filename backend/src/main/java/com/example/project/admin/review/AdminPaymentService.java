@@ -15,18 +15,18 @@ import com.example.project.admin.review.AdminPaymentDtos.*;
 import com.example.project.common.ApiException;
 import com.example.project.external.booking.BookingGateway;
 import com.example.project.external.booking.BookingInfo;
-import com.example.project.domain.payment.ConfirmationSource;
 import com.example.project.external.auth.CurrentUser;
-import com.example.project.domain.payment.Payment;
-import com.example.project.domain.payment.PaymentEvents;
-import com.example.project.domain.payment.PaymentProof;
-import com.example.project.domain.payment.PaymentRepository;
-import com.example.project.domain.payment.PaymentStatus;
-import com.example.project.domain.payment.PaymentType;
 import com.example.project.external.pricing.PricingService;
+import com.example.project.payment.model.ConfirmationSource;
+import com.example.project.payment.model.Payment;
+import com.example.project.payment.event.PaymentEvents;
+import com.example.project.payment.model.PaymentProof;
+import com.example.project.payment.repository.PaymentRepository;
+import com.example.project.payment.model.PaymentStatus;
+import com.example.project.payment.model.PaymentType;
+import com.example.project.payment.service.SlipReferenceRegistry;
+import com.example.project.payment.model.VerificationStatus;
 import com.example.project.external.auth.Role;
-import com.example.project.domain.payment.SlipReferenceRegistry;
-import com.example.project.domain.payment.VerificationStatus;
 
 /** งานของผู้ดูแลระบบ: ดูรายการชำระทั้งหมด และตัดสินสลิปที่ตรวจอัตโนมัติไม่ได้ */
 @Service
@@ -59,7 +59,7 @@ public class AdminPaymentService {
      * หมายเหตุ: ชื่อลูกค้ามาจากระบบ Booking จึงค้นหาในหน่วยความจำ — ถ้าข้อมูลเยอะมากควรเก็บชื่อไว้ใน Payment แทน
      */
     public PageResponse<AdminPaymentRow> list(CurrentUser user, PaymentStatus status, PaymentType type, String q, int page, int size) {
-        user.require(Role.ADMIN, Role.OWNER);
+        user.require(Role.ADMIN);
         int pageSize = Math.min(Math.max(size, 1), MAX_PAGE_SIZE);
         int pageNo = Math.max(page, 0);
         Criteria c = new Criteria();
@@ -76,12 +76,12 @@ public class AdminPaymentService {
     }
 
     public AdminPaymentDetail detail(CurrentUser user, String paymentId) {
-        user.require(Role.ADMIN, Role.OWNER);
+        user.require(Role.ADMIN);
         return toDetail(find(paymentId));
     }
 
     public ReviewStats stats(CurrentUser user) {
-        user.require(Role.ADMIN, Role.OWNER);
+        user.require(Role.ADMIN);
         Instant startOfToday = LocalDate.now(clock).atStartOfDay(clock.getZone()).toInstant();
         long pending = mongo.count(Query.query(Criteria.where("status").in(PaymentStatus.PENDING_REVIEW, PaymentStatus.PENDING)), Payment.class);
         List<Payment> notConfirmed = mongo.find(Query.query(Criteria.where("status").ne(PaymentStatus.CONFIRMED)), Payment.class);

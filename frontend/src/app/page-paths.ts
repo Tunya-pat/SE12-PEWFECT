@@ -1,7 +1,8 @@
 import type { AuthScreen } from './features/auth/auth-flow.component';
 import { adminGroups } from './features/admin-pages/admin-navigation';
 
-export type View = AuthScreen | 'help' | 'customerDispute' | 'myAccount' | 'dashboard' | 'account' | 'shopDetails' | 'verify' | 'admin' | 'shopPayments' | 'shopPayouts';
+export type View = AuthScreen | 'help' | 'customerDispute' | 'myAccount' | 'dashboard' | 'account' | 'shopDetails' | 'verify' | 'admin' | 'shopPayments' | 'shopPayouts' | 'staff' | 'shopPromotions'
+;
 
 export const pagePaths: Record<View, string> = {
   dashboard: '/',
@@ -19,9 +20,11 @@ export const pagePaths: Record<View, string> = {
   account: '/account/settings',
   shopDetails: '/shop/details',
   verify: '/shop/verification',
-  shopPayments: '/demo/shop/shop-payments',
-  shopPayouts: '/demo/shop/shop-payouts',
-  admin: '/admin'
+  shopPayments: '/shop/payments',
+  shopPayouts: '/shop/payouts',
+  admin: '/admin',
+  shopPromotions: '/shop/promotions',
+  staff: '/staff/support'
 };
 
 export const shopDashboardPath = '/shop/dashboard';
@@ -32,7 +35,12 @@ export const adminFinancePaths = {
   review: '/admin/finance/review',
   prepare: '/admin/finance/prepare',
   record: '/admin/finance/record',
-  history: '/admin/finance/history'
+  history: '/admin/finance/history',
+  policy: '/admin/finance/policy',
+  'policy-schedule': '/admin/finance/policy/schedule',
+  'policy-history': '/admin/finance/policy/history',
+  promotions: '/admin/promotions',
+  'loyalty-rules': '/admin/loyalty-rules'
 };
 export type AdminFinanceView = keyof typeof adminFinancePaths;
 
@@ -47,13 +55,17 @@ export const adminPaths: Record<string, string> = {
   'รายงานเหตุการณ์สัตว์เลี้ยง': '/admin/disputes/pet-incidents',
   'จัดการ FAQ': '/admin/faq',
   'รีวิวที่ถูกรายงาน': '/admin/reviews',
+  'ผลประเมินที่ถูกรายงาน': '/admin/evaluations',
   'การจองและธุรกรรม': '/admin/transactions',
   'ตรวจสอบการชำระเงิน': adminFinancePaths.review,
   'จัดการการจ่ายเงิน': adminFinancePaths.prepare,
   'Audit Logs': '/admin/audit-logs',
   'ประกาศส่วนกลาง': '/admin/announcements',
   'ตั้งค่าระบบ (Platform)': '/admin/settings',
-  [adminAccountTab]: '/admin/account'
+  [adminAccountTab]: '/admin/account',
+  'ค่าธรรมเนียม & รอบจ่าย': adminFinancePaths.policy,
+  'ตรวจสอบโปรโมชั่น': adminFinancePaths.promotions,
+  'กติกาแต้มสะสม': adminFinancePaths['loyalty-rules'],
 };
 
 export function resolvePage(path: string): View | undefined {

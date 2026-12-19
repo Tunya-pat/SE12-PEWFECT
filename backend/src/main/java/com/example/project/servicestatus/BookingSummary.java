@@ -7,6 +7,10 @@ import java.util.List;
 public record BookingSummary(
         String bookingId,
         String serviceType,
+        /** ชื่อบริการที่จองจริง เช่น "อาบน้ำ", "อาบน้ำ + ตัดขน", "ฝากเลี้ยง" */
+        String serviceLabel,
+        /** สถานะใบจองของระบบจอง (PENDING/CONFIRMED/.../CANCELLED/REJECTED) */
+        String bookingStatus,
         String petName,
         String petSpecies,
         String customerId,

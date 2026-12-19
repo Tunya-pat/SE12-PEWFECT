@@ -14,5 +14,7 @@ public record ShopVerification(
         String rejectionReason,
         String reviewedBy,
         Instant submittedAt,
-        Instant reviewedAt
+        Instant reviewedAt,
+        String registrationNumber,
+        String signatory
 ) {}

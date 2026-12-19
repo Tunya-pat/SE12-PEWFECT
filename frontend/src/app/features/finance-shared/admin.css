@@ -25,7 +25,7 @@
 .side-link{display:block;text-decoration:none;border:0;background:none;text-align:left;padding:6px 4px;font-size:12px;font-weight:600;color:#9b4d18}
 .side-link:hover{text-decoration:underline}
 .side-backdrop{display:none}
-.console-main{padding:32px;max-width:1220px;width:100%;margin:0 auto;display:flex;flex-direction:column;gap:24px}
+.console-main{padding:var(--page-padding-start) var(--page-gutter);min-width:0;max-width:1280px;width:100%;margin:0 auto;display:flex;flex-direction:column;gap:clamp(16px,2.5vw,24px)}
 .console.embedded{display:block;min-height:0;background:transparent}
 .console.embedded .console-main{max-width:none;padding:0}
 .crumbs{display:flex;flex-wrap:wrap;gap:6px;font-size:11px;color:#695c51}
@@ -35,13 +35,14 @@
 
 /* ---------- หัวหน้า ---------- */
 .page-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:16px;padding-bottom:22px;border-bottom:1px solid #d9c6a6}
-.page-head h1{font-size:28px;line-height:1.35;margin:0}
+.page-head h1{font-size:clamp(22px,3vw,28px);line-height:1.35;margin:0;overflow-wrap:anywhere}
 .page-head p{margin:4px 0 0;color:#695c51;font-size:14px;max-width:640px}
 .title-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
 .head-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.page-head .badge{max-width:100%;white-space:normal;overflow-wrap:anywhere}
 
 /* ---------- การ์ด / ตัวเลข ---------- */
-.card{background:#fff;border:1px solid #d9c6a6;border-radius:20px;padding:24px;box-shadow:0 8px 24px -4px #453a300f;min-width:0}
+.card{background:#fff;border:1px solid #d9c6a6;border-radius:20px;padding:clamp(14px,2.5vw,24px);box-shadow:0 8px 24px -4px #453a300f;min-width:0}
 .card h2{font-size:18px;margin:0}
 .card h3{font-size:16px;margin:0}
 .card-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding-bottom:12px;margin-bottom:16px;border-bottom:1px solid #eadfd0}
@@ -108,7 +109,10 @@
 
 /* ---------- ตาราง ---------- */
 .table-card{background:#fff;border:1px solid #d9c6a6;border-radius:20px;overflow:hidden;box-shadow:0 8px 24px -4px #453a300f}
-.table-wrap{overflow-x:auto}
+.table-wrap{max-width:100%;overflow-x:auto}
+.data-table .check-cell{width:40px;padding-right:0;text-align:center}
+.data-table .check-cell input{width:17px;height:17px;accent-color:#d98345;cursor:pointer;vertical-align:middle}
+.data-table .check-cell input:disabled{cursor:not-allowed;opacity:.45}
 .data-table{width:100%;border-collapse:collapse;font-size:13px}
 .data-table th{text-align:left;font-size:12px;font-weight:600;background:#f4e0bf;padding:13px 16px;white-space:nowrap}
 .data-table td{padding:13px 16px;border-top:1px solid #eadfd0;vertical-align:middle}
@@ -187,20 +191,21 @@
 .rate-input span{position:absolute;right:14px;top:50%;transform:translateY(-50%);color:#695c51;font-weight:600}
 
 @media(max-width:1100px){
-  .grid-7-5,.grid-5-7{grid-template-columns:1fr}
+  .grid-7-5,.grid-5-7{grid-template-columns:minmax(0,1fr)}
   .stats,.strip-grid,.kv-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(max-width:900px){
-  .console{grid-template-columns:1fr}
+  .console{grid-template-columns:minmax(0,1fr)}
   .console-topbar{display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:30;padding:10px 20px;background:#faf7f1;border-bottom:1px solid #d9c6a6}
   .icon-btn{width:40px;height:40px;border-radius:50%;border:1px solid #d9c6a6;background:#f4ede2;font-size:18px}
-  .console-side{display:none;position:fixed;inset:0 auto 0 0;z-index:50;width:280px}
+  .console-side{display:none;position:fixed;inset:0 auto 0 0;z-index:50;width:min(280px, 85vw)}
   .console-side.open{display:flex}
   .side-backdrop{display:block;position:fixed;inset:0;z-index:40;background:#453a304d}
-  .console-main{padding:20px}
 }
 @media(max-width:640px){
-  .stats,.strip-grid,.kv-grid,.filters,.form-grid,.cycle-options{grid-template-columns:1fr}
+  .stats,.strip-grid,.kv-grid,.filters,.form-grid,.cycle-options{grid-template-columns:minmax(0,1fr)}
+  .chart,.chart-labels{gap:4px}
+  .chart-labels > *{overflow-wrap:anywhere}
   .filters .wide{grid-column:auto}
 }
 .section-title{font-size:18px;margin:0}
@@ -212,9 +217,9 @@ section[id]{scroll-margin-top:16px}
 /* ---------- ภาพรวมร้านค้า (Admin) ---------- */
 .pill-lg{padding:8px 16px;font-size:12px}
 .activity-strip{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-.activity{display:flex;align-items:center;gap:16px;background:#f4ede2;border:1px solid #d9c6a6;border-radius:20px;padding:16px 24px}
+.activity{display:flex;align-items:center;gap:clamp(8px,2vw,16px);min-width:0;background:#f4ede2;border:1px solid #d9c6a6;border-radius:20px;padding:16px clamp(12px,2.5vw,24px)}
 .activity.accent{background:#ffede4}
-.activity > div{flex:1;min-width:0}
+.activity > div{flex:1;min-width:0;overflow-wrap:anywhere}
 .activity small{display:block;font-size:12px;color:#695c51}
 .activity strong{font-size:18px;font-variant-numeric:tabular-nums}
 .activity.accent strong{color:#723600}
@@ -228,13 +233,13 @@ section[id]{scroll-margin-top:16px}
 .tabs button:hover{background:#f4e0bf}
 .tabs button.active{background:#d98345;border-color:#d98345;color:#231a11;box-shadow:0 1px 2px #453a301f}
 .toolbar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px}
-.pick-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+.pick-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:8px}
 .pick{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;border:1px solid #d9c6a6;background:#f4ede2;border-radius:16px;padding:12px 14px;color:#453a30}
 .pick:hover{background:#f4e0bf}
 .pick.active{background:#ffede4;border:2px solid #d98345;padding:11px 13px}
 .pick strong{display:block;font-size:14px}
 .pick > span:first-child{display:flex;flex-direction:column;gap:2px;min-width:0}
-@media(max-width:900px){.activity-strip{grid-template-columns:1fr}}
+@media(max-width:900px){.activity-strip{grid-template-columns:minmax(0,1fr)}}
 
 /* ---------- นโยบายการเงิน (Owner) ---------- */
 .stats.stats-3{grid-template-columns:repeat(3,minmax(0,1fr))}

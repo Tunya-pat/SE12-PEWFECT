@@ -1,0 +1,113 @@
+<header class="page-head">
+  <div>
+    <h1>กติกาแต้มสะสม</h1>
+  </div>
+  <span class="badge sand pill-lg" *ngIf="active as a">ใช้งานอยู่ตั้งแต่ {{ a.rule.effectiveDate | thDate }}</span>
+</header>
+
+<div class="alert err" role="alert" *ngIf="error && !loading">
+  <span aria-hidden="true">!</span>
+  <div class="row-between" style="flex:1">{{ error }} <button type="button" class="btn-sm" (click)="load()">ลองใหม่</button></div>
+</div>
+
+<section class="stats" [class.is-loading]="loading" aria-label="กติกาที่ใช้งานอยู่">
+  <ng-container *ngIf="active as a; else noActive">
+    <article class="stat-card accent">
+      <div class="label"><span>อัตราการได้แต้ม</span><span aria-hidden="true">★</span></div>
+      <strong class="num">฿{{ a.rule.spendingAmount | number }} = {{ a.rule.pointsEarned | number }} แต้ม</strong>
+      <small>ได้แต้มเมื่อชำระครบและยืนยันแล้ว</small>
+    </article>
+    <article class="stat-card">
+      <div class="label"><span>มูลค่าแต้ม</span><span aria-hidden="true">฿</span></div>
+      <strong class="num">1 แต้ม = ฿{{ a.rule.pointValue | number:'1.2-2' }}</strong>
+      <small>{{ 1 / a.rule.pointValue | number:'1.0-2' }} แต้ม ลดได้ ฿1</small>
+    </article>
+    <article class="stat-card">
+      <div class="label"><span>ใช้แต้มได้ต่อการจอง</span><span aria-hidden="true">↕</span></div>
+      <strong class="num">{{ a.rule.minRedeemPoints | number }} – {{ a.rule.maxRedeemPoints | number }}</strong>
+      <small>สูงสุดลดได้ ฿{{ a.rule.maxRedeemPoints * a.rule.pointValue | number:'1.0-2' }}</small>
+    </article>
+    <article class="stat-card">
+      <div class="label"><span>ธุรกรรมภายใต้กติกานี้</span><span aria-hidden="true">⇅</span></div>
+      <strong class="num">{{ a.earnCount + a.redeemCount | number }}</strong>
+      <small>ได้แต้ม {{ a.earnCount | number }} • ใช้แต้ม {{ a.redeemCount | number }}</small>
+    </article>
+  </ng-container>
+  <ng-template #noActive>
+    <article class="stat-card" style="grid-column:1/-1" *ngIf="!loading">
+      <strong class="text-warn" style="font-size:18px">ยังไม่มีกติกาที่ใช้งานอยู่</strong>
+      <small>ลูกค้าจะสะสมและใช้แต้มไม่ได้จนกว่าจะตั้งกติกาและเปิดใช้งาน</small>
+    </article>
+  </ng-template>
+</section>
+
+<div class="grid-5-7">
+  <form class="card form" (ngSubmit)="save()" [class.is-loading]="loading">
+    <div class="card-head">
+      <div><h2>ตั้งกติกาใหม่</h2><p>ค่าเริ่มต้นมาจากกติกาที่ใช้อยู่ — แก้เฉพาะส่วนที่ต้องการเปลี่ยน</p></div>
+    </div>
+    <div class="form-grid">
+      <label>ทุกยอดใช้จ่าย (บาท) *
+        <input type="number" name="spendingAmount" [(ngModel)]="form.spendingAmount" (ngModelChange)="formError = ''" min="1" max="100000" step="1" required>
+      </label>
+      <label>ได้รับ (แต้ม) *
+        <input type="number" name="pointsEarned" [(ngModel)]="form.pointsEarned" (ngModelChange)="formError = ''" min="1" max="1000" step="1" required>
+      </label>
+    </div>
+    <label>มูลค่าของ 1 แต้ม (บาท) *
+      <span class="rate-input">
+        <input type="number" name="pointValue" [(ngModel)]="form.pointValue" (ngModelChange)="formError = ''" min="0.01" step="0.01" required>
+        <span>฿</span>
+      </span>
+    </label>
+    <div class="form-grid">
+      <label>แต้มขั้นต่ำที่ใช้ได้ต่อครั้ง *
+        <input type="number" name="minRedeemPoints" [(ngModel)]="form.minRedeemPoints" (ngModelChange)="formError = ''" min="1" step="1" required>
+      </label>
+      <label>แต้มสูงสุดที่ใช้ได้ต่อครั้ง *
+        <input type="number" name="maxRedeemPoints" [(ngModel)]="form.maxRedeemPoints" (ngModelChange)="formError = ''" min="1" step="1" required>
+      </label>
+      <label>วันที่มีผลบังคับใช้ *
+        <input type="date" name="effectiveDate" [(ngModel)]="form.effectiveDate" (ngModelChange)="formError = ''" required>
+      </label>
+      <label>สถานะ *
+        <select class="field-select square" name="status" [(ngModel)]="form.status">
+          <option value="ACTIVE">เปิดใช้งานทันที (แทนกติกาเดิม)</option>
+          <option value="INACTIVE">บันทึกไว้ก่อน (ยังไม่ใช้งาน)</option>
+        </select>
+      </label>
+    </div>
+    <div class="rule-example" *ngIf="preview as p" aria-live="polite">
+      <span>ตัวอย่าง: ลูกค้าชำระครบ ฿{{ p.spend | number }}</span>
+      <strong>ได้ {{ p.earn | number }} แต้ม • ใช้ {{ p.perBaht | number:'1.0-2' }} แต้ม ลดได้ ฿1</strong>
+      <span>ใช้แต้มสูงสุดต่อการจองลดได้ ฿{{ p.maxValue | number:'1.0-2' }}</span>
+    </div>
+    <div class="alert warn" *ngIf="form.status === 'ACTIVE' && active">
+      <span aria-hidden="true">i</span><div>กติกาที่ใช้อยู่ตอนนี้จะเปลี่ยนเป็น “สิ้นสุดแล้ว” ทันทีที่บันทึก</div>
+    </div>
+    <p class="form-error" role="alert" *ngIf="formError">{{ formError }}</p>
+    <div class="form-actions">
+      <button type="submit" class="btn-sm primary pill-lg" [disabled]="saving">{{ saving ? 'กำลังบันทึก...' : 'บันทึกกติกาใหม่' }}</button>
+    </div>
+  </form>
+
+  <section class="table-card" [class.is-loading]="loading">
+    <div class="card-head" style="padding:16px 16px 12px;margin:0"><h2>ประวัติกติกา</h2></div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>อัตราได้แต้ม</th><th>มูลค่าแต้ม</th><th>ใช้ได้ต่อครั้ง</th><th>มีผล</th><th>ธุรกรรม</th><th>สถานะ</th></tr></thead>
+        <tbody>
+          <tr *ngFor="let v of sorted; trackBy: trackRule" [class.active]="v.rule.status === 'ACTIVE'">
+            <td class="num">฿{{ v.rule.spendingAmount | number }} = {{ v.rule.pointsEarned | number }} แต้ม</td>
+            <td class="num">฿{{ v.rule.pointValue | number:'1.2-2' }}</td>
+            <td class="num">{{ v.rule.minRedeemPoints | number }} – {{ v.rule.maxRedeemPoints | number }}</td>
+            <td class="num">{{ v.rule.effectiveDate | thDate }}<small class="block muted">โดย {{ v.rule.editedBy }}</small></td>
+            <td class="num">+{{ v.earnCount | number }} / −{{ v.redeemCount | number }}</td>
+            <td><span class="badge" [ngClass]="statusTone[v.rule.status]">{{ statusText[v.rule.status] }}</span></td>
+          </tr>
+          <tr *ngIf="!loading && !rules.length"><td colspan="6" class="empty">ยังไม่มีกติกาแต้มสะสม</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>

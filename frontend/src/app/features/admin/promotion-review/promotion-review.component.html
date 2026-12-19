@@ -1,0 +1,168 @@
+<header class="page-head">
+  <div>
+    <h1>ตรวจสอบโปรโมชั่นร้านค้า</h1>
+  </div>
+  <button type="button" class="btn-sm" (click)="load()" [disabled]="loading">↻ โหลดใหม่</button>
+</header>
+
+<div class="alert err" role="alert" *ngIf="error && !loading">
+  <span aria-hidden="true">!</span>
+  <div class="row-between" style="flex:1">{{ error }} <button type="button" class="btn-sm" (click)="load()">ลองใหม่</button></div>
+</div>
+
+<section class="stats" [class.is-loading]="loading" aria-label="สรุปการตรวจโปรโมชั่น">
+  <article class="stat-card accent">
+    <div class="label"><span>รอตรวจสอบ</span><span aria-hidden="true">⏱</span></div>
+    <strong class="num">{{ stats.pending }}</strong>
+    <small>โปรโมชั่นที่ลูกค้ายังใช้ไม่ได้</small>
+  </article>
+  <article class="stat-card">
+    <div class="label"><span>ระบบประเมินว่าไม่เหมาะสม</span><span aria-hidden="true">!</span></div>
+    <strong class="num text-err">{{ stats.notSuitable }}</strong>
+    <small>ในรายการที่รอตรวจ</small>
+  </article>
+  <article class="stat-card">
+    <div class="label"><span>อนุมัติแล้ว</span><span aria-hidden="true">✓</span></div>
+    <strong class="num text-ok">{{ stats.approved }}</strong>
+    <small>รวมที่ระบบอนุมัติอัตโนมัติ</small>
+  </article>
+  <article class="stat-card">
+    <div class="label"><span>ส่วนลดที่ลูกค้าใช้ไปแล้ว</span><span aria-hidden="true">฿</span></div>
+    <strong class="num">฿{{ stats.totalDiscount | number:'1.0-2' }}</strong>
+    <small>รวมทุกร้าน</small>
+  </article>
+</section>
+
+<div class="grid-5-7">
+    <!-- ซ้าย: คิวโปรโมชั่น + ผลตรวจตามเกณฑ์ -->
+  <div class="stack">
+  <section class="card stack" [class.is-loading]="loading">
+    <div class="chips" role="tablist" aria-label="กรองตามสถานะการตรวจ">
+      <button type="button" role="tab" *ngFor="let a of approvals" [class.active]="approval === a.value"
+        [attr.aria-selected]="approval === a.value" (click)="setApproval(a.value)">{{ a.label }} ({{ count(a.value) }})</button>
+    </div>
+    <div class="form-grid">
+      <input class="field-select" type="search" [(ngModel)]="query" (ngModelChange)="filtersChanged()" placeholder="ค้นหาโค้ด ชื่อโปร หรือร้าน" aria-label="ค้นหาโปรโมชั่น">
+      <select class="field-select" [(ngModel)]="verdict" (ngModelChange)="filtersChanged()" aria-label="กรองตามผลตรวจอัตโนมัติ">
+        <option value="">ผลตรวจ: ทั้งหมด</option>
+        <option value="SUITABLE">เหมาะสม</option>
+        <option value="REVIEW">ควรตรวจสอบ</option>
+        <option value="NOT_SUITABLE">ไม่เหมาะสม</option>
+      </select>
+    </div>
+    <div class="review-list" role="listbox" aria-label="รายการโปรโมชั่น">
+      <button type="button" class="review-item" role="option" *ngFor="let r of visible; trackBy: trackReview"
+        [class.active]="r.promotion.promotionId === selectedId" [attr.aria-selected]="r.promotion.promotionId === selectedId" (click)="select(r)">
+        <span class="top">
+          <strong class="mono">{{ r.promotion.code }}</strong>
+          <span class="badge" [ngClass]="verdictTone[r.verdict]">{{ verdictText[r.verdict] }}</span>
+        </span>
+        <span>{{ r.promotion.promotionName }}</span>
+        <span class="top">
+          <small class="muted">{{ r.shopName }} • {{ discountText(r.promotion) }}</small>
+          <span class="badge" [ngClass]="approvalTone[r.promotion.approvalStatus]">{{ approvalText[r.promotion.approvalStatus] }}</span>
+        </span>
+      </button>
+      <p class="empty-card" *ngIf="!loading && !visible.length">
+        <strong>{{ approval === 'PENDING' ? 'ไม่มีโปรโมชั่นรอตรวจ 🎉' : 'ไม่พบโปรโมชั่น' }}</strong>
+        ลองเปลี่ยนตัวกรองเพื่อดูรายการอื่น
+      </p>
+    </div>
+  </section>
+
+  <section class="table-card" *ngIf="selected as r">
+    <div class="card-head" style="padding:16px 16px 12px;margin:0"><h2>ผลตรวจตามเกณฑ์</h2></div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>เกณฑ์</th><th>ที่กำหนด</th><th>ของโปรนี้</th><th>ผล</th></tr></thead>
+        <tbody>
+          <tr *ngFor="let c of r.checks">
+            <td>{{ c.criterion }}<small class="block muted" *ngIf="c.note">{{ c.note }}</small></td>
+            <td>{{ c.expected }}</td>
+            <td>{{ c.actual }}</td>
+            <td><span class="badge" [ngClass]="checkTone[c.result]">{{ checkText[c.result] }}</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+  </div>
+
+  <!-- ขวา: รายละเอียด + ผลตรวจ + ตัดสิน -->
+  <div class="stack" *ngIf="selected as r; else nothingSelected">
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <div class="title-row">
+            <h2 class="mono">{{ r.promotion.code }}</h2>
+            <span class="badge" [ngClass]="approvalTone[r.promotion.approvalStatus]">{{ approvalText[r.promotion.approvalStatus] }}</span>
+            <span class="badge" [class.ok]="r.promotion.status === 'ACTIVE'">{{ statusText[r.promotion.status] }}</span>
+          </div>
+          <p>{{ r.promotion.promotionName }} • {{ r.shopName }}</p>
+        </div>
+        <span class="badge pill-lg" [ngClass]="verdictTone[r.verdict]">ผลตรวจอัตโนมัติ: {{ verdictText[r.verdict] }}</span>
+      </div>
+      <p class="muted" *ngIf="r.promotion.description">{{ r.promotion.description }}</p>
+      <dl class="kv-grid">
+        <div><dt>ส่วนลด</dt><dd>{{ discountText(r.promotion) }}</dd></div>
+        <div><dt>ยอดขั้นต่ำ</dt><dd>{{ r.promotion.minSpend ? '฿' + (r.promotion.minSpend | number) : 'ไม่มี' }}</dd></div>
+        <div><dt>ช่วงเวลา</dt><dd>{{ r.promotion.startDate | thDate }} – {{ r.promotion.endDate | thDate }}</dd></div>
+        <div><dt>จำนวนสิทธิ์</dt><dd>{{ r.promotion.usageLimit ? (r.promotion.usageLimit | number) : 'ไม่จำกัด' }}</dd></div>
+      </dl>
+      <p class="muted" style="margin:14px 0 0">บริการที่เข้าร่วม: <strong class="text-plain">{{ r.serviceNames.join(', ') || '-' }}</strong></p>
+    </section>
+
+    <form class="card form decision-form" (ngSubmit)="decide(r, 'APPROVED')">
+      <div class="card-head"><h2>ผลการตรวจของแอดมิน</h2></div>
+      <div class="alert warn" *ngIf="r.verdict === 'NOT_SUITABLE'">
+        <span aria-hidden="true">!</span><div>ระบบประเมินว่า <strong>ไม่เหมาะสม</strong> — ถ้าจะอนุมัติ ต้องระบุเหตุผลประกอบ</div>
+      </div>
+      <label>ความเห็น / เหตุผล <span class="hint">(บังคับเมื่อไม่อนุมัติ — ร้านค้าจะเห็นข้อความนี้)</span>
+        <textarea name="note" rows="3" maxlength="500" [(ngModel)]="note" (ngModelChange)="decideError = ''"
+          placeholder="เช่น ส่วนลดสูงเกินไป กรุณาตั้งส่วนลดสูงสุดไม่เกิน ฿200"></textarea>
+      </label>
+      <p class="form-error" role="alert" *ngIf="decideError">{{ decideError }}</p>
+      <div class="decision-buttons">
+        <button type="button" class="btn-danger" (click)="decide(r, 'REJECTED')"
+          [disabled]="deciding || r.promotion.approvalStatus === 'REJECTED'">ไม่อนุมัติ</button>
+        <button type="submit" class="btn-approve" [disabled]="deciding || r.promotion.approvalStatus === 'APPROVED'">
+          {{ deciding ? 'กำลังบันทึก...' : 'อนุมัติโปรโมชั่น' }}</button>
+      </div>
+    </form>
+
+    <section class="card">
+      <div class="card-head"><h2>ประวัติการตรวจ</h2></div>
+      <ol class="review-timeline">
+        <li *ngFor="let log of r.promotion.reviewHistory">
+          <strong>{{ actionText[log.action] }}</strong>
+          <small class="muted">{{ log.by }} • {{ log.at | thDate:true }}</small>
+          <span *ngIf="log.note">“{{ log.note }}”</span>
+        </li>
+      </ol>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>การใช้งานโดยลูกค้า</h2>
+        <span class="badge sand">{{ r.usageCount | number }} ครั้ง • ส่วนลดรวม ฿{{ r.totalDiscount | number:'1.0-2' }}</span>
+      </div>
+      <div class="mini-list" *ngIf="r.usages.length; else noUsage">
+        <div class="mini-item" *ngFor="let u of r.usages">
+          <div><strong class="mono">#{{ u.bookingId }}</strong><small class="muted">{{ u.customerName }}</small></div>
+          <div>
+            <strong class="num" [class.muted]="u.releasedAt">-฿{{ u.discountAmount | number:'1.0-2' }}</strong>
+            <small class="muted">{{ u.usedAt | thDate:true }}</small>
+            <span class="badge" *ngIf="u.releasedAt" [title]="'คืนสิทธิ์เมื่อ ' + (u.releasedAt | thDate:true)">ยกเลิกการจอง • คืนสิทธิ์แล้ว</span>
+          </div>
+        </div>
+      </div>
+      <ng-template #noUsage><p class="muted">ยังไม่มีลูกค้าใช้โปรโมชั่นนี้</p></ng-template>
+    </section>
+  </div>
+  <ng-template #nothingSelected>
+    <section class="card empty-card" *ngIf="!loading">
+      <strong>เลือกโปรโมชั่นจากรายการด้านซ้าย</strong>
+      เพื่อดูผลตรวจตามเกณฑ์และบันทึกผลการตรวจ
+    </section>
+  </ng-template>
+</div>

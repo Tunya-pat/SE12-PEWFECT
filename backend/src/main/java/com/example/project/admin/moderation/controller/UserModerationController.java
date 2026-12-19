@@ -33,7 +33,6 @@ public class UserModerationController {
 
     @PatchMapping("/{id}/status")
     public AccountRow changeStatus(@PathVariable String id, @Valid @RequestBody StatusInput input, HttpServletRequest request) {
-        access.requireAdmin(request);
-        return users.changeStatus(id, input.status(), input.reason());
+        return users.changeStatus(id, input.status(), input.reason(), access.requireAdmin(request));
     }
 }

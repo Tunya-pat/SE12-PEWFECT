@@ -34,6 +34,8 @@ export class AuthFlowComponent {
   phone = '';
   password = '';
   otp = '';
+  loginOtpPending = false;
+  loginCode = '';
   newPassword = '';
   confirmPassword = '';
   consent = false;
@@ -104,8 +106,31 @@ export class AuthFlowComponent {
     void this.run(async () => {
       const profile = await firstValueFrom(this.api.login(this.email.trim(), this.password));
       this.password = '';
-      this.signedIn.emit(profile);
+      if ('challenge' in profile) {
+        this.loginOtpPending = true;
+        this.loginCode = '';
+        this.notice('ส่งรหัสยืนยันไปยังอีเมลของคุณแล้ว');
+      } else {
+        this.signedIn.emit(profile);
+      }
     }, 'เข้าสู่ระบบไม่สำเร็จ');
+  }
+
+  verifyLoginOtp(): void {
+    if (!/^[0-9]{6}$/.test(this.loginCode)) return this.notice('กรุณากรอกรหัส OTP 6 หลัก');
+    void this.run(async () => {
+      const profile = await firstValueFrom(this.api.verifyLoginOtp(this.loginCode));
+      this.loginOtpPending = false;
+      this.loginCode = '';
+      this.signedIn.emit(profile);
+    }, 'ยืนยันการเข้าสู่ระบบไม่สำเร็จ');
+  }
+
+  resendLoginOtp(): void {
+    void this.run(async () => {
+      await firstValueFrom(this.api.resendLoginOtp());
+      this.notice('ส่งรหัสยืนยันใหม่แล้ว');
+    }, 'ขอรหัสใหม่ไม่สำเร็จ');
   }
 
   startGoogle(signup = false): void {

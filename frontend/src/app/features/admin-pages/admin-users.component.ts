@@ -15,7 +15,7 @@ export class AdminUsersComponent {
   private readonly api = inject(AdminUserApi);
   private readonly destroyRef = inject(DestroyRef);
   readonly notify = output<string>();
-  readonly labels: Record<Role, string> = { customer: 'ลูกค้า', shop: 'เจ้าของร้านค้า', admin: 'ผู้ดูแลระบบ' };
+  readonly labels: Record<Role, string> = { customer: 'ลูกค้า', shop: 'เจ้าของร้านค้า', admin: 'ผู้ดูแลระบบ', staff: 'เจ้าหน้าที่สนับสนุน' };
   readonly statusLabels: Record<string, string> = { ACTIVE: 'ปกติ', SUSPENDED: 'ถูกระงับ', PENDING: 'รอยืนยัน' };
   accounts: AdminUser[] = [];
   selected?: AdminUser;

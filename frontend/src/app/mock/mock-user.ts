@@ -1,5 +1,6 @@
 import { HttpInterceptorFn } from '@angular/common/http';
 
+
 /**
  * ⚠️ MOCK — แทนระบบ Login ของเพื่อนชั่วคราว
  * backend รู้ว่าใครเรียกจาก header "X-Mock-User" (ดู MockCurrentUserProvider ฝั่ง backend)
@@ -33,7 +34,7 @@ export function userName(id?: string | null): string {
 
 /** บทบาทจำลองตาม URL ของหน้าที่เปิดอยู่: /admin/... /owner/... /shop/... นอกนั้นเป็นลูกค้า */
 export function mockRoleFromPath(path: string): MockRole {
-  if (/^\/demo\/admin(\/|$)/.test(path)) return 'admin';
+  if (/^\/shop\/(promotions|payments|payouts)(\/|$)/.test(path)) return 'shop';  if (/^\/demo\/admin(\/|$)/.test(path)) return 'admin';
   if (/^\/demo\/owner(\/|$)/.test(path)) return 'owner';
   if (/^\/demo\/shop(\/|$)/.test(path)) return 'shop';
   return 'customer';
@@ -41,9 +42,8 @@ export function mockRoleFromPath(path: string): MockRole {
 
 /** แนบ X-Mock-User (ตามหน้าที่เปิดอยู่) ให้ทุกคำขอที่ไป /api */
 export const mockUserInterceptor: HttpInterceptorFn = (req, next) => {
-  const financeApi = /^\/api\/(?:admin\/payments|fee-policies|payout-schedules|payouts|payments|bookings\/[^/]+\/payments|shops\/[^/]+\/booking-payments)(?:\/|$)/;
+  const financeApi = /^\/api\/(?:admin\/payments|fee-policies|payout-schedules|payouts|payments|bookings\/[^/]+\/payments|shops\/[^/]+\/booking-payments|shop\/promotions|promotions|loyalty)(?:\/|$)/;
   if (!financeApi.test(req.url.split('?')[0])) return next(req);
-  if (location.pathname.startsWith('/admin/finance/')) return next(req);
-  const id = MOCK_USERS[mockRoleFromPath(location.pathname)];
+  if (location.pathname.startsWith('/admin/')) return next(req);  const id = MOCK_USERS[mockRoleFromPath(location.pathname)];
   return next(req.clone({ setHeaders: { 'X-Mock-User': id } }));
 };

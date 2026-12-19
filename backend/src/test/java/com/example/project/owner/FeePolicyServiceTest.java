@@ -8,8 +8,12 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import org.junit.jupiter.api.Test;
-import com.example.project.domain.policy.PlatformFeePolicy;
 
+import com.example.project.admin.policy.model.PlatformFeePolicy;
+import com.example.project.admin.policy.service.FeePolicyService;
+import com.example.project.admin.policy.model.PolicyState;
+
+/** S5 ShopPayout — นโยบายค่าธรรมเนียมแพลตฟอร์ม */
 class FeePolicyServiceTest {
     private static PlatformFeePolicy policy(String id, String rate, LocalDate effective, String createdAt) throws Exception {
         PlatformFeePolicy p = new PlatformFeePolicy(new BigDecimal(rate), effective, null, "OWN-001", Instant.parse(createdAt));
@@ -19,7 +23,7 @@ class FeePolicyServiceTest {
         return p;
     }
 
-    @Test
+    @Test // ใช้นโยบายล่าสุดที่มีผลไม่เกินวันที่ถาม / ก่อนนโยบายแรกมีผล = ไม่มีนโยบาย
     void picksLatestPolicyNotAfterDate() throws Exception {
         var p1 = policy("P1", "10", LocalDate.of(2026, 7, 1), "2026-06-20T00:00:00Z");
         var p2 = policy("P2", "8.5", LocalDate.of(2026, 11, 1), "2026-10-20T00:00:00Z");
@@ -32,14 +36,14 @@ class FeePolicyServiceTest {
         assertThat(FeePolicyService.effectiveAt(all, LocalDate.of(2026, 6, 30))).isEmpty();
     }
 
-    @Test
+    @Test // มีผลวันเดียวกัน 2 นโยบาย → ใช้ตัวที่สร้างทีหลัง
     void sameEffectiveDateNewerCreatedWins() throws Exception {
         var older = policy("A", "10", LocalDate.of(2026, 12, 10), "2026-12-01T00:00:00Z");
         var newer = policy("B", "7", LocalDate.of(2026, 12, 10), "2026-12-02T00:00:00Z");
         assertThat(FeePolicyService.effectiveAt(List.of(older, newer), LocalDate.of(2026, 12, 10))).contains(newer);
     }
 
-    @Test
+    @Test  // นโยบายที่ยกเลิกแล้วถูกข้าม และสถานะคำนวณถูก: ACTIVE / CANCELLED / SCHEDULED
     void cancelledPolicyIsIgnoredAndStateIsComputed() throws Exception {
         var p1 = policy("P1", "10", LocalDate.of(2026, 7, 1), "2026-06-20T00:00:00Z");
         var p2 = policy("P2", "8.5", LocalDate.of(2026, 11, 1), "2026-10-20T00:00:00Z");

@@ -4,15 +4,17 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.List;
+
+import com.example.project.payment.model.ConfirmationSource;
+import com.example.project.payment.model.PaymentProof;
+import com.example.project.payment.model.PaymentStatus;
+import com.example.project.payment.model.PaymentType;
+import com.example.project.payment.model.ReviewStatus;
+import com.example.project.payment.model.VerificationResult;
+import com.example.project.payment.model.VerificationStatus;
+
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
-import com.example.project.domain.payment.ConfirmationSource;
-import com.example.project.domain.payment.PaymentProof;
-import com.example.project.domain.payment.PaymentStatus;
-import com.example.project.domain.payment.PaymentType;
-import com.example.project.domain.payment.ReviewStatus;
-import com.example.project.domain.payment.VerificationResult;
-import com.example.project.domain.payment.VerificationStatus;
 
 public final class AdminPaymentDtos {
     private AdminPaymentDtos() {}

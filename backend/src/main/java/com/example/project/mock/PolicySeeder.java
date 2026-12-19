@@ -8,11 +8,12 @@ import java.time.LocalTime;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
-import com.example.project.domain.policy.PayoutFrequency;
-import com.example.project.domain.policy.PayoutSchedule;
-import com.example.project.domain.policy.PayoutScheduleRepository;
-import com.example.project.domain.policy.PlatformFeePolicy;
-import com.example.project.domain.policy.PlatformFeePolicyRepository;
+
+import com.example.project.admin.policy.model.PayoutFrequency;
+import com.example.project.admin.policy.model.PayoutSchedule;
+import com.example.project.admin.policy.repository.PayoutScheduleRepository;
+import com.example.project.admin.policy.model.PlatformFeePolicy;
+import com.example.project.admin.policy.repository.PlatformFeePolicyRepository;
 
 /** ข้อมูลตั้งต้นสำหรับพัฒนา (ตรงกับ mock ใน frontend) — ใส่เฉพาะตอน collection ยังว่าง ปิดได้ด้วย app.seed.enabled=false */
 @Component
