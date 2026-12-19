@@ -73,4 +73,49 @@ class ShopServiceTest {
         assertEquals("Z Open", result.get(0).name());
         assertEquals("A Closed", result.get(1).name());
     }
+
+    @Test void findOwnedShop_shouldFindShopByOwnerIdWhenAccountIdIsNotShopId() {
+        Shop owned = shop("shop-1", "Happy Pet", Shop.Status.OPEN);
+        owned.setOwnerId("owner-1");
+        when(shops.findById("owner-1")).thenReturn(Optional.empty());
+        when(shops.findFirstByOwnerIdOrderByCreatedAtAscIdAsc("owner-1")).thenReturn(Optional.of(owned));
+
+        Optional<Shop> result = service.findOwnedShop("owner-1");
+
+        assertTrue(result.isPresent());
+        assertEquals("shop-1", result.get().getId());
+    }
+
+    @Test void delete_shouldRejectWhenShopHasActiveBookings() {
+        Shop existing = shop("shop-1", "Happy Pet", Shop.Status.OPEN);
+        when(shops.findById("shop-1")).thenReturn(Optional.of(existing));
+        when(bookings.countActiveByShop("shop-1")).thenReturn(2L);
+        com.example.project.account.model.User admin = new com.example.project.account.model.User(
+                "admin-1", "admin@example.com", null, "hash", "Admin", null, List.of("ADMIN"),
+                "ACTIVE", "LOCAL", null, null, "1", java.time.Instant.now(), java.time.Instant.now());
+
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class,
+                () -> service.delete(admin, "shop-1"));
+
+        assertEquals(HttpStatus.CONFLICT, ex.getStatusCode());
+        verify(shops, never()).deleteById(anyString());
+        verify(products, never()).deleteByShopId(anyString());
+    }
+
+    @Test void delete_shouldRemoveShopAndItsCatalogWhenNoActiveBookings() {
+        Shop existing = shop("shop-1", "Happy Pet", Shop.Status.OPEN);
+        when(shops.findById("shop-1")).thenReturn(Optional.of(existing));
+        when(bookings.countActiveByShop("shop-1")).thenReturn(0L);
+        com.example.project.account.model.User admin = new com.example.project.account.model.User(
+                "admin-1", "admin@example.com", null, "hash", "Admin", null, List.of("ADMIN"),
+                "ACTIVE", "LOCAL", null, null, "1", java.time.Instant.now(), java.time.Instant.now());
+
+        assertDoesNotThrow(() -> service.delete(admin, "shop-1"));
+
+        verify(products).deleteByShopId("shop-1");
+        verify(offerings).deleteByShopId("shop-1");
+        verify(roomTypes).deleteByShopId("shop-1");
+        verify(shops).deleteById("shop-1");
+    }
+
 }

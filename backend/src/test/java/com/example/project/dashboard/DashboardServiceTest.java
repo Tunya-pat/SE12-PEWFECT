@@ -45,4 +45,24 @@ class DashboardServiceTest {
         when(mongo.find(any(Query.class), eq(com.example.project.product.ProductOrder.class))).thenReturn(List.of());
         assertTrue(service.day(LocalDate.now(java.time.ZoneId.of("Asia/Bangkok")), null).isEmpty());
     }
+
+    @Test void summary_shouldAggregateCompletedBookingRevenueBySource() {
+        java.time.Instant completedAt = java.time.Instant.now();
+        when(bookings.findCompleted(null)).thenReturn(List.of(
+                new BookingReadAdapter.CompletedBooking("booking-123456", "shop-1", completedAt, List.of(
+                        new BookingReadAdapter.Line("GROOMING", new BigDecimal("300.00")),
+                        new BookingReadAdapter.Line("BOARDING", new BigDecimal("200.00"))))));
+        when(mongo.find(any(Query.class), eq(com.example.project.product.ProductOrder.class))).thenReturn(List.of());
+        when(shops.findAll()).thenReturn(List.of());
+        when(shops.count()).thenReturn(1L);
+        when(products.count()).thenReturn(0L);
+
+        DashboardSummary result = service.summary(7, null);
+
+        assertEquals(0, result.totalRevenue().compareTo(new BigDecimal("500.00")));
+        assertEquals(1, result.transactionCount());
+        assertEquals(0, result.bySource().get("GROOMING").compareTo(new BigDecimal("300.00")));
+        assertEquals(0, result.bySource().get("BOARDING").compareTo(new BigDecimal("200.00")));
+    }
+
 }

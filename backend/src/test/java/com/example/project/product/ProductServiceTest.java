@@ -75,4 +75,62 @@ class ProductServiceTest {
         ResponseStatusException ex = assertThrows(ResponseStatusException.class, () -> service.get("missing"));
         assertEquals(HttpStatus.NOT_FOUND, ex.getStatusCode());
     }
+
+    @Test void update_shouldModifyExistingProductFields() {
+        Product current = sample();
+        current.setId("p1");
+        Product input = sample();
+        input.setName("อาหารแมวสูตรใหม่");
+        input.setPrice(new BigDecimal("320"));
+        input.setStock(5);
+        when(products.findById("p1")).thenReturn(Optional.of(current));
+        when(shops.existsById("s1")).thenReturn(true);
+        when(products.save(any(Product.class))).thenAnswer(i -> i.getArgument(0));
+
+        Product updated = service.update("p1", input);
+
+        assertEquals("อาหารแมวสูตรใหม่", updated.getName());
+        assertEquals(0, updated.getPrice().compareTo(new BigDecimal("320")));
+        assertEquals(5, updated.getStock());
+        assertEquals("p1", updated.getId());
+    }
+
+    @Test void update_shouldReturnNotFoundWhenProductDoesNotExist() {
+        when(products.findById("missing")).thenReturn(Optional.empty());
+
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class,
+                () -> service.update("missing", sample()));
+
+        assertEquals(HttpStatus.NOT_FOUND, ex.getStatusCode());
+        verify(products, never()).save(any());
+    }
+
+    @Test void delete_shouldRemoveExistingProduct() {
+        when(products.findById("p1")).thenReturn(Optional.of(sample()));
+
+        assertDoesNotThrow(() -> service.delete("p1"));
+
+        verify(products).deleteById("p1");
+    }
+
+    @Test void delete_shouldNotRemoveProductWhenIdDoesNotExist() {
+        when(products.findById("missing")).thenReturn(Optional.empty());
+
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class,
+                () -> service.delete("missing"));
+
+        assertEquals(HttpStatus.NOT_FOUND, ex.getStatusCode());
+        verify(products, never()).deleteById(anyString());
+    }
+
+    @Test void search_shouldReturnEmptyListWhenNoProductMatches() {
+        when(mongo.find(any(Query.class), eq(Product.class))).thenReturn(List.of());
+
+        List<Product> result = service.search("s1", Product.Category.TOY, Product.PetType.CAT,
+                "ของเล่น", false);
+
+        assertTrue(result.isEmpty());
+        verify(mongo).find(any(Query.class), eq(Product.class));
+    }
+
 }
